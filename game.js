@@ -115,6 +115,22 @@ const pond=mesh(new THREE.CircleGeometry(4.2,40),waterMat,scene,12,-.045,20); po
 waterMat.color.setHex(0x62b9ce);
 for(let i=0;i<9;i++){const reed=mesh(new THREE.ConeGeometry(.08,.75,5),mossMat,scene,9+Math.random()*6,.35,18+Math.random()*4);reed.rotation.z=(Math.random()-.5)*.3;}
 for(let i=0;i<12;i++){const stone=mesh(new THREE.BoxGeometry(1.15,.18,.72),stoneMat,scene,-3.2+(i%3)*2.5,.04,42+Math.floor(i/3)*1.5);stone.rotation.y=(Math.random()-.5)*.18;}
+// Collectible spirit shards and shrine checkpoint positions.
+const shards = [], collectedShards = new Set();
+const shrinePoints = [new THREE.Vector3(-8,0,56), new THREE.Vector3(14,0,78)];
+let checkpointIndex = -1, nearbyShrine = -1;
+const shardMaterials = [
+  new THREE.MeshStandardMaterial({color:0x8cecff,emissive:0x247da8,emissiveIntensity:1.2,metalness:.28,roughness:.22}),
+  new THREE.MeshStandardMaterial({color:0xb8a0ff,emissive:0x6545b2,emissiveIntensity:1.1,metalness:.3,roughness:.2})
+];
+function makeSpiritShard(x,z,index){
+  const group=new THREE.Group(); group.position.set(x,1.05,z);
+  const crystal=mesh(new THREE.OctahedronGeometry(.34,1),shardMaterials[index%2],group,0,0,0,false); crystal.scale.set(.72,1.25,.72);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,5,20),new THREE.MeshBasicMaterial({color:index%2?0xc4aaff:0xa6ecff,transparent:true,opacity:.82})); ring.rotation.x=Math.PI/2; group.add(ring);
+  const light=new THREE.PointLight(index%2?0x9f79ff:0x6edaff,.85,4); group.add(light);
+  group.userData={baseY:1.05,crystal,ring,index}; scene.add(group); shards.push(group);
+}
+[[0,7],[2.5,19],[-2.5,36],[2.6,51],[-13,58],[10,77],[0,82],[9,43]].forEach((p,i)=>makeSpiritShard(p[0],p[1],i));
 
 // Bright fantasy valley dressing: rounded hills, distant peaks, floating islets and flower patches.
 const hillMat = material(0x78b875, 1), peakMat = material(0x91aeb3, 1), islandRock = material(0x827a70, 1);
@@ -286,9 +302,9 @@ let attackCd = 0, dodgeCd = 0, slashCd = 0, health = 100, maxHealth = 100, xp = 
 let normalDefeats = 0, bossUnlocked = false, campaignComplete = false;
 let pulseDamage = 44, pulseCooldownBonus = 0;
 function saveProgress(){
-  try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({level,xp,points,kills,normalDefeats,bossUnlocked,campaignComplete,maxHealth,pulseDamage,pulseCooldownBonus})); } catch(_) {}
+  try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({level,xp,points,kills,normalDefeats,bossUnlocked,campaignComplete,maxHealth,pulseDamage,pulseCooldownBonus,collectedShards:[...collectedShards],checkpointIndex})); } catch(_) {}
 }
-try { const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null'); if(save){ level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0; normalDefeats=save.normalDefeats||0; bossUnlocked=!!save.bossUnlocked || normalDefeats>=5; campaignComplete=!!save.campaignComplete; maxHealth=save.maxHealth||100+(level-1)*8; pulseDamage=save.pulseDamage||44; pulseCooldownBonus=save.pulseCooldownBonus||0; health=maxHealth; if(bossUnlocked && enemies[5].userData.lockShield) enemies[5].userData.lockShield.visible=false; if(campaignComplete){enemies[5].userData.dead=true; enemies[5].userData.respawn=999999; enemies[5].visible=false; enemies[5].userData.barGroup.visible=false;} } } catch(_) {}
+try { const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null'); if(save){ level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0; normalDefeats=save.normalDefeats||0; bossUnlocked=!!save.bossUnlocked || normalDefeats>=5; campaignComplete=!!save.campaignComplete; maxHealth=save.maxHealth||100+(level-1)*8; pulseDamage=save.pulseDamage||44; pulseCooldownBonus=save.pulseCooldownBonus||0; health=maxHealth; for(const n of save.collectedShards||[]){const i=Number(n);if(Number.isInteger(i)&&shards[i]){collectedShards.add(i);shards[i].visible=false;}} checkpointIndex=Number.isInteger(save.checkpointIndex)?save.checkpointIndex:-1; if(shrinePoints[checkpointIndex]) player.position.copy(shrinePoints[checkpointIndex]); if(bossUnlocked && enemies[5].userData.lockShield) enemies[5].userData.lockShield.visible=false; if(campaignComplete){enemies[5].userData.dead=true; enemies[5].userData.respawn=999999; enemies[5].visible=false; enemies[5].userData.barGroup.visible=false;} } } catch(_) {}
 let lastFacing = new THREE.Vector3(0, 0, 1);
 const projectiles = [], slashEffects = [];
 const clock = new THREE.Clock();
@@ -456,6 +472,9 @@ function update(dt) {
     moteAttr.setY(i, y > 9 ? .4 : y);
   }
   moteAttr.needsUpdate = true;
+  for(let i=0;i<shards.length;i++){const shard=shards[i];if(collectedShards.has(i))continue;shard.rotation.y+=dt*.9;shard.position.y=shard.userData.baseY+Math.sin(clock.elapsedTime*2.1+i)*.13;const dx=player.position.x-shard.position.x,dz=player.position.z-shard.position.z;if(dx*dx+dz*dz<2.55){collectedShards.add(i);shard.visible=false;health=Math.min(maxHealth,health+12);sfx('shard');voiceMurmur('wowo');gainXP(18);toast('Ruh kristali toplandı · +can ve deneyim');saveProgress();}}
+  nearbyShrine=-1; for(let i=0;i<shrinePoints.length;i++){const dx=player.position.x-shrinePoints[i].x,dz=player.position.z-shrinePoints[i].z;if(dx*dx+dz*dz<18){nearbyShrine=i;break;}}
+  const shrineButton=$('#shrine-action'); if(shrineButton) shrineButton.classList.toggle('show',nearbyShrine>=0);
   attackCd = Math.max(0, attackCd - dt); dodgeCd = Math.max(0, dodgeCd - dt); slashCd = Math.max(0, slashCd - dt);
   const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   // Camera is behind the character: this basis makes joystick-right move screen-right.
@@ -492,7 +511,7 @@ function update(dt) {
     if (d < 2.15 && u.aiClock <= 0) {
       if ((player.userData.leap || 0) <= 0) {
         health = Math.max(0, health - (u.kind === 'oni' ? 13 : 7)); sfx('hurt');
-        if (health <= 0) { health = maxHealth; player.position.set(0, 0, 0); toast('Dinlendin · yeniden dene'); }
+        if (health <= 0) { health = maxHealth; if(checkpointIndex>=0 && shrinePoints[checkpointIndex]) player.position.copy(shrinePoints[checkpointIndex]); else player.position.set(0,0,0); toast('Dinlendin · kayıt noktasında yeniden başladın'); }
       }
       u.aiClock = u.kind === 'oni' ? 1.8 : 1.25;
     }
@@ -576,7 +595,7 @@ function voiceMurmur(kind='vawa'){
 function sfx(name='cast'){
   wakeAudio(); if(!audioCtx) return;
   const now=audioCtx.currentTime, osc=audioCtx.createOscillator(), gain=audioCtx.createGain(), filter=audioCtx.createBiquadFilter();
-  const presets={cast:[520,180,.2,'sine'],hit:[170,68,.13,'triangle'],defeat:[420,95,.38,'sawtooth'],dodge:[300,760,.16,'sine'],level:[440,880,.34,'sine'],start:[260,520,.22,'triangle'],hurt:[135,75,.2,'triangle'],slash:[760,190,.19,'sawtooth']};
+  const presets={cast:[520,180,.2,'sine'],hit:[170,68,.13,'triangle'],defeat:[420,95,.38,'sawtooth'],dodge:[300,760,.16,'sine'],level:[440,880,.34,'sine'],start:[260,520,.22,'triangle'],hurt:[135,75,.2,'triangle'],slash:[760,190,.19,'sawtooth'],shard:[660,1120,.28,'sine']};
   const p=presets[name]||presets.cast; osc.type=p[3]; osc.frequency.setValueAtTime(p[0],now); osc.frequency.exponentialRampToValueAtTime(Math.max(30,p[1]),now+p[2]);
   filter.type='lowpass'; filter.frequency.value=1800; gain.gain.setValueAtTime(.0001,now); gain.gain.linearRampToValueAtTime(name==='defeat'?.09:.055,now+.012); gain.gain.exponentialRampToValueAtTime(.0001,now+p[2]);
   osc.connect(filter); filter.connect(gain); gain.connect(audioMaster); osc.start(now); osc.stop(now+p[2]+.02);
@@ -599,6 +618,7 @@ $('#startgame').addEventListener('click', async () => {
 });
 $('#attack').addEventListener('pointerdown', (e) => { e.preventDefault(); castPulse(); });
 $('#slash').addEventListener('pointerdown', (e) => { e.preventDefault(); swordSlash(); });
+$('#shrine-action').addEventListener('click', () => { if(nearbyShrine<0) return; checkpointIndex=nearbyShrine; health=maxHealth; saveProgress(); sfx('level'); toast('Tapınak etkin · ilerlemen kaydedildi'); hud(); });
 $('#dodge').addEventListener('pointerdown', (e) => { e.preventDefault(); leap(); });
 $('#menu').addEventListener('click', () => $('#panel').classList.remove('hidden'));
 $('#close').addEventListener('click', () => $('#panel').classList.add('hidden'));
