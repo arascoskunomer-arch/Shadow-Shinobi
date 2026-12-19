@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#111820">
+<title>Shadow Shinobi — Prototype 0.2</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <canvas id="screen" aria-label="Shadow Shinobi oyun alanı"></canvas>
+
+  <header id="hud">
+    <div class="brand">SHADOW <b>SHINOBI</b><small>PLAYABLE PROTOTYPE 0.2</small></div>
+    <div class="player-info">
+      <div class="level" id="level">SEV 1</div>
+      <div class="health-line"><span>CAN</span><div class="meter"><i id="hp"></i></div><b id="hpText">100/100</b></div>
+      <div class="xp-line"><span>XP</span><div class="xp-meter"><i id="xp"></i></div></div>
+    </div>
+    <div class="world-info"><b id="time">GÜNDÜZ</b><span id="enemyCount">Düşman: 5</span><button id="openPanel" class="small-btn">KARAKTER</button></div>
+  </header>
+
+  <div id="quest"><b>İLK SINAV</b><span id="questText">3 eğitim düşmanını yen: 0/3</span></div>
+  <div id="cameraHint">Ekranı sürükle: kamerayı döndür</div>
+  <div id="toast" role="status">Bambu ormanına hoş geldin.</div>
+
+  <div id="joystick" aria-label="Hareket joystick'i"><div id="stick"></div></div>
+  <div id="actions">
+    <button id="dodge" class="action secondary">↗<small>KAÇIN</small></button>
+    <button id="shuriken" class="action">✦<small>SHURIKEN</small></button>
+    <button id="attack" class="action primary">⚔<small>SALDIRI</small></button>
+  </div>
+
+  <section id="panel" class="hidden">
+    <div class="panel-card">
+      <button id="closePanel" class="close">×</button>
+      <p class="eyebrow">SHINOBI GELİŞİMİ</p>
+      <h1>Karakter & Ekipman</h1>
+      <div class="tabs">
+        <button class="tab active" data-tab="weapons">SİLAHLAR</button>
+        <button class="tab" data-tab="skills">YETENEKLER</button>
+      </div>
+      <div id="weaponTab">
+        <p class="section-note">Silah seç; her silah farklı hız, menzil ve hasar sunar.</p>
+        <div id="weaponList" class="weapon-list"></div>
+        <div class="weapon-detail" id="weaponDetail"></div>
+      </div>
+      <div id="skillTab" class="hidden">
+        <p class="section-note">Seviye atlayınca gelen puanlarla özelliklerini geliştir.</p>
+        <div class="points">Yetenek puanı: <b id="points">0</b></div>
+        <div id="skillList" class="skill-list"></div>
+      </div>
+      <p class="panel-foot">Bu prototipte ekipman menüsü temel seviyededir; içerik sonraki sürümlerde genişleyecek.</p>
+    </div>
+  </section>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
