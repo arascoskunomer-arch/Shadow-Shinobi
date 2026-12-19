@@ -31,5 +31,13 @@ The Three.js runtime is loaded from jsDelivr, so first launch requires an intern
 ## Important scope note
 Character and environment meshes are still generated procedurally in Three.js. The added armor and silhouette details improve the prototype, but they are not yet production-grade artist-made character models or a full Genshin-scale world. The voice sounds are original synthesized effects, not recorded voice acting.
 
+
+## Android APK build (debug)
+A manual GitHub Actions workflow is included at `.github/workflows/android-apk.yml`. It packages the web game with Capacitor 9.2.0, bundles Three.js locally for the Android build, runs a debug APK build, and uploads `app-debug.apk` as a workflow artifact.
+
+To run it: open the repository's **Actions** tab, select **Build Shadow Shinobi Android APK**, choose **Run workflow**, and start the workflow on `main`. After a successful run, download the artifact named `shadow-shinobi-android-debug`.
+
+This is a debug APK for testing, not a store-signed release. The game content and textures are bundled locally, but the current project still uses procedural character/environment meshes and is not a finished large-scale commercial game. The GitHub Pages version remains the browser build.
+
 ## Performance
 Texture filtering and renderer pixel ratio are limited for mobile use. Actual frame rate, touch response, audio loudness and visual quality must still be checked on the target Android phone.
