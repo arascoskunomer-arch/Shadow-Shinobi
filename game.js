@@ -35,9 +35,48 @@ const mats = {
 };
 // Locally bundled 2K PBR textures: albedo, normal and roughness maps.
 const texLoader = new THREE.TextureLoader();
+function makeFallbackTexture(key, suffix, colorSpace = false) {
+  const size=128, canvas=document.createElement('canvas'); canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d'); const image=ctx.createImageData(size,size);
+  let seed=0; for(let i=0;i<key.length;i++) seed=(seed*31+key.charCodeAt(i))>>>0;
+  const noise=(x,y)=>{let v=(x*374761393+y*668265263+seed*69069)>>>0;v=(v^(v>>>13))*1274126177;v^=v>>>16;return (v>>>0)/4294967295;};
+  for(let y=0;y<size;y++) for(let x=0;x<size;x++){
+    const n=noise(x,y)-.5, wave=Math.sin((key.includes('bark')?x:y)*.34+Math.sin(y*.08)*2);
+    let pattern=n*22;
+    if(key.includes('bark')) pattern+=wave*17;
+    else if(key.includes('ground')||key.includes('moss')) pattern+=(noise(Math.floor(x/5),Math.floor(y/5))-.5)*34;
+    else if(key.includes('cloth')) pattern+=((x+y)%7<2?12:-5);
+    else if(key.includes('wood')) pattern+=Math.sin(y*.22+Math.sin(x*.05))*15;
+    else if(key.includes('water')) pattern+=Math.sin(x*.11+y*.05)*16;
+    else if(key.includes('stone')) pattern+=((Math.floor(x/12)+Math.floor(y/12))%2)*8;
+    const p=(y*size+x)*4;
+    if(suffix==='normal'){
+      image.data[p]=Math.max(112,Math.min(144,128+pattern*.22));
+      image.data[p+1]=Math.max(112,Math.min(144,128-pattern*.18));
+      image.data[p+2]=250; image.data[p+3]=255;
+    } else {
+      const value=suffix==='roughness'?Math.max(105,Math.min(245,198+pattern*1.7)):Math.max(150,Math.min(255,218+pattern));
+      image.data[p]=value; image.data[p+1]=Math.max(0,Math.min(255,value-(key.includes('moss')?3:0)));
+      image.data[p+2]=Math.max(0,Math.min(255,value-(key.includes('water')?6:2))); image.data[p+3]=255;
+    }
+  }
+  ctx.putImageData(image,0,0);
+  const texture=new THREE.CanvasTexture(canvas); texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  if(colorSpace) texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  return texture;
+}
 function applyPBR(mat, key, repeat = 3) {
-  const load = (suffix, color = false) => { const t = texLoader.load(`assets/textures/${key}_${suffix}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t; };
-  mat.map = load('albedo', true); mat.normalMap = load('normal'); mat.roughnessMap = load('roughness'); mat.needsUpdate = true;
+  const assign=(suffix,property,color=false)=>{
+    const fallback=makeFallbackTexture(key,suffix,color); fallback.repeat.set(repeat,repeat); mat[property]=fallback;
+    texLoader.load(`assets/textures/${key}_${suffix}.jpg`, t=>{
+      t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(repeat,repeat);
+      if(color) t.colorSpace=THREE.SRGBColorSpace;
+      t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+      mat[property]=t; mat.needsUpdate=true;
+    }, undefined, ()=>{ /* Keep the generated fallback if the optional texture file is absent. */ });
+  };
+  assign('albedo','map',true); assign('normal','normalMap'); assign('roughness','roughnessMap'); mat.needsUpdate=true;
 }
 applyPBR(mats.ground, 'forest_ground', 18); applyPBR(mats.path, 'sand_path', 8);
 applyPBR(mats.bark, 'cedar_bark', 2); applyPBR(mats.leaf, 'moss', 2); applyPBR(mats.leaf2, 'moss', 2);
