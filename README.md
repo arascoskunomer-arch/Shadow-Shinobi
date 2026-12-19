@@ -1,24 +1,29 @@
-# Shadow Shinobi — 0.7 Mobile 3D
+# Shadow Shinobi — 0.8 Anime Fantasy Mobile 3D
 
 A landscape-first, browser-based third-person 3D adventure prototype for GitHub Pages.
 
-## 0.7 contents
-- Third-person camera with manual touch drag (horizontal and vertical).
-- Camera-relative mobile joystick, energy-cast button and dodge/jump button.
-- Stylized masked hero and five enemy archetypes, including a larger boss encounter.
+## 0.8 update
+- Brighter anime-fantasy valley lighting, clearer sky and softer distant fog.
+- Rounded green hills, distant mountain silhouettes, floating islands and colorful flower patches.
+- More layered shinobi silhouette: armor plates, headband, cape, boots, bracers and a sheathed katana.
+- Original synthesized anime-style voice murmurs ("vawa", "wowo", "hyaa"), combat sounds and a quiet wind ambience. Audio starts only after the player taps the start button.
+- Existing mobile joystick, manual orbit camera, dodge, energy projectile, enemy types, boss, experience and skill upgrades remain.
+
+## Existing game features
+- Landscape third-person camera with horizontal and vertical touch drag.
+- Camera-relative joystick controls and energy/dodge buttons.
+- Five enemy archetypes and a larger boss encounter.
 - Enemy health indicators, hit response, respawn, experience and skill upgrades.
-- Continuous day/night lighting cycle.
-- Expanded forest path, shrines, lanterns, stepping-stone crossing, a reflective pond and ambient motes.
-- Local progress save using browser localStorage.
-- 24 original generated 2K PBR texture maps (9 materials × albedo/normal/roughness).
+- Day/night lighting cycle and local progress save.
+- Bundled original generated PBR texture maps used by the scene.
 
 ## Run on GitHub Pages
-Upload the contents of this ZIP to the root of the existing `Shadow-Shinobi` repository, replacing the old `index.html`, `style.css`, `game.js`, and `README.md`, and adding the `assets` folder. Then open the GitHub Pages URL with `?v=07` to avoid an old cached build.
+Open the existing GitHub Pages site and refresh once. The page now requests `game.js?v=08` and `style.css?v=08` to avoid a stale browser cache.
 
-The Three.js runtime is loaded from jsDelivr, so the first launch requires an internet connection. The project is a web game; it is not an Android APK.
+The Three.js runtime is loaded from jsDelivr, so first launch requires an internet connection. This repository currently contains a browser game, not an Android APK.
 
-## Assets and performance
-The bundled texture maps are generated specifically for this project and are used by the scene's PBR materials. They are real, referenced game textures rather than padding files. They increase download size and GPU memory use; performance may vary by phone. Texture filtering is limited to 4× anisotropy for mobile.
+## Important scope note
+Character and environment meshes are still generated procedurally in Three.js. The added armor and silhouette details improve the prototype, but they are not yet production-grade artist-made character models or a full Genshin-scale world. The voice sounds are original synthesized effects, not recorded voice acting.
 
-## Validation
-`game.js` passed Node.js syntax validation. Actual rendering and touch behavior still need to be checked on the target Android phone after upload.
+## Performance
+Texture filtering and renderer pixel ratio are limited for mobile use. Actual frame rate, touch response, audio loudness and visual quality must still be checked on the target Android phone.
