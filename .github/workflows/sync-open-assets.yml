@@ -38,7 +38,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/textures/*.jpg assets/textures/*.png assets/textures/polyhaven-manifest.json assets/audio/kenney-ui
+          git add -A assets/textures assets/audio/kenney-ui
           if git diff --cached --quiet; then
             echo "No asset changes to commit."
             exit 0
