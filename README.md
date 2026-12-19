@@ -1,6 +1,10 @@
-# Shadow Shinobi — 0.9 Anime Fantasy Mobile 3D
+# Shadow Shinobi — 0.10 Anime Fantasy Mobile 3D
 
 A landscape-first, browser-based third-person 3D adventure prototype for GitHub Pages.
+
+## 0.10 update
+- Added eight collectible spirit shards that gently hover and glow in the forest; collecting them restores a little health and grants experience.
+- Added two shrine checkpoints that restore health and save the player's checkpoint. The saved checkpoint and collected shards persist after closing and reopening the game.
 
 ## 0.9 update
 - Added a dedicated sword slash button with close-range arc hit detection and a short visual trail.
@@ -24,7 +28,7 @@ A landscape-first, browser-based third-person 3D adventure prototype for GitHub 
 - Bundled original generated PBR texture maps used by the scene.
 
 ## Run on GitHub Pages
-Open the existing GitHub Pages site and refresh once. The page now requests `game.js?v=09` and `style.css?v=08` to avoid a stale browser cache.
+Open the existing GitHub Pages site and refresh once. The page now requests `game.js?v=10` and `style.css?v=08` to avoid a stale browser cache.
 
 The Three.js runtime is loaded from jsDelivr, so first launch requires an internet connection. This repository currently contains a browser game, not an Android APK.
 
