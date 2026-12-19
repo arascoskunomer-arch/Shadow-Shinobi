@@ -265,9 +265,9 @@ function makeActor(role = 'player', kind = 'guard') {
   fill.position.x = -.5;
   if (!isPlayer) { barGroup.position.set(0, 2.92, 0); barGroup.renderOrder = 20; root.add(barGroup); }
   root.userData = {
-    rig, torso, arms, forearms, legs, knees, scarf, orb, core, halo, glow, cape, isPlayer, kind,
+    rig, torso, arms, forearms, legs, knees, scarf, orb, core, halo, glow, cape, sword, isPlayer, kind,
     hp, maxHp: hp, barGroup, fill, walk: Math.random() * 3, cast: 0, hit: 0, knock: new THREE.Vector3(),
-    dead: false, death: 0, respawn: 0, spawnPosition: new THREE.Vector3(), leap: 0, aiClock: Math.random() * 1.4, strafe: Math.random() < .5 ? -1 : 1
+    dead: false, death: 0, respawn: 0, spawnPosition: new THREE.Vector3(), leap: 0, slash: 0, aiClock: Math.random() * 1.4, strafe: Math.random() < .5 ? -1 : 1
   };
   return root;
 }
@@ -278,23 +278,47 @@ const enemies = [];
 function addEnemy(kind, x, z) { const e = makeActor('enemy', kind); e.position.set(x, 0, z); e.userData.spawnPosition.set(x, 0, z); scene.add(e); enemies.push(e); }
 addEnemy('guard', -3, 10); addEnemy('shade', 3.8, 16); addEnemy('archer', -5.5, 23); addEnemy('oni', 5.2, 31); addEnemy('mystic', 1.3, 27); addEnemy('oni', 0, 69);
 enemies[5].userData.maxHp = enemies[5].userData.hp = 420; enemies[5].userData.boss = true; enemies[5].scale.setScalar(1.42);
+const bossShield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 18, 14), new THREE.MeshBasicMaterial({color:0x71bfff,wireframe:true,transparent:true,opacity:.22,depthWrite:false}));
+bossShield.position.set(0,1.45,0); enemies[5].add(bossShield); enemies[5].userData.lockShield = bossShield;
 
 let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
-let attackCd = 0, dodgeCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
+let attackCd = 0, dodgeCd = 0, slashCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
+let normalDefeats = 0, bossUnlocked = false, campaignComplete = false;
 let pulseDamage = 44, pulseCooldownBonus = 0;
 try { const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null'); if(save){ level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0; maxHealth=100+(level-1)*8; health=maxHealth; } } catch(_) {}
 let lastFacing = new THREE.Vector3(0, 0, 1);
-const projectiles = [];
+const projectiles = [], slashEffects = [];
 const clock = new THREE.Clock();
+function swordSlash(){
+  if(slashCd>0 || campaignComplete) return;
+  slashCd=.62; player.userData.slash=.34; sfx('slash'); voiceMurmur('hyaa');
+  const forward=lastFacing.clone().normalize();
+  let struck=0;
+  for(const e of enemies){
+    const u=e.userData; if(u.dead || (u.boss && !bossUnlocked)) continue;
+    const offset=e.position.clone().sub(player.position); offset.y=0;
+    const distance=offset.length(); if(distance>3.25 || distance<.01) continue;
+    if(offset.normalize().dot(forward)<.18) continue;
+    hitEnemy(e,u.boss?30:42,forward); struck++;
+  }
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(1.22,.055,6,28,Math.PI*1.22), new THREE.MeshBasicMaterial({color:0xa8eaff,transparent:true,opacity:.9,depthWrite:false}));
+  arc.rotation.x=Math.PI/2; arc.rotation.y=player.rotation.y-.61;
+  arc.position.copy(player.position).add(new THREE.Vector3(0,1.28,0)); scene.add(arc);
+  slashEffects.push({mesh:arc,life:.24});
+  toast(struck ? ('Kılıç darbesi · '+struck+' hedef') : 'Kılıç savuruşu');
+}
 function toast(message) { const el = $('#toast'); el.textContent = message; el.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 1250); }
 function hud() {
   $('#hpbar').style.width = `${Math.max(0, health / maxHealth * 100)}%`;
   $('#hptext').textContent = `${Math.ceil(health)}/${maxHealth}`;
   $('#level').textContent = `SEV ${level}`;
   $('#xpbar').style.width = `${xp}%`;
-  const active = enemies.filter(e => !e.userData.dead).length;
-  const boss = enemies.find(e => e.userData.boss); const bossText = boss && !boss.userData.dead ? ` · GÖLGE BEYİ: ${Math.ceil(boss.userData.hp)}/${boss.userData.maxHp}` : '';
-  $('#quest').textContent = `GÖLGE ORMANI · Aktif varlık: ${active}/${enemies.length}${bossText}`;
+  const active = enemies.filter(e => !e.userData.dead && !e.userData.boss).length;
+  const boss = enemies.find(e => e.userData.boss);
+  if (campaignComplete) $('#quest').textContent = 'GÖLGE ORMANI · BÖLÜM TAMAMLANDI';
+  else if (!bossUnlocked) $('#quest').textContent = `BÖLÜM 1 · Orman muhafızlarını yen (${Math.min(normalDefeats,5)}/5)`;
+  else $('#quest').textContent = `BÖLÜM 2 · Gölge Beyi ${boss && !boss.userData.dead ? `${Math.ceil(boss.userData.hp)}/${boss.userData.maxHp}` : 'yenildi'}`;
+  $('#quest').dataset.active = String(active);
 }
 function gainXP(amount) {
   xp += amount; try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({level, xp, points, kills})); } catch(_) {}
@@ -312,7 +336,7 @@ function nearestTarget(maxDistance = 18, arc = .38) {
   const f = lastFacing.clone().normalize();
   let best = null, score = Infinity;
   for (const e of enemies) {
-    const u = e.userData; if (u.dead || u.hp <= 0) continue;
+    const u = e.userData; if (u.dead || u.hp <= 0 || (u.boss && !bossUnlocked)) continue;
     const d = player.position.distanceTo(e.position); if (d > maxDistance) continue;
     const to = e.position.clone().sub(player.position); to.y = 0;
     const dot = to.normalize().dot(f);
@@ -343,10 +367,12 @@ function hitEnemy(e, amount, direction) {
   u.knock.add(direction.clone().setY(0).normalize().multiplyScalar(u.kind === 'oni' ? .5 : .85));
   updateEnemyBar(e);
   if (u.hp <= 0) {
-    u.dead = true; u.death = .72; u.respawn = 4.5; u.barGroup.visible = false;
+    u.dead = true; u.death = .72; u.respawn = u.boss ? 999999 : 4.5; u.barGroup.visible = false;
     sfx('defeat'); voiceMurmur('wowo');
-    kills++; gainXP(u.kind === 'oni' ? 55 : 30);
-    toast('Varlık dağıldı · deneyim kazandın');
+    kills++;
+    if(u.boss){campaignComplete=true;toast('Gölge Beyi yenildi · bölüm tamamlandı!');}
+    else {normalDefeats++; if(normalDefeats>=5 && !bossUnlocked){bossUnlocked=true; const boss=enemies.find(x=>x.userData.boss); if(boss && boss.userData.lockShield) boss.userData.lockShield.visible=false; toast('Mühür kırıldı · Gölge Beyi uyandı!');} else toast('Varlık dağıldı · deneyim kazandın');}
+    gainXP(u.kind === 'oni' ? 55 : 30);
   } else {
     sfx('hit');
     toast(`İsabet · ${Math.round(amount)} hasar`);
@@ -376,7 +402,9 @@ function updateActor(actor, dt, moving) {
   u.torso.rotation.z = THREE.MathUtils.damp(u.torso.rotation.z, moving ? -gait * .035 : 0, 8, dt);
   u.scarf.forEach((t, i) => { t.rotation.z = (i ? 1 : -1) * (.08 + gait * .12 * swing); t.rotation.x = -1.1 - gait * .1 * swing; });
   u.cape.rotation.x = -.08 - Math.abs(gait)*.12*swing; u.cape.rotation.z = Math.sin(u.walk*.7)*.045;
-  u.cast = Math.max(0, u.cast - dt);
+  u.cast = Math.max(0, u.cast - dt); u.slash = Math.max(0, (u.slash || 0) - dt);
+  if(u.slash>0){ const p=1-u.slash/.34; const wave=Math.sin(p*Math.PI); u.sword.rotation.z=.16-wave*1.65; u.arms[1].rotation.x=-.65*wave; u.rig.rotation.y=-.12*wave; }
+  else u.sword.rotation.z=THREE.MathUtils.damp(u.sword.rotation.z,.16,12,dt);
   if (u.cast > 0) {
     const p = 1 - u.cast / .48;
     const wave = Math.sin(p * Math.PI);
@@ -425,7 +453,7 @@ function update(dt) {
     moteAttr.setY(i, y > 9 ? .4 : y);
   }
   moteAttr.needsUpdate = true;
-  attackCd = Math.max(0, attackCd - dt); dodgeCd = Math.max(0, dodgeCd - dt);
+  attackCd = Math.max(0, attackCd - dt); dodgeCd = Math.max(0, dodgeCd - dt); slashCd = Math.max(0, slashCd - dt);
   const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   // Camera is behind the character: this basis makes joystick-right move screen-right.
   const screenRight = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -443,6 +471,7 @@ function update(dt) {
 
   for (const e of enemies) {
     const u = e.userData; if (u.dead) { updateActor(e, dt, false); continue; }
+    if(u.boss && !bossUnlocked){ u.lockShield.rotation.y+=dt*.35; updateActor(e,dt,false); continue; }
     const toPlayer = player.position.clone().sub(e.position); toPlayer.y = 0;
     const d = toPlayer.length(); u.aiClock -= dt;
     if (u.kind === 'archer' || u.kind === 'mystic') {
@@ -470,6 +499,7 @@ function update(dt) {
   }
   updateActor(player, dt, moving);
 
+  for(let i=slashEffects.length-1;i>=0;i--){const fx=slashEffects[i];fx.life-=dt;fx.mesh.material.opacity=Math.max(0,fx.life/.24);fx.mesh.scale.setScalar(1+(1-fx.life/.24)*.45);if(fx.life<=0){scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose();slashEffects.splice(i,1);}}
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
     const speed = 20;
@@ -488,10 +518,10 @@ function update(dt) {
     if (remove) { scene.remove(p.core, p.ring); p.core.geometry.dispose(); p.core.material.dispose(); p.ring.geometry.dispose(); p.ring.material.dispose(); projectiles.splice(i, 1); }
   }
 
-  // Continuous day/night cycle; lighting and sky tint shift smoothly.
-  const cycle = (clock.elapsedTime / 240) * Math.PI * 2; const daylight = .22 + (Math.sin(cycle - Math.PI/2)+1)*.39;
-  sun.intensity = .45 + daylight * 2.15; sun.position.set(Math.cos(cycle)*22, 8 + daylight*20, Math.sin(cycle)*18);
-  const night = 1 - daylight; const sky = new THREE.Color(0x9baeb0).lerp(new THREE.Color(0x101a32), night*.88); scene.background.copy(sky); scene.fog.color.copy(sky);
+  // Gentle, readable fantasy daylight cycle; night remains moonlit rather than black.
+  const cycle = (clock.elapsedTime / 300) * Math.PI * 2; const daylight = .55 + (Math.sin(cycle - Math.PI/2)+1)*.22;
+  sun.intensity = .8 + daylight * 2.1; sun.position.set(Math.cos(cycle)*22, 9 + daylight*20, Math.sin(cycle)*18);
+  const night = 1 - daylight; const sky = new THREE.Color(0x9bd9f4).lerp(new THREE.Color(0x405b7b), night*.62); scene.background.copy(sky); scene.fog.color.copy(sky);
   const target = new THREE.Vector3(player.position.x, 1.2, player.position.z);
   const distance = 7.8;
   const desired = new THREE.Vector3(target.x - Math.sin(yaw) * distance, target.y + 2.3 + pitch * 7, target.z - Math.cos(yaw) * distance);
@@ -543,7 +573,7 @@ function voiceMurmur(kind='vawa'){
 function sfx(name='cast'){
   wakeAudio(); if(!audioCtx) return;
   const now=audioCtx.currentTime, osc=audioCtx.createOscillator(), gain=audioCtx.createGain(), filter=audioCtx.createBiquadFilter();
-  const presets={cast:[520,180,.2,'sine'],hit:[170,68,.13,'triangle'],defeat:[420,95,.38,'sawtooth'],dodge:[300,760,.16,'sine'],level:[440,880,.34,'sine'],start:[260,520,.22,'triangle'],hurt:[135,75,.2,'triangle']};
+  const presets={cast:[520,180,.2,'sine'],hit:[170,68,.13,'triangle'],defeat:[420,95,.38,'sawtooth'],dodge:[300,760,.16,'sine'],level:[440,880,.34,'sine'],start:[260,520,.22,'triangle'],hurt:[135,75,.2,'triangle'],slash:[760,190,.19,'sawtooth']};
   const p=presets[name]||presets.cast; osc.type=p[3]; osc.frequency.setValueAtTime(p[0],now); osc.frequency.exponentialRampToValueAtTime(Math.max(30,p[1]),now+p[2]);
   filter.type='lowpass'; filter.frequency.value=1800; gain.gain.setValueAtTime(.0001,now); gain.gain.linearRampToValueAtTime(name==='defeat'?.09:.055,now+.012); gain.gain.exponentialRampToValueAtTime(.0001,now+p[2]);
   osc.connect(filter); filter.connect(gain); gain.connect(audioMaster); osc.start(now); osc.stop(now+p[2]+.02);
@@ -565,6 +595,7 @@ $('#startgame').addEventListener('click', async () => {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (_) {}
 });
 $('#attack').addEventListener('pointerdown', (e) => { e.preventDefault(); castPulse(); });
+$('#slash').addEventListener('pointerdown', (e) => { e.preventDefault(); swordSlash(); });
 $('#dodge').addEventListener('pointerdown', (e) => { e.preventDefault(); leap(); });
 $('#menu').addEventListener('click', () => $('#panel').classList.remove('hidden'));
 $('#close').addEventListener('click', () => $('#panel').classList.add('hidden'));
