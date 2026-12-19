@@ -286,7 +286,7 @@ function update(dt) {
   attackCd = Math.max(0, attackCd - dt); dodgeCd = Math.max(0, dodgeCd - dt);
   const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   // Camera is behind the character: this basis makes joystick-right move screen-right.
-  const screenRight = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
+  const screenRight = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const move = screenRight.multiplyScalar(moveX).add(forward.clone().multiplyScalar(moveY));
   const moving = move.lengthSq() > .015;
   if (moving) {
@@ -368,6 +368,11 @@ function renderSkills() {
   }
 }
 // Event wiring is kept separate from the frame loop for reliable mobile taps.
+$('#startgame').addEventListener('click', async () => {
+  $('#mainmenu').classList.add('off');
+  try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (_) {}
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (_) {}
+});
 $('#attack').addEventListener('pointerdown', (e) => { e.preventDefault(); castPulse(); });
 $('#dodge').addEventListener('pointerdown', (e) => { e.preventDefault(); leap(); });
 $('#menu').addEventListener('click', () => $('#panel').classList.remove('hidden'));

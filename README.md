@@ -1,18 +1,18 @@
-# Shadow Shinobi — 3D Prototype 0.4
+# Shadow Shinobi 0.5 – Landscape 3D
 
-Bu sürüm, mobil oynanış ve geri bildirim sorunlarını ele alan küçük bir 3D prototiptir.
+This update keeps the existing Three.js GitHub Pages project and adds a landscape-first interface and a title screen.
 
-## 0.4 yenilikleri
-- Joystick hareketi kamera yönüne göre hesaplanır; ekranın sağına itmek karakteri ekranda sağa taşır, yukarı itmek ileri götürür.
-- Saldırı yerine sol avuçtan çıkan fantastik enerji atımı kullanılır; yakındaki hedefe yönelir.
-- Düşmanların üzerinde can göstergesi bulunur. İsabet anında renk/denge tepkisi, geri itilme ve yenilme küçülme animasyonu görünür.
-- Karakterler; eklem grupları, yüz maskesi, saç/başlık, omuz parçaları, dizlikler ve kumaş kuyruklarıyla yeniden oluşturuldu.
-- Yürüme, boşta duruş, enerji kullanımı, sıçrama ve düşman hareketleri için daha akıcı prosedürel animasyonlar eklendi.
-- Telefon performansı için piksel oranı sınırlandı, gölge haritası küçültüldü ve tüm modeller kodla üretildi.
-- Three.js sürümü 0.187.0 olarak güncellendi; oyun kütüphaneyi jsDelivr üzerinden yükler.
+## Changes
+- Landscape-oriented UI layout and a portrait reminder.
+- New title screen with an Oyuna Başla button.
+- Best-effort fullscreen and landscape orientation lock when the browser allows it.
+- Corrected the camera-relative horizontal joystick basis: joystick-right now maps to screen-right at the default camera angle.
+- Kept the current procedural 3D scene and controls.
 
-## Yayınlama
-`index.html`, `style.css`, `game.js` ve `README.md` dosyalarını GitHub deposunun ana dizinine yükleyin. GitHub Pages kaynağı `main` / root olmalıdır. Three.js CDN'den yüklendiği için internet bağlantısı gerekir.
+## Important limitations
+- Browsers may reject orientation locking unless the page is in fullscreen; the user may need to rotate the phone manually.
+- The scene still uses procedural low-poly meshes. This is not a high-fidelity asset pack or a finished game.
+- No Android APK is included. This ZIP updates the GitHub Pages web project.
+- Test on the target phone after uploading; real-device behavior has not been verified here.
 
-## Sürüm sınırı
-Bu 0.4 sürümü, 20 MB sınırının çok altındadır ve harici model/texture paketi içermez. Görsel kalite önceki prototipe göre prosedürel ayrıntılarla artırılmıştır; ancak bu henüz fotogerçekçi modelleme veya profesyonel mocap animasyonu değildir. Gerçek cihazda performans ve dokunmatik kontrollerin son testi, GitHub Pages'e yüklendikten sonra yapılmalıdır.
+Upload `index.html`, `style.css`, `game.js`, and `README.md` to the existing GitHub repository, replacing the old files.
