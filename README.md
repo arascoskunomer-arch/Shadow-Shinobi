@@ -7,7 +7,7 @@ A landscape-first, browser-based third-person 3D adventure prototype for GitHub 
 - Added two shrine checkpoints that restore health and save the player's checkpoint. The saved checkpoint and collected shards persist after closing and reopening the game.
 
 ## 0.9 update
-- Added a dedicated sword slash button with close-range arc hit detection and a short visual trail.
+- Added a dedicated spirit-wave action with close-range arc detection and a short magical trail.
 - Added a two-stage forest mission: defeat five regular guardians to break the seal, then challenge the Shadow Lord.
 - Boss remains sealed and protected until the first mission objective is reached; defeating the boss completes the chapter.
 - Improved lighting cycle so night stays visible and colorful on mobile displays.
@@ -15,7 +15,7 @@ A landscape-first, browser-based third-person 3D adventure prototype for GitHub 
 ## 0.8 update
 - Brighter anime-fantasy valley lighting, clearer sky and softer distant fog.
 - Rounded green hills, distant mountain silhouettes, floating islands and colorful flower patches.
-- More layered shinobi silhouette: armor plates, headband, cape, boots, bracers and a sheathed katana.
+- More layered shinobi silhouette: armor plates, headband, cape, boots, bracers and glowing spirit ornaments.
 - Original synthesized anime-style voice murmurs ("vawa", "wowo", "hyaa"), combat sounds and a quiet wind ambience. Audio starts only after the player taps the start button.
 - Existing mobile joystick, manual orbit camera, dodge, energy projectile, enemy types, boss, experience and skill upgrades remain.
 
