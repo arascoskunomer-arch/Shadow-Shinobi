@@ -1,0 +1,8 @@
+{
+  "appId": "com.synexium.shadowshinobi",
+  "appName": "Shadow Shinobi",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
