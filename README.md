@@ -37,7 +37,7 @@ Character and environment meshes are still generated procedurally in Three.js. T
 
 
 ## Android APK build (debug)
-A manual GitHub Actions workflow is included at `.github/workflows/android-apk.yml`. It packages the web game with Capacitor 9.2.0, bundles Three.js locally for the Android build, runs a debug APK build, and uploads `app-debug.apk` as a workflow artifact.
+A GitHub Actions workflow is included at `.github/workflows/android-apk.yml`. It packages the web game with Capacitor 9.2.0, bundles Three.js locally for the Android build, runs a debug APK build, and uploads `app-debug.apk` as a workflow artifact.
 
 To run it: open the repository's **Actions** tab, select **Build Shadow Shinobi Android APK**, choose **Run workflow**, and start the workflow on `main`. After a successful run, download the artifact named `shadow-shinobi-android-debug`.
 
