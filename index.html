@@ -1,8 +1,40 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>Shadow Shinobi 0.3</title><link rel="stylesheet" href="style.css"></head>
-<body><main id="game"><div id="view"></div>
-<header><div class="brand">SHADOW <b>SHINOBI</b><small>3D PROTOTYPE 0.3</small></div><div class="stats"><span id="level">SEV 1</span><label>CAN <i><b id="hpbar"></b></i><small id="hptext">100/100</small></label><label>XP <i class="xp"><b id="xpbar"></b></i></label></div><button id="menu">KARAKTER</button></header>
-<div id="quest">İLK SINAV · Eğitim düşmanlarını yen</div><div id="hint">Boş alanda sürükle: kamerayı döndür</div>
-<div id="joy"><div id="stick"></div></div><div id="actions"><button id="dodge">↗<small>KAÇIN</small></button><button id="shuriken">✦<small>SHURIKEN</small></button><button id="attack">⚔<small>SALDIRI</small></button></div><div id="toast"></div>
-<section id="panel" class="hidden"><article><button id="close">×</button><small>SHINOBI GELİŞİMİ</small><h2>Silahlar ve yetenekler</h2><div id="weapons"></div><p id="detail"></p><h3>Yetenekler</h3><div id="skills"></div><p class="note">0.3 prototipi: 3D sahne ve animasyon denemesi. İçerik sonraki sürümlerde genişletilecek.</p></article></section>
-</main><script type="module" src="game.js"></script></body></html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1018">
+<title>Shadow Shinobi · 3D Prototype 0.4</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <div id="view"></div>
+  <header>
+    <div class="brand">SHADOW <b>SHINOBI</b><small>3D · COMBAT FEEDBACK 0.4</small></div>
+    <div class="stats">
+      <strong id="level">SEV 1</strong>
+      <label>CAN <i><b id="hpbar"></b></i><small id="hptext">100/100</small></label>
+      <label>XP <i class="xp"><b id="xpbar"></b></i></label>
+    </div>
+    <button id="menu">YETENEK</button>
+  </header>
+  <div id="quest">GÖLGE ORMANI · Eğitim alanındaki varlıkları durdur</div>
+  <div id="hint">Ekranı sürükle: kamera · Joystick: hareket</div>
+  <div id="joy" aria-label="Hareket joystick"><div id="stick"></div></div>
+  <div id="actions">
+    <button id="dodge">◇<small>SIÇRA</small></button>
+    <button id="attack">✧<small>ENERJİ</small></button>
+  </div>
+  <div id="toast"></div>
+  <section id="panel" class="hidden"><article>
+    <button id="close">×</button><small>SHINOBI GELİŞİMİ</small>
+    <h2>Yetenekler</h2><div id="skills"></div>
+    <p id="detail"></p>
+    <p class="note">0.4 prototipi: mobil kontroller, enerji atımı, düşman can göstergeleri ve prosedürel animasyonlar.</p>
+  </article></section>
+  <div id="loading">SHADOW SHINOBI<br><small>3D SAHNE YÜKLENİYOR…</small></div>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>

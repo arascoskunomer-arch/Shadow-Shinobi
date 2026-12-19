@@ -1,19 +1,18 @@
-# Shadow Shinobi — Prototype 0.3 (3D)
+# Shadow Shinobi — 3D Prototype 0.4
 
-Bu sürüm, önceki 2D Canvas prototipinden **gerçek 3D WebGL sahnesine** geçiştir.
+Bu sürüm, mobil oynanış ve geri bildirim sorunlarını ele alan küçük bir 3D prototiptir.
 
-## İçerik
-- Three.js tabanlı perspektif kamera ve 3D sahne.
-- 3D zemin, bambu/orman benzeri ağaçlar, torii kapısı ve fenerler.
-- Beyaz saçlı ninja için basit 3D parçalardan oluşturulmuş karakter modeli.
-- Prosedürel yürüme/kol-bacak animasyonu ve kılıç savurma animasyonu.
-- Arkadan takip kamerası; ekran sürükleme ile kamera dönüşü ve eğimi.
-- Mobil joystick, saldırı, shuriken ve kaçınma.
-- Beş düşman tipi için temel 3D modeller ve farklı yaklaşma davranışları.
-- Silah seçimi ve basit yetenek paneli.
+## 0.4 yenilikleri
+- Joystick hareketi kamera yönüne göre hesaplanır; ekranın sağına itmek karakteri ekranda sağa taşır, yukarı itmek ileri götürür.
+- Saldırı yerine sol avuçtan çıkan fantastik enerji atımı kullanılır; yakındaki hedefe yönelir.
+- Düşmanların üzerinde can göstergesi bulunur. İsabet anında renk/denge tepkisi, geri itilme ve yenilme küçülme animasyonu görünür.
+- Karakterler; eklem grupları, yüz maskesi, saç/başlık, omuz parçaları, dizlikler ve kumaş kuyruklarıyla yeniden oluşturuldu.
+- Yürüme, boşta duruş, enerji kullanımı, sıçrama ve düşman hareketleri için daha akıcı prosedürel animasyonlar eklendi.
+- Telefon performansı için piksel oranı sınırlandı, gölge haritası küçültüldü ve tüm modeller kodla üretildi.
+- Three.js sürümü 0.187.0 olarak güncellendi; oyun kütüphaneyi jsDelivr üzerinden yükler.
 
-## Çalıştırma
-GitHub Pages üzerinden yayınlanmalıdır. Three.js modülü jsDelivr CDN üzerinden yüklendiğinden internet bağlantısı gerekir. `index.html`, `style.css`, `game.js` ve `README.md` dosyalarını repository ana dizinine yükleyip Pages kaynağını `main` / root olarak ayarlayın.
+## Yayınlama
+`index.html`, `style.css`, `game.js` ve `README.md` dosyalarını GitHub deposunun ana dizinine yükleyin. GitHub Pages kaynağı `main` / root olmalıdır. Three.js CDN'den yüklendiği için internet bağlantısı gerekir.
 
-## Dürüst kapsam notu
-Bu bir 3D prototiptir; fotogerçekçi veya tamamlanmış 3D oyun değildir. Karakterler ve çevre temel geometrilerle oluşturulmuştur. Henüz 15 saatlik hikâye, Türkçe seslendirme, gerçek animasyonlu rig/skin, kaliteli 3D model ve texture paketleri, açık dünya görevleri, boss aşamaları, kayıt sistemi ve Android APK yoktur. Gerçekçi kaliteye ulaşmak için sonradan lisanslı/özgün 3D modeller, animasyon klipleri, materyaller, ses ve çevre assetleri eklenmelidir.
+## Sürüm sınırı
+Bu 0.4 sürümü, 20 MB sınırının çok altındadır ve harici model/texture paketi içermez. Görsel kalite önceki prototipe göre prosedürel ayrıntılarla artırılmıştır; ancak bu henüz fotogerçekçi modelleme veya profesyonel mocap animasyonu değildir. Gerçek cihazda performans ve dokunmatik kontrollerin son testi, GitHub Pages'e yüklendikten sonra yapılmalıdır.
