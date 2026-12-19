@@ -2,6 +2,11 @@
 
 A landscape-first, browser-based third-person 3D adventure prototype for GitHub Pages.
 
+## 0.12 update
+- Added 27 actual 2048×2048 SVG material-map assets: albedo, normal and roughness for forest soil, sand path, cedar bark, moss, dark/red cloth, temple wood, water and worn stone.
+- Each material now loads its dedicated tileable SVG maps from `assets/textures/`; the previous runtime-generated map remains only as a fallback if a file fails to load.
+- Android package now includes the texture assets locally through the existing packaging workflow.
+
 ## 0.10 update
 - Added eight collectible spirit shards that gently hover and glow in the forest; collecting them restores a little health and grants experience.
 - Added two shrine checkpoints that restore health and save the player's checkpoint. The saved checkpoint and collected shards persist after closing and reopening the game.
