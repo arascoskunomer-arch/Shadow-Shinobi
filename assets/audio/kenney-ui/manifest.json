@@ -1,0 +1,144 @@
+{
+  "creator": "Kenney",
+  "source": "https://github.com/Calinou/kenney-ui-audio",
+  "originalPack": "https://kenney.nl/assets/ui-audio",
+  "license": "CC0 1.0",
+  "files": [
+    {
+      "path": "assets/audio/kenney-ui/click1.wav",
+      "bytes": 18254
+    },
+    {
+      "path": "assets/audio/kenney-ui/click2.wav",
+      "bytes": 10062
+    },
+    {
+      "path": "assets/audio/kenney-ui/click3.wav",
+      "bytes": 15694
+    },
+    {
+      "path": "assets/audio/kenney-ui/click4.wav",
+      "bytes": 6734
+    },
+    {
+      "path": "assets/audio/kenney-ui/click5.wav",
+      "bytes": 6222
+    },
+    {
+      "path": "assets/audio/kenney-ui/mouseclick1.wav",
+      "bytes": 13646
+    },
+    {
+      "path": "assets/audio/kenney-ui/mouserelease1.wav",
+      "bytes": 15182
+    },
+    {
+      "path": "assets/audio/kenney-ui/rollover1.wav",
+      "bytes": 41806
+    },
+    {
+      "path": "assets/audio/kenney-ui/rollover2.wav",
+      "bytes": 11086
+    },
+    {
+      "path": "assets/audio/kenney-ui/rollover3.wav",
+      "bytes": 15182
+    },
+    {
+      "path": "assets/audio/kenney-ui/rollover4.wav",
+      "bytes": 21838
+    },
+    {
+      "path": "assets/audio/kenney-ui/rollover5.wav",
+      "bytes": 22862
+    },
+    {
+      "path": "assets/audio/kenney-ui/rollover6.wav",
+      "bytes": 31054
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch1.wav",
+      "bytes": 57166
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch2.wav",
+      "bytes": 56142
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch3.wav",
+      "bytes": 64846
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch4.wav",
+      "bytes": 76110
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch5.wav",
+      "bytes": 55630
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch6.wav",
+      "bytes": 64334
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch7.wav",
+      "bytes": 37710
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch8.wav",
+      "bytes": 60238
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch9.wav",
+      "bytes": 46414
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch10.wav",
+      "bytes": 68430
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch11.wav",
+      "bytes": 55118
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch12.wav",
+      "bytes": 12110
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch13.wav",
+      "bytes": 8014
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch14.wav",
+      "bytes": 6222
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch15.wav",
+      "bytes": 46926
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch16.wav",
+      "bytes": 66382
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch17.wav",
+      "bytes": 62286
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch18.wav",
+      "bytes": 77134
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch19.wav",
+      "bytes": 69454
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch20.wav",
+      "bytes": 64334
+    },
+    {
+      "path": "assets/audio/kenney-ui/switch21.wav",
+      "bytes": 74062
+    }
+  ]
+}

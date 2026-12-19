@@ -1,0 +1,276 @@
+{
+  "library": "Poly Haven",
+  "assetLicense": "CC0 1.0",
+  "apiCredit": "Poly Haven (https://polyhaven.com)",
+  "files": {
+    "forest_ground_albedo": "assets/textures/forest_ground_albedo.jpg",
+    "forest_ground_normal": "assets/textures/forest_ground_normal.jpg",
+    "forest_ground_roughness": "assets/textures/forest_ground_roughness.jpg",
+    "sand_path_albedo": "assets/textures/sand_path_albedo.jpg",
+    "sand_path_normal": "assets/textures/sand_path_normal.jpg",
+    "sand_path_roughness": "assets/textures/sand_path_roughness.jpg",
+    "cedar_bark_albedo": "assets/textures/cedar_bark_albedo.jpg",
+    "cedar_bark_normal": "assets/textures/cedar_bark_normal.jpg",
+    "cedar_bark_roughness": "assets/textures/cedar_bark_roughness.jpg",
+    "moss_albedo": "assets/textures/moss_albedo.jpg",
+    "moss_normal": "assets/textures/moss_normal.jpg",
+    "moss_roughness": "assets/textures/moss_roughness.jpg",
+    "dark_cloth_albedo": "assets/textures/dark_cloth_albedo.jpg",
+    "dark_cloth_normal": "assets/textures/dark_cloth_normal.jpg",
+    "dark_cloth_roughness": "assets/textures/dark_cloth_roughness.jpg",
+    "red_cloth_albedo": "assets/textures/red_cloth_albedo.jpg",
+    "red_cloth_normal": "assets/textures/red_cloth_normal.jpg",
+    "red_cloth_roughness": "assets/textures/red_cloth_roughness.jpg",
+    "temple_wood_albedo": "assets/textures/temple_wood_albedo.jpg",
+    "temple_wood_normal": "assets/textures/temple_wood_normal.jpg",
+    "temple_wood_roughness": "assets/textures/temple_wood_roughness.jpg",
+    "worn_stone_albedo": "assets/textures/worn_stone_albedo.jpg",
+    "worn_stone_normal": "assets/textures/worn_stone_normal.jpg",
+    "worn_stone_roughness": "assets/textures/worn_stone_roughness.jpg"
+  },
+  "sources": [
+    {
+      "id": "forest_ground_06",
+      "name": "Forest Ground 06",
+      "author": {
+        "Charlotte Baglioni": "All"
+      },
+      "page": "https://polyhaven.com/a/forest_ground_06",
+      "license": "CC0 1.0",
+      "requestedResolution": "2k",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/forest_ground_albedo.jpg",
+          "bytes": 3375916,
+          "md5": "6891c030533e7af2abd81cb9aecb1eb9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_06/forest_ground_06_diff_2k.jpg"
+        },
+        "normal": {
+          "path": "assets/textures/forest_ground_normal.jpg",
+          "bytes": 5786341,
+          "md5": "fe2db5a165f671b893bb583667462670",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_06/forest_ground_06_nor_gl_2k.jpg"
+        },
+        "roughness": {
+          "path": "assets/textures/forest_ground_roughness.jpg",
+          "bytes": 2759516,
+          "md5": "02d52def0737635b968b0110f6357a92",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_ground_06/forest_ground_06_rough_2k.jpg"
+        }
+      }
+    },
+    {
+      "id": "aerial_beach_01",
+      "name": "Aerial Beach 01",
+      "author": {
+        "Rob Tuytel": "All"
+      },
+      "page": "https://polyhaven.com/a/aerial_beach_01",
+      "license": "CC0 1.0",
+      "requestedResolution": "2k",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/sand_path_albedo.jpg",
+          "bytes": 457152,
+          "md5": "b06496ad69bc0587e03e9cbcf9a80d76",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_diff_2k.jpg"
+        },
+        "normal": {
+          "path": "assets/textures/sand_path_normal.jpg",
+          "bytes": 863847,
+          "md5": "fdf59672f1e41cd406c2107f6cea538d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_nor_gl_2k.jpg"
+        },
+        "roughness": {
+          "path": "assets/textures/sand_path_roughness.jpg",
+          "bytes": 505596,
+          "md5": "e372484429ef0b815b5387429d199c6d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/aerial_beach_01/aerial_beach_01_rough_2k.jpg"
+        }
+      }
+    },
+    {
+      "id": "japanese_cedar_bark",
+      "name": "Japanese Cedar Bark",
+      "author": {
+        "Charlotte Baglioni": "All"
+      },
+      "page": "https://polyhaven.com/a/japanese_cedar_bark",
+      "license": "CC0 1.0",
+      "requestedResolution": "2k",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/cedar_bark_albedo.jpg",
+          "bytes": 5506299,
+          "md5": "916a1359baaa898c01ddf019a209f7c0",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_diff_2k.jpg"
+        },
+        "normal": {
+          "path": "assets/textures/cedar_bark_normal.jpg",
+          "bytes": 7737423,
+          "md5": "d8a3eff507e9e300e820626b9481f470",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_nor_gl_2k.jpg"
+        },
+        "roughness": {
+          "path": "assets/textures/cedar_bark_roughness.jpg",
+          "bytes": 1672128,
+          "md5": "e833678fe2af6851939efcffc86f54f8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/japanese_cedar_bark/japanese_cedar_bark_rough_2k.jpg"
+        }
+      }
+    },
+    {
+      "id": "mossy_rock",
+      "name": "Mossy Rock",
+      "author": {
+        "Rob Tuytel": "All"
+      },
+      "page": "https://polyhaven.com/a/mossy_rock",
+      "license": "CC0 1.0",
+      "requestedResolution": "2k",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/moss_albedo.jpg",
+          "bytes": 4535360,
+          "md5": "8e55bbeeef1db0d2d0cae85515812c46",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_diff_2k.jpg"
+        },
+        "normal": {
+          "path": "assets/textures/moss_normal.jpg",
+          "bytes": 4033031,
+          "md5": "e6b611c8a6f8e3276e7f5491c8e66a0f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_nor_gl_2k.jpg"
+        },
+        "roughness": {
+          "path": "assets/textures/moss_roughness.jpg",
+          "bytes": 3205806,
+          "md5": "0b4bbecd6af36e343d05ed11914bb18f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_rock/mossy_rock_rough_2k.jpg"
+        }
+      }
+    },
+    {
+      "id": "jogging_melange",
+      "name": "Jogging Melange",
+      "author": {
+        "colormass": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "page": "https://polyhaven.com/a/jogging_melange",
+      "license": "CC0 1.0",
+      "requestedResolution": "1k",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/dark_cloth_albedo.jpg",
+          "bytes": 827909,
+          "md5": "012f098e40be72711c76a1821c21475a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_diff_1k.jpg"
+        },
+        "normal": {
+          "path": "assets/textures/dark_cloth_normal.jpg",
+          "bytes": 962458,
+          "md5": "ecf228c9bbb9d56477c419c52e110cff",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_nor_gl_1k.jpg"
+        },
+        "roughness": {
+          "path": "assets/textures/dark_cloth_roughness.jpg",
+          "bytes": 922612,
+          "md5": "c8ae9f2f8da8343dbe7802d016f71425",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jogging_melange/jogging_melange_rough_1k.jpg"
+        }
+      }
+    },
+    {
+      "id": "jersey_melange",
+      "name": "Jersey Melange",
+      "author": {
+        "colormass": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "page": "https://polyhaven.com/a/jersey_melange",
+      "license": "CC0 1.0",
+      "requestedResolution": "1k",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/red_cloth_albedo.jpg",
+          "bytes": 1219828,
+          "md5": "1deffa51428e4828478075d2a1b34ac9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jersey_melange/jersey_melange_diff_1k.jpg"
+        },
+        "normal": {
+          "path": "assets/textures/red_cloth_normal.jpg",
+          "bytes": 989088,
+          "md5": "80ced35905a68e5e92fc1018f1078025",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jersey_melange/jersey_melange_nor_gl_1k.jpg"
+        },
+        "roughness": {
+          "path": "assets/textures/red_cloth_roughness.jpg",
+          "bytes": 944485,
+          "md5": "aa0a9ffa26087cd8f439e80034e39caa",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/jersey_melange/jersey_melange_rough_1k.jpg"
+        }
+      }
+    },
+    {
+      "id": "japanese_cedar_planks",
+      "name": "Japanese Cedar Planks",
+      "author": {
+        "Charlotte Baglioni": "Scanning",
+        "Rico Cilliers": "Processing "
+      },
+      "page": "https://polyhaven.com/a/japanese_cedar_planks",
+      "license": "CC0 1.0",
+      "requestedResolution": "1k",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/temple_wood_albedo.jpg",
+          "bytes": 704030,
+          "md5": "a88e63ae003679e2d356807c57363eaf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/japanese_cedar_planks/japanese_cedar_planks_diff_1k.jpg"
+        },
+        "normal": {
+          "path": "assets/textures/temple_wood_normal.jpg",
+          "bytes": 745514,
+          "md5": "e6cecd3314e91a66318d65c33173560b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/japanese_cedar_planks/japanese_cedar_planks_nor_gl_1k.jpg"
+        },
+        "roughness": {
+          "path": "assets/textures/temple_wood_roughness.jpg",
+          "bytes": 679485,
+          "md5": "735506fd095892c4882398db1b98847b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/japanese_cedar_planks/japanese_cedar_planks_rough_1k.jpg"
+        }
+      }
+    },
+    {
+      "id": "mossy_cobblestone",
+      "name": "Mossy Cobblestone",
+      "author": {
+        "Sơn Nguyễn": "All"
+      },
+      "page": "https://polyhaven.com/a/mossy_cobblestone",
+      "license": "CC0 1.0",
+      "requestedResolution": "2k",
+      "maps": {
+        "albedo": {
+          "path": "assets/textures/worn_stone_albedo.jpg",
+          "bytes": 4620918,
+          "md5": "e6434e35cfcddd0787452ed4684f77cd",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_diff_2k.jpg"
+        },
+        "normal": {
+          "path": "assets/textures/worn_stone_normal.jpg",
+          "bytes": 4134638,
+          "md5": "8e51d43e7fd4bc0c0eb0a08584fa464f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_nor_gl_2k.jpg"
+        },
+        "roughness": {
+          "path": "assets/textures/worn_stone_roughness.jpg",
+          "bytes": 2441706,
+          "md5": "537121c82f52d10f69c9c0563565e356",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mossy_cobblestone/mossy_cobblestone_rough_2k.jpg"
+        }
+      }
+    }
+  ]
+}
