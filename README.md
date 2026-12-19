@@ -1,6 +1,12 @@
-# Shadow Shinobi — 0.8 Anime Fantasy Mobile 3D
+# Shadow Shinobi — 0.9 Anime Fantasy Mobile 3D
 
 A landscape-first, browser-based third-person 3D adventure prototype for GitHub Pages.
+
+## 0.9 update
+- Added a dedicated sword slash button with close-range arc hit detection and a short visual trail.
+- Added a two-stage forest mission: defeat five regular guardians to break the seal, then challenge the Shadow Lord.
+- Boss remains sealed and protected until the first mission objective is reached; defeating the boss completes the chapter.
+- Improved lighting cycle so night stays visible and colorful on mobile displays.
 
 ## 0.8 update
 - Brighter anime-fantasy valley lighting, clearer sky and softer distant fog.
@@ -18,7 +24,7 @@ A landscape-first, browser-based third-person 3D adventure prototype for GitHub 
 - Bundled original generated PBR texture maps used by the scene.
 
 ## Run on GitHub Pages
-Open the existing GitHub Pages site and refresh once. The page now requests `game.js?v=08` and `style.css?v=08` to avoid a stale browser cache.
+Open the existing GitHub Pages site and refresh once. The page now requests `game.js?v=09` and `style.css?v=08` to avoid a stale browser cache.
 
 The Three.js runtime is loaded from jsDelivr, so first launch requires an internet connection. This repository currently contains a browser game, not an Android APK.
 
