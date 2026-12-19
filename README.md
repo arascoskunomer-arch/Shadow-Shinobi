@@ -1,18 +1,24 @@
-# Shadow Shinobi 0.5 – Landscape 3D
+# Shadow Shinobi — 0.7 Mobile 3D
 
-This update keeps the existing Three.js GitHub Pages project and adds a landscape-first interface and a title screen.
+A landscape-first, browser-based third-person 3D adventure prototype for GitHub Pages.
 
-## Changes
-- Landscape-oriented UI layout and a portrait reminder.
-- New title screen with an Oyuna Başla button.
-- Best-effort fullscreen and landscape orientation lock when the browser allows it.
-- Corrected the camera-relative horizontal joystick basis: joystick-right now maps to screen-right at the default camera angle.
-- Kept the current procedural 3D scene and controls.
+## 0.7 contents
+- Third-person camera with manual touch drag (horizontal and vertical).
+- Camera-relative mobile joystick, energy-cast button and dodge/jump button.
+- Stylized masked hero and five enemy archetypes, including a larger boss encounter.
+- Enemy health indicators, hit response, respawn, experience and skill upgrades.
+- Continuous day/night lighting cycle.
+- Expanded forest path, shrines, lanterns, stepping-stone crossing, a reflective pond and ambient motes.
+- Local progress save using browser localStorage.
+- 24 original generated 2K PBR texture maps (9 materials × albedo/normal/roughness).
 
-## Important limitations
-- Browsers may reject orientation locking unless the page is in fullscreen; the user may need to rotate the phone manually.
-- The scene still uses procedural low-poly meshes. This is not a high-fidelity asset pack or a finished game.
-- No Android APK is included. This ZIP updates the GitHub Pages web project.
-- Test on the target phone after uploading; real-device behavior has not been verified here.
+## Run on GitHub Pages
+Upload the contents of this ZIP to the root of the existing `Shadow-Shinobi` repository, replacing the old `index.html`, `style.css`, `game.js`, and `README.md`, and adding the `assets` folder. Then open the GitHub Pages URL with `?v=07` to avoid an old cached build.
 
-Upload `index.html`, `style.css`, `game.js`, and `README.md` to the existing GitHub repository, replacing the old files.
+The Three.js runtime is loaded from jsDelivr, so the first launch requires an internet connection. The project is a web game; it is not an Android APK.
+
+## Assets and performance
+The bundled texture maps are generated specifically for this project and are used by the scene's PBR materials. They are real, referenced game textures rather than padding files. They increase download size and GPU memory use; performance may vary by phone. Texture filtering is limited to 4× anisotropy for mobile.
+
+## Validation
+`game.js` passed Node.js syntax validation. Actual rendering and touch behavior still need to be checked on the target Android phone after upload.

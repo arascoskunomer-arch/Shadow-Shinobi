@@ -33,6 +33,16 @@ const mats = {
   teal: material(0x4b9a9a, .38, .25), mask: material(0x111821),
   oni: material(0x674354), shade: material(0x343e58), archer: material(0x52664a), mystic: material(0x64518a)
 };
+// Locally bundled 2K PBR textures: albedo, normal and roughness maps.
+const texLoader = new THREE.TextureLoader();
+function applyPBR(mat, key, repeat = 3) {
+  const load = (suffix, color = false) => { const t = texLoader.load(`assets/textures/${key}_${suffix}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); if (color) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return t; };
+  mat.map = load('albedo', true); mat.normalMap = load('normal'); mat.roughnessMap = load('roughness'); mat.needsUpdate = true;
+}
+applyPBR(mats.ground, 'forest_ground', 18); applyPBR(mats.path, 'sand_path', 8);
+applyPBR(mats.bark, 'cedar_bark', 2); applyPBR(mats.leaf, 'moss', 2); applyPBR(mats.leaf2, 'moss', 2);
+applyPBR(mats.cloth, 'dark_cloth', 2); applyPBR(mats.dark, 'dark_cloth', 2); applyPBR(mats.black, 'dark_cloth', 2); applyPBR(mats.red, 'red_cloth', 2);
+const woodMat = material(0x785039, .72), waterMat = material(0x315d68, .22, .18); applyPBR(woodMat, 'temple_wood', 2); applyPBR(waterMat, 'water', 3);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(190, 190), mats.ground);
 floor.rotation.x = -Math.PI / 2; floor.position.y = -.09; floor.receiveShadow = true; scene.add(floor);
 const path = new THREE.Mesh(new THREE.PlaneGeometry(9, 125), mats.path);
@@ -62,6 +72,32 @@ function makeGate() {
   g.position.z = 49; scene.add(g);
 }
 makeGate();
+// More layered forest dressing: stones, low plants and distant ridge silhouettes.
+const stoneMat = material(0x59615a, .96), mossMat = material(0x456044, 1);
+applyPBR(stoneMat, 'worn_stone', 2); applyPBR(mossMat, 'moss', 2);
+for (let i = 0; i < 72; i++) {
+  const side = Math.random() < .5 ? -1 : 1;
+  const x = side * (5.2 + Math.random() * 18);
+  const z = -18 + Math.random() * 108;
+  const rock = mesh(new THREE.DodecahedronGeometry(.25 + Math.random() * .55, 0), stoneMat, scene, x, .12, z);
+  rock.scale.y = .45 + Math.random() * .5;
+  rock.rotation.set(Math.random(), Math.random() * 3, Math.random());
+  if (i % 2 === 0) {
+    const tuft = mesh(new THREE.ConeGeometry(.18 + Math.random() * .16, .5 + Math.random() * .45, 5), mossMat, scene, x + .35, .22, z + .2);
+    tuft.rotation.z = (Math.random() - .5) * .5;
+  }
+}
+// Subtle floating motes add depth without expensive post-processing.
+const moteGeo = new THREE.BufferGeometry();
+const motePositions = new Float32Array(180 * 3);
+for (let i = 0; i < 180; i++) {
+  motePositions[i * 3] = (Math.random() - .5) * 46;
+  motePositions[i * 3 + 1] = .4 + Math.random() * 8;
+  motePositions[i * 3 + 2] = -12 + Math.random() * 95;
+}
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xd5d8b2, size: .055, transparent: true, opacity: .5, depthWrite: false }));
+scene.add(motes);
 function lantern(x, z) {
   const g = new THREE.Group();
   mesh(new THREE.CylinderGeometry(.045, .08, 1.5, 8), mats.bark, g, 0, .75, 0);
@@ -72,6 +108,12 @@ function lantern(x, z) {
   g.position.set(x, 0, z); scene.add(g);
 }
 lantern(-5, 17); lantern(5, 38); lantern(-4, 64);
+// Small shrine, stepping-stone bridge and a second landmark for exploration.
+function shrine(x,z){const g=new THREE.Group();mesh(new THREE.BoxGeometry(3.8,.35,2.4),stoneMat,g,0,.18,0);mesh(new THREE.BoxGeometry(2.8,1.7,.28),woodMat,g,0,1.1,-.82);mesh(new THREE.ConeGeometry(2.1,.8,4),mats.red,g,0,2.25,-.82).rotation.y=Math.PI/4;mesh(new THREE.BoxGeometry(.55,.85,.18),mats.trim,g,0,.78,-.62);g.position.set(x,0,z);scene.add(g);}
+shrine(-10,56); shrine(12,78);
+const pond=mesh(new THREE.CircleGeometry(4.2,40),waterMat,scene,12,-.045,20); pond.rotation.x=-Math.PI/2;
+for(let i=0;i<9;i++){const reed=mesh(new THREE.ConeGeometry(.08,.75,5),mossMat,scene,9+Math.random()*6,.35,18+Math.random()*4);reed.rotation.z=(Math.random()-.5)*.3;}
+for(let i=0;i<12;i++){const stone=mesh(new THREE.BoxGeometry(1.15,.18,.72),stoneMat,scene,-3.2+(i%3)*2.5,.04,42+Math.floor(i/3)*1.5);stone.rotation.y=(Math.random()-.5)*.18;}
 
 // A reusable articulated stylized humanoid rig made of small, mobile-friendly meshes.
 function makeActor(role = 'player', kind = 'guard') {
@@ -146,14 +188,14 @@ function makeActor(role = 'player', kind = 'guard') {
 
   const hp = isPlayer ? 100 : (kind === 'oni' ? 190 : kind === 'mystic' ? 95 : 75);
   const barGroup = new THREE.Group();
-  const bg = mesh(new THREE.PlaneGeometry(1.05, .12), material(0x11151b, 1, 0, { side: THREE.DoubleSide }), barGroup, 0, 0, 0, false);
-  const fill = mesh(new THREE.PlaneGeometry(1, .075), material(isPlayer ? 0x5cc3ff : 0xe45269, 1, 0, { side: THREE.DoubleSide }), barGroup, 0, 0, .008, false);
+  const bg = mesh(new THREE.PlaneGeometry(1.05, .12), new THREE.MeshBasicMaterial({ color: 0x11151b, side: THREE.DoubleSide, depthTest: false }), barGroup, 0, 0, 0, false);
+  const fill = mesh(new THREE.PlaneGeometry(1, .075), new THREE.MeshBasicMaterial({ color: isPlayer ? 0x5cc3ff : 0xe45269, side: THREE.DoubleSide, depthTest: false }), barGroup, 0, 0, .008, false);
   fill.position.x = -.5;
-  if (!isPlayer) { barGroup.position.set(0, 2.82, 0); root.add(barGroup); }
+  if (!isPlayer) { barGroup.position.set(0, 2.92, 0); barGroup.renderOrder = 20; root.add(barGroup); }
   root.userData = {
     rig, torso, arms, forearms, legs, knees, scarf, orb, core, halo, glow, isPlayer, kind,
     hp, maxHp: hp, barGroup, fill, walk: Math.random() * 3, cast: 0, hit: 0, knock: new THREE.Vector3(),
-    dead: false, death: 0, leap: 0, aiClock: Math.random() * 1.4, strafe: Math.random() < .5 ? -1 : 1
+    dead: false, death: 0, respawn: 0, spawnPosition: new THREE.Vector3(), leap: 0, aiClock: Math.random() * 1.4, strafe: Math.random() < .5 ? -1 : 1
   };
   return root;
 }
@@ -161,12 +203,14 @@ function makeActor(role = 'player', kind = 'guard') {
 const player = makeActor('player'); scene.add(player);
 player.position.set(0, 0, 0);
 const enemies = [];
-function addEnemy(kind, x, z) { const e = makeActor('enemy', kind); e.position.set(x, 0, z); scene.add(e); enemies.push(e); }
-addEnemy('guard', -3, 10); addEnemy('shade', 3.8, 16); addEnemy('archer', -5.5, 23); addEnemy('oni', 5.2, 31); addEnemy('mystic', 1.3, 27);
+function addEnemy(kind, x, z) { const e = makeActor('enemy', kind); e.position.set(x, 0, z); e.userData.spawnPosition.set(x, 0, z); scene.add(e); enemies.push(e); }
+addEnemy('guard', -3, 10); addEnemy('shade', 3.8, 16); addEnemy('archer', -5.5, 23); addEnemy('oni', 5.2, 31); addEnemy('mystic', 1.3, 27); addEnemy('oni', 0, 69);
+enemies[5].userData.maxHp = enemies[5].userData.hp = 420; enemies[5].userData.boss = true; enemies[5].scale.setScalar(1.42);
 
 let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
 let attackCd = 0, dodgeCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
 let pulseDamage = 44, pulseCooldownBonus = 0;
+try { const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null'); if(save){ level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0; maxHealth=100+(level-1)*8; health=maxHealth; } } catch(_) {}
 let lastFacing = new THREE.Vector3(0, 0, 1);
 const projectiles = [];
 const clock = new THREE.Clock();
@@ -176,10 +220,12 @@ function hud() {
   $('#hptext').textContent = `${Math.ceil(health)}/${maxHealth}`;
   $('#level').textContent = `SEV ${level}`;
   $('#xpbar').style.width = `${xp}%`;
-  $('#quest').textContent = `GÖLGE ORMANI · Durdurulan varlık: ${kills}/5`;
+  const active = enemies.filter(e => !e.userData.dead).length;
+  const boss = enemies.find(e => e.userData.boss); const bossText = boss && !boss.userData.dead ? ` · GÖLGE BEYİ: ${Math.ceil(boss.userData.hp)}/${boss.userData.maxHp}` : '';
+  $('#quest').textContent = `GÖLGE ORMANI · Aktif varlık: ${active}/${enemies.length}${bossText}`;
 }
 function gainXP(amount) {
-  xp += amount;
+  xp += amount; try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({level, xp, points, kills})); } catch(_) {}
   while (xp >= 100) { xp -= 100; level++; points++; maxHealth += 8; health = maxHealth; toast('Seviye atladın · +1 yetenek puanı'); }
   hud(); renderSkills();
 }
@@ -224,7 +270,7 @@ function hitEnemy(e, amount, direction) {
   u.knock.add(direction.clone().setY(0).normalize().multiplyScalar(u.kind === 'oni' ? .5 : .85));
   updateEnemyBar(e);
   if (u.hp <= 0) {
-    u.dead = true; u.death = .72; u.barGroup.visible = false;
+    u.dead = true; u.death = .72; u.respawn = 4.5; u.barGroup.visible = false;
     kills++; gainXP(u.kind === 'oni' ? 55 : 30);
     toast('Varlık dağıldı · deneyim kazandın');
   } else {
@@ -271,6 +317,19 @@ function updateActor(actor, dt, moving) {
     u.death = Math.max(0, u.death - dt);
     actor.scale.setScalar(Math.max(.001, u.death / .72));
     if (u.death <= 0) actor.visible = false;
+    u.respawn = Math.max(0, u.respawn - dt);
+    if (u.respawn <= 0) {
+      actor.position.copy(u.spawnPosition);
+      actor.scale.setScalar(1);
+      actor.visible = true;
+      u.hp = u.maxHp;
+      u.dead = false;
+      u.death = 0;
+      u.hit = 0;
+      u.knock.set(0, 0, 0);
+      u.barGroup.visible = true;
+      updateEnemyBar(actor);
+    }
   } else if (u.hit > 0) {
     u.rig.position.x = Math.sin(u.hit * 38) * .045;
     u.rig.rotation.z = -.16;
@@ -283,6 +342,12 @@ function updateActor(actor, dt, moving) {
   }
 }
 function update(dt) {
+  const moteAttr = moteGeo.attributes.position;
+  for (let i = 0; i < moteAttr.count; i++) {
+    const y = moteAttr.getY(i) + dt * (.12 + (i % 5) * .025);
+    moteAttr.setY(i, y > 9 ? .4 : y);
+  }
+  moteAttr.needsUpdate = true;
   attackCd = Math.max(0, attackCd - dt); dodgeCd = Math.max(0, dodgeCd - dt);
   const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   // Camera is behind the character: this basis makes joystick-right move screen-right.
@@ -300,7 +365,7 @@ function update(dt) {
   player.position.y = player.userData.leap > 0 ? Math.sin((1 - player.userData.leap / .38) * Math.PI) * .42 : 0;
 
   for (const e of enemies) {
-    const u = e.userData; if (u.dead) continue;
+    const u = e.userData; if (u.dead) { updateActor(e, dt, false); continue; }
     const toPlayer = player.position.clone().sub(e.position); toPlayer.y = 0;
     const d = toPlayer.length(); u.aiClock -= dt;
     if (u.kind === 'archer' || u.kind === 'mystic') {
@@ -346,6 +411,10 @@ function update(dt) {
     if (remove) { scene.remove(p.core, p.ring); p.core.geometry.dispose(); p.core.material.dispose(); p.ring.geometry.dispose(); p.ring.material.dispose(); projectiles.splice(i, 1); }
   }
 
+  // Continuous day/night cycle; lighting and sky tint shift smoothly.
+  const cycle = (clock.elapsedTime / 240) * Math.PI * 2; const daylight = .22 + (Math.sin(cycle - Math.PI/2)+1)*.39;
+  sun.intensity = .45 + daylight * 2.15; sun.position.set(Math.cos(cycle)*22, 8 + daylight*20, Math.sin(cycle)*18);
+  const night = 1 - daylight; const sky = new THREE.Color(0x9baeb0).lerp(new THREE.Color(0x101a32), night*.88); scene.background.copy(sky); scene.fog.color.copy(sky);
   const target = new THREE.Vector3(player.position.x, 1.2, player.position.z);
   const distance = 7.8;
   const desired = new THREE.Vector3(target.x - Math.sin(yaw) * distance, target.y + 2.3 + pitch * 7, target.z - Math.cos(yaw) * distance);
@@ -380,17 +449,17 @@ $('#close').addEventListener('click', () => $('#panel').classList.add('hidden'))
 renderSkills(); $('#detail').textContent = `Yetenek puanı: ${points}`;
 
 // Joystick: screen-right is mapped through the camera-relative right vector above.
-const joy = $('#joy'), stick = $('#stick'); let joyOn = false;
+const joy = $('#joy'), stick = $('#stick'); let joyOn = false, joyPointer = null;
 function moveJoy(e) {
   const r = joy.getBoundingClientRect(); let x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
   const len = Math.hypot(x, y) || 1; if (len > 38) { x = x / len * 38; y = y / len * 38; }
-  moveX = x / 38; moveY = -y / 38;
+  moveX = -x / 38; moveY = -y / 38;
   stick.style.transform = `translate(${x}px,${y}px)`;
 }
-joy.addEventListener('pointerdown', (e) => { e.preventDefault(); joyOn = true; joy.setPointerCapture(e.pointerId); moveJoy(e); });
-joy.addEventListener('pointermove', (e) => { if (joyOn) moveJoy(e); });
-function joyEnd() { joyOn = false; moveX = 0; moveY = 0; stick.style.transform = ''; }
-joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+joy.addEventListener('pointerdown', (e) => { e.preventDefault(); joyOn = true; joyPointer = e.pointerId; joy.setPointerCapture(e.pointerId); moveJoy(e); });
+joy.addEventListener('pointermove', (e) => { if (joyOn && e.pointerId === joyPointer) moveJoy(e); });
+function joyEnd(e) { if (e && joyPointer !== null && e.pointerId !== joyPointer) return; joyOn = false; joyPointer = null; moveX = 0; moveY = 0; stick.style.transform = ''; }
+joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd); joy.addEventListener('lostpointercapture', joyEnd);
 
 // Drag only the empty 3D viewport to orbit the camera. UI controls do not start a drag.
 let dragging = false, lastX = 0, lastY = 0;
