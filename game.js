@@ -285,7 +285,10 @@ let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
 let attackCd = 0, dodgeCd = 0, slashCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
 let normalDefeats = 0, bossUnlocked = false, campaignComplete = false;
 let pulseDamage = 44, pulseCooldownBonus = 0;
-try { const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null'); if(save){ level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0; maxHealth=100+(level-1)*8; health=maxHealth; } } catch(_) {}
+function saveProgress(){
+  try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({level,xp,points,kills,normalDefeats,bossUnlocked,campaignComplete,maxHealth,pulseDamage,pulseCooldownBonus})); } catch(_) {}
+}
+try { const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null'); if(save){ level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0; normalDefeats=save.normalDefeats||0; bossUnlocked=!!save.bossUnlocked || normalDefeats>=5; campaignComplete=!!save.campaignComplete; maxHealth=save.maxHealth||100+(level-1)*8; pulseDamage=save.pulseDamage||44; pulseCooldownBonus=save.pulseCooldownBonus||0; health=maxHealth; if(bossUnlocked && enemies[5].userData.lockShield) enemies[5].userData.lockShield.visible=false; if(campaignComplete){enemies[5].userData.dead=true; enemies[5].userData.respawn=999999; enemies[5].visible=false; enemies[5].userData.barGroup.visible=false;} } } catch(_) {}
 let lastFacing = new THREE.Vector3(0, 0, 1);
 const projectiles = [], slashEffects = [];
 const clock = new THREE.Clock();
@@ -321,9 +324,9 @@ function hud() {
   $('#quest').dataset.active = String(active);
 }
 function gainXP(amount) {
-  xp += amount; try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({level, xp, points, kills})); } catch(_) {}
+  xp += amount;
   while (xp >= 100) { xp -= 100; level++; points++; maxHealth += 8; health = maxHealth; toast('Seviye atladın · +1 yetenek puanı'); }
-  hud(); renderSkills();
+  saveProgress(); hud(); renderSkills();
 }
 function updateEnemyBar(e) {
   const u = e.userData;
@@ -539,7 +542,7 @@ function renderSkills() {
   for (const [name, desc, apply] of skills) {
     const b = document.createElement('button'); b.disabled = points < 1;
     b.textContent = `${name} · geliştir (puan ${points})`;
-    b.onclick = () => { if (points < 1) return; wakeAudio(); sfx('level'); voiceMurmur('wowo'); points--; apply(); $('#detail').textContent = desc; renderSkills(); hud(); toast(`${name} geliştirildi`); };
+    b.onclick = () => { if (points < 1) return; wakeAudio(); sfx('level'); voiceMurmur('wowo'); points--; apply(); saveProgress(); $('#detail').textContent = desc; renderSkills(); hud(); toast(`${name} geliştirildi`); };
     box.append(b);
   }
 }
