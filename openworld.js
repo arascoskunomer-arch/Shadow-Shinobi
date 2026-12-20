@@ -674,18 +674,29 @@ export function createOpenWorld(api){
     u.bossAura.rotation.z+=dt*(phase===3?2.2:1.1);u.crown.rotation.y+=dt*1.4;
     if(u.aiStyle==='charger'){
       u.specialTimer-=dt;
-      if(u.chargeTime>0){u.chargeTime-=dt;e.position.addScaledVector(u.chargeDir,dt*(phase===3?14:10));if(d<3.3&&u.attackHit!==true){damagePlayer(phase===3?21:15);u.attackHit=true;}}
-      else if(u.specialTimer<=0&&d<19){u.chargeTime=.85;u.chargeDir=to.clone().normalize();u.attackHit=false;u.specialTimer=phase===3?1.9:3.1;toast('Kül Muhafızı hücuma hazırlanıyor!');}
-      else if(d>3)e.position.addScaledVector(to.normalize(),dt*1.0);
+      const dashSpeed=u.miniBossId==='moon'?(phase===3?17:13):(phase===3?14:10);
+      if(u.chargeTime>0){u.chargeTime-=dt;e.position.addScaledVector(u.chargeDir,dt*dashSpeed);if(d<3.3&&u.attackHit!==true){damagePlayer(phase===3?21:15);u.attackHit=true;}}
+      else if(u.specialTimer<=0&&d<19){u.chargeTime=u.miniBossId==='moon'?.62:.85;u.chargeDir=to.clone().normalize();u.attackHit=false;u.specialTimer=phase===3?1.9:3.1;toast(u.miniBossId==='moon'?'Ay muhafızı ışık çizgisinde hızla ilerliyor!':'Kül Muhafızı hücuma hazırlanıyor!');}
+      else if(d>3)e.position.addScaledVector(to.normalize(),dt*(u.miniBossId==='moon'?1.25:1.0));
     } else if(u.aiStyle==='caster'){
       u.specialTimer-=dt;
       if(d<8)e.position.addScaledVector(to.clone().normalize(),-dt*1.2);else if(d>15)e.position.addScaledVector(to.clone().normalize(),dt*.8);
-      if(u.specialTimer<=0){const dir=to.clone().normalize();const bolt=sphere(root,e.position.x,e.position.y+1.6,e.position.z,.34,mat(0x7bdcf5,.25,.25,{emissive:0x2e8db0,emissiveIntensity:1.8}),1);hostileBolts.push({mesh:bolt,dir,speed:phase===3?16:12,life:3,damage:phase===3?18:12});u.specialTimer=phase===3?1.35:2.4;toast('Buz Hayaleti ruh atışı gönderiyor');}
+      if(u.specialTimer<=0){
+        const count=u.miniBossId==='verdant'?3:1;
+        for(let k=0;k<count;k++){
+          const angle=(k-(count-1)/2)*.24,dir=to.clone().normalize().applyAxisAngle(new THREE.Vector3(0,1,0),angle);
+          const green=u.miniBossId==='verdant',colour=green?0x8ee59a:0x7bdcf5;
+          const bolt=sphere(root,e.position.x,e.position.y+1.6,e.position.z,.34,mat(colour,.25,.25,{emissive:green?0x2e9b48:0x2e8db0,emissiveIntensity:1.8}),1);
+          hostileBolts.push({mesh:bolt,dir,speed:phase===3?16:12,life:3,damage:phase===3?18:12});
+        }
+        u.specialTimer=phase===3?1.35:2.4;
+        toast(u.miniBossId==='verdant'?'Köklerin Bekçisi üçlü filiz dalgası gönderiyor!':'Buz Hayaleti ruh atışı gönderiyor');
+      }
     } else {
       u.specialTimer-=dt;
       if(d>4.5)e.position.addScaledVector(to.clone().normalize(),dt*.55);
-      if(u.specialTimer<=0&&d<13){u.slamWindup=.75;u.specialTimer=phase===3?2.1:3.3;const warning=new THREE.Mesh(new THREE.RingGeometry(3.7,4.1,40),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.8,side:THREE.DoubleSide}));warning.rotation.x=-Math.PI/2;warning.position.set(e.position.x,.08,e.position.z);root.add(warning);u.warning=warning;}
-      if(u.slamWindup>0){u.slamWindup-=dt;if(u.warning){u.warning.scale.setScalar(1+(1-u.slamWindup/.75)*.45);}if(u.slamWindup<=0){if(d<5.5)damagePlayer(phase===3?24:17);if(u.warning){root.remove(u.warning);u.warning.geometry.dispose();u.warning.material.dispose();u.warning=null;}toast('Taş Nöbetçi yer sarsıntısı oluşturdu');}}
+      if(u.specialTimer<=0&&d<13){u.slamWindup=u.miniBossId==='sun'?1.0:.75;u.specialTimer=phase===3?2.1:3.3;const radius=u.miniBossId==='sun'?5.3:3.7;const warning=new THREE.Mesh(new THREE.RingGeometry(radius,radius+.4,40),new THREE.MeshBasicMaterial({color:u.miniBossId==='sun'?0xffe18b:0xffc36b,transparent:true,opacity:.8,side:THREE.DoubleSide}));warning.rotation.x=-Math.PI/2;warning.position.set(e.position.x,.08,e.position.z);root.add(warning);u.warning=warning;}
+      if(u.slamWindup>0){u.slamWindup-=dt;if(u.warning){u.warning.scale.setScalar(1+(1-u.slamWindup/(u.miniBossId==='sun'?1.0:.75))*.45);}if(u.slamWindup<=0){if(d<(u.miniBossId==='sun'?7.2:5.5))damagePlayer(phase===3?24:17);if(u.warning){root.remove(u.warning);u.warning.geometry.dispose();u.warning.material.dispose();u.warning=null;}toast(u.miniBossId==='sun'?'Güneşhisar Muhafızı büyük alan sarsıntısı oluşturdu':'Taş Nöbetçi yer sarsıntısı oluşturdu');}}
     }
     e.lookAt(player.position.x,e.position.y,player.position.z);
     if(d<2.8&&u.contactCd<=0){damagePlayer(phase===3?14:10);u.contactCd=1.15;}u.contactCd=Math.max(0,(u.contactCd||0)-dt);
