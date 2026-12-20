@@ -47,6 +47,14 @@ const models = [
     description: 'Rigged game character; idle and run clips. CC0 base mesh; Mixamo royalty-free motion.', minBytes: 1000000
   },
   {
+    id: 'orc-cook',
+    source: 'https://github.com/founden-bot/free-rigged-game-characters',
+    url: 'https://raw.githubusercontent.com/founden-bot/free-rigged-game-characters/main/orc-cook/orc-cook.glb',
+    output: 'assets/models/creatures/orc-cook.glb',
+    description: '8,660 triangles; 78-bone humanoid rig; idle, walk, run, attack and hurt animations; 2K PBR. CC0.',
+    minBytes: 1000000
+  },
+  {
     id: 'war-boar',
     source: 'https://github.com/founden-bot/free-rigged-game-characters',
     url: 'https://raw.githubusercontent.com/founden-bot/free-rigged-game-characters/main/war-boar/war-boar.glb',
