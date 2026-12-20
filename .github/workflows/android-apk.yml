@@ -40,8 +40,9 @@ jobs:
           mkdir -p www/assets
           if [ -d assets ]; then cp -R assets/. www/assets/; fi
           cp node_modules/three/build/three.module.js www/vendor/three.module.js
-          cp node_modules/three/examples/jsm/loaders/GLTFLoader.js www/vendor/GLTFLoader.js
-          cp node_modules/three/examples/jsm/utils/SkeletonUtils.js www/vendor/SkeletonUtils.js
+          mkdir -p www/vendor/loaders www/vendor/utils
+          cp node_modules/three/examples/jsm/loaders/GLTFLoader.js www/vendor/loaders/GLTFLoader.js
+          cp node_modules/three/examples/jsm/utils/SkeletonUtils.js www/vendor/utils/SkeletonUtils.js
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#g; s#https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/#./vendor/#g' www/index.html
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#' www/game.js
 
