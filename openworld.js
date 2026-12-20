@@ -297,7 +297,7 @@ export function createOpenWorld(api){
     room.userData={dungeonId:d.id,x,z,exit};root.add(room);rooms.push(room);d.room=room;d.roomX=x;d.roomZ=z;
   }
   dungeons.forEach(createRoom);
-  const state={coins:120,fruit:0,herbs:0,keys:0,crystals:0,materials:0,cosmetics:0};
+  const state={coins:120,fruit:0,herbs:0,meals:0,keys:0,crystals:0,materials:0,cosmetics:0};
   const questList=[
     {id:'lost-map',title:'Kayıp Haritacı',desc:'Başkentten kuzeydoğuya uzanan eski gözetleme noktasını bul.',type:'visit',target:1,reward:110,giver:'elden',progress:0,accepted:false,claimed:false,mark:{x:-35,z:185}},
     {id:'orchard',title:'Şifalı Bahçe',desc:'Dört farklı meyve topla; Mira onları yol erzağına dönüştürecek.',type:'fruit',target:4,reward:80,giver:'mira',progress:0,accepted:false,claimed:false},
@@ -314,7 +314,7 @@ export function createOpenWorld(api){
   const solved=new Set();
   try{
     const saved=JSON.parse(localStorage.getItem('shadow-shinobi-world')||'null');
-    if(saved){Object.assign(state,saved.state||{});for(const q of questList){const old=(saved.quests||[]).find(v=>v.id===q.id);if(old)Object.assign(q,old);}for(const id of saved.solved||[])solved.add(id);}
+    if(saved){Object.assign(state,saved.state||{});for(const q of questList){const old=(saved.quests||[]).find(v=>v.id===q.id);if(old)Object.assign(q,old);if(q.type==='visit'&&q.progress>=q.target)q.mark=null;}for(const id of saved.solved||[])solved.add(id);}
   }catch(_){}
   function persist(){
     try{localStorage.setItem('shadow-shinobi-world',JSON.stringify({state,quests:questList.map(({id,progress,accepted,claimed})=>({id,progress,accepted,claimed})),solved:[...solved]}));}catch(_){}
@@ -371,7 +371,13 @@ export function createOpenWorld(api){
     openModal('<h2>Görev Günlüğü</h2><p class="muted">Şehirlerdeki insanlarla konuşarak yeni görevler aç.</p><div class="ow-grid">'+html+'</div>');
   }
   function bagModal(){
-    openModal(`<h2>Gezgin Çantası</h2><p>Altın: <b>${state.coins}</b> · Meyve: <b>${state.fruit}</b> · Ot: <b>${state.herbs}</b> · Ruh kristali: <b>${state.crystals}</b> · Kadim anahtar: <b>${state.keys}/3</b></p><div class="ow-grid"><div class="ow-tile"><strong>Yol Erzağı</strong><small>Meyveler kısa süreli keşifte canını yeniler. Topladığın meyveler: ${state.fruit}</small></div><div class="ow-tile"><strong>Kadim Anahtarlar</strong><small>Üç anahtar, Efsanevi Zindan'ın büyük kapısını açar.</small></div><div class="ow-tile"><strong>Ruh Kristalleri</strong><small>Keşif ve gelişim için kullanılan parıltılı kristaller: ${state.crystals}</small></div><div class="ow-tile"><strong>Altın</strong><small>Kasaba hizmetlerinde ve seyahat malzemelerinde kullanılır.</small></div></div>`);
+    openModal(`<h2>Gezgin Çantası</h2><p>Altın: <b>${state.coins}</b> · Meyve: <b>${state.fruit}</b> · Ot: <b>${state.herbs}</b> · Hazır yemek: <b>${state.meals||0}</b> · Ruh kristali: <b>${state.crystals}</b> · Kadim anahtar: <b>${state.keys}/3</b></p><div class="ow-grid"><div class="ow-tile"><strong>Yol Erzağı</strong><small>Meyveler ve otlar kamp ateşlerinde pişirilerek daha fazla can yenileyebilir.</small></div><div class="ow-tile"><strong>Kadim Anahtarlar</strong><small>Üç anahtar, Efsanevi Zindan'ın büyük kapısını açar.</small></div><div class="ow-tile"><strong>Ruh Kristalleri</strong><small>Keşif ve gelişim için kullanılan parıltılı kristaller: ${state.crystals}</small></div><div class="ow-tile"><strong>Hazır yemekler</strong><small>Çantandaki pişmiş yemek sayısı: ${state.meals||0}</small></div></div>`);
+  }
+  const cookStations=[];
+  let activeCookStation=null;
+  function openCooking(station){
+    activeCookStation=station;
+    openModal(`<p class="muted">${station.name}</p><h2>Kamp Mutfağı</h2><p>Meyve: <b>${state.fruit}</b> · Şifalı ot: <b>${state.herbs}</b></p><div class="ow-grid"><div class="ow-tile"><strong>Meyve tabağı</strong><small>1 meyve · +18 can</small><div class="ow-actions"><button data-ow="cook" data-id="fruit" ${state.fruit<1?'disabled':''}>HAZIRLA</button></div></div><div class="ow-tile"><strong>Şifalı bitki çayı</strong><small>1 ot · +24 can</small><div class="ow-actions"><button data-ow="cook" data-id="tea" ${state.herbs<1?'disabled':''}>DEMLE</button></div></div><div class="ow-tile"><strong>Gezgin yahnisi</strong><small>2 meyve + 1 ot · +46 can</small><div class="ow-actions"><button data-ow="cook" data-id="stew" ${state.fruit<2||state.herbs<1?'disabled':''}>PİŞİR</button></div></div></div>`);
   }
   function offerQuest(npc){
     const q=questList.find(v=>v.id===npc.quest);if(!q)return '<p class="muted">Şimdilik yeni bir görev yok. Çevredeki ilan panolarını incele.</p>';
@@ -402,6 +408,15 @@ export function createOpenWorld(api){
       else if(id==='gear'){state.coins-=cost;state.materials+=3;toast('Kamp seti çantana eklendi');}
       persist();talk(npcs.find(n=>n.userData.data.shop===currentTarget?.userData?.data.shop)||currentTarget);
     }
+    if(action==='cook'){
+      let restore=0;
+      if(id==='fruit'&&state.fruit>=1){state.fruit--;restore=18;}
+      else if(id==='tea'&&state.herbs>=1){state.herbs--;restore=24;}
+      else if(id==='stew'&&state.fruit>=2&&state.herbs>=1){state.fruit-=2;state.herbs--;restore=46;}
+      else{toast('Bu tarif için yeterli malzeme yok');return;}
+      state.meals=(state.meals||0)+1;heal(restore);persist();toast('Yemek hazır · +'+restore+' can');
+      if(activeCookStation)openCooking(activeCookStation);else bagModal();
+    }
   });
   document.getElementById('ow-map-btn').addEventListener('click',mapModal);
   document.getElementById('ow-journal-btn').addEventListener('click',journalModal);
@@ -422,6 +437,20 @@ export function createOpenWorld(api){
   }
   for(let i=0;i<4;i++){const a=i*2.1,r=20+(i%6)*6;addHarvest(-230+Math.cos(a)*r,215+Math.sin(a)*r);}
   for(let i=0;i<4;i++){const a=i*2.3,r=26+(i%5)*5;addHarvest(165+Math.cos(a)*r,-145+Math.sin(a)*r);}
+  function addCampfire(x,z,name='Kamp Ateşi'){
+    const group=new THREE.Group();group.position.set(x,0,z);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4,rock=sphere(group,Math.cos(a)*1.25,.2,Math.sin(a)*1.25,.32,stone,1);rock.scale.set(1,.72,1);}
+    const logMat=mat(0x68462e,.95);
+    for(let i=0;i<2;i++){const log=new THREE.Mesh(new THREE.CylinderGeometry(.16,.19,2.1,7),logMat);log.rotation.z=Math.PI/2;log.rotation.y=i*.75;log.position.y=.24;group.add(log);}
+    const flameMat=new THREE.MeshBasicMaterial({color:0xff9a43,transparent:true,opacity:.78});
+    const innerMat=new THREE.MeshBasicMaterial({color:0xffdf87,transparent:true,opacity:.82});
+    const flame=new THREE.Mesh(new THREE.ConeGeometry(.42,1.35,7),flameMat);flame.position.y=.94;group.add(flame);
+    const inner=new THREE.Mesh(new THREE.ConeGeometry(.22,.86,7),innerMat);inner.position.y=.72;group.add(inner);
+    const light=new THREE.PointLight(0xffa55a,1.2,14);light.position.y=1.25;group.add(light);
+    root.add(group);cookStations.push({group,flames:[flame,inner],light,name,position:new THREE.Vector3(x,0,z)});
+  }
+  for(const place of places)addCampfire(place.x+40,place.z+22,place.name+' mutfağı');
+  for(const p of [[-65,220],[20,325],[320,100],[-305,-50],[420,-120]])addCampfire(p[0],p[1]);
   let currentTarget=null;
   let currentRoom=null;
   function enterDungeon(d){
@@ -438,6 +467,7 @@ export function createOpenWorld(api){
     if(target.kind==='harvest'){
       if(target.used)return;target.used=true;target.group.visible=false;state.fruit++;heal(18);questProgress('fruit',1);persist();toast('Meyve toplandı · +can ve erzak');return;
     }
+    if(target.kind==='cook'){openCooking(target.station);return;}
     if(target.kind==='portal'){if(target.dungeon.id==='legend'&&state.keys<3){toast(`Efsanevi kapı için ${3-state.keys} kadim anahtar gerekli`);return;}enterDungeon(target.dungeon);return;}
     if(target.kind==='rune'){
       const r=target.rune,d=dungeons.find(v=>v.id===r.dungeonId),order=d.seq;
@@ -458,6 +488,7 @@ export function createOpenWorld(api){
     const items=[];
     for(const n of npcs)items.push({kind:'npc',object:n,pos:n.position,label:n.userData.data.name,priority:1});
     for(const h of harvestables)if(!h.used)items.push({kind:'harvest',object:h,pos:h.group.position,label:'Meyve çalısı',priority:2});
+    for(const st of cookStations)items.push({kind:'cook',object:{kind:'cook',station:st},pos:st.position,label:st.name,priority:1});
     for(const d of dungeons)items.push({kind:'portal',object:{kind:'portal',dungeon:d},pos:new THREE.Vector3(d.x,0,d.z),label:d.name,priority:0});
     for(const r of runeObjects)if(currentDungeon?.id===r.dungeonId&&!r.lit)items.push({kind:'rune',object:{kind:'rune',rune:r},pos:r.group.position,label:'Rün mührü',priority:0});
     if(currentDungeon){items.push({kind:'exit',object:{kind:'exit'},pos:currentDungeon.room.userData.exit.position,label:'Dış dünyaya dön',priority:0});}
@@ -503,11 +534,12 @@ export function createOpenWorld(api){
   function update(dt){
     for(const n of npcs){const d=n.userData.data;n.userData.halo.rotation.z+=dt*.65; if(n.userData.roaming){n.userData.roamPhase+=dt*.35;n.position.x=n.userData.home.x+Math.sin(n.userData.roamPhase)*3.2;n.position.z=n.userData.home.z+Math.cos(n.userData.roamPhase*.83)*2.6;} n.userData.halo.material.opacity=.45+Math.sin(performance.now()*.002+d.x)*.25;}
     const target=findTarget();currentTarget=target?target.object:null;
+    for(const st of cookStations){st.flames.forEach((f,i)=>{f.scale.y=.85+Math.sin(performance.now()*.008+i)*.14;f.rotation.y+=dt*(i?1.3:.7);});st.light.intensity=1.0+Math.sin(performance.now()*.006)*.22;}
     interactBtn.classList.toggle('show',!!target);
     interactBtn.textContent=target?target.label.toLocaleUpperCase('tr-TR')+' · ETKİLEŞİM':'ETKİLEŞİM';
     for(const d of dungeons){if(d.group){d.group.children.forEach(c=>{if(c.geometry?.type==='TorusGeometry')c.rotation.z+=dt*.25;});}}
     const p=player.position;
-    for(const q of questList){if(q.accepted&&!q.claimed&&q.type==='visit'&&q.mark&&dist2(p,q.mark)<22*22){q.progress=1;persist();toast('Keşif noktası bulundu: '+q.title);q.mark=null;}}
+    for(const q of questList){if(q.accepted&&!q.claimed&&q.type==='visit'&&q.mark&&dist2(p,q.mark)<22*22){q.progress=1;q.mark=null;persist();toast('Keşif noktası bulundu: '+q.title);}}
     for(const b of hostileBolts){
       b.mesh.position.addScaledVector(b.dir,b.speed*dt);b.life-=dt;
       if(b.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)))<1.6){damagePlayer(b.damage);b.life=0;}
