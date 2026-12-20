@@ -529,6 +529,10 @@ export function createOpenWorld(api){
     const saved=JSON.parse(localStorage.getItem('shadow-shinobi-world')||'null');
     if(saved){Object.assign(state,saved.state||{});for(const q of questList){const old=(saved.quests||[]).find(v=>v.id===q.id);if(old)Object.assign(q,old);if(q.type==='visit'&&q.progress>=q.target)q.mark=null;}for(const id of saved.solved||[])solved.add(id);}
   }catch(_){}
+  api.applyHairStyle?.(state.hairStyle||0,state.hairColor||0xe2bd8b);
+  if(state.outfitStyle==='cape-blue')api.applyOutfitColor?.(0x356b93);
+  else if(state.outfitStyle==='cape-green')api.applyOutfitColor?.(0x417b55);
+  else if(state.outfitStyle==='cape-wine')api.applyOutfitColor?.(0x8a3f53);
   function persist(){
     try{localStorage.setItem('shadow-shinobi-world',JSON.stringify({state,quests:questList.map(({id,progress,accepted,claimed})=>({id,progress,accepted,claimed})),solved:[...solved]}));}catch(_){}
     saveProgress?.();
@@ -993,5 +997,6 @@ export function createOpenWorld(api){
   }
   function onCrystal(){state.crystals++;questProgress('crystal',1);persist();}
   refreshQuestHud();
-  return {update,updateBoss,onEnemyDefeated,onCrystal,state,questList,dungeons,places,miniBosses,enterDungeon,closeModal,isInsideDungeon:()=>!!currentDungeon,getCurrentRoom:()=>currentRoom};
+  return {update,updateBoss,onEnemyDefeated,onCrystal,state,questList,dungeons,places,miniBosses,enterDungeon,closeModal,isInsideDungeon:()=>!!currentDungeon,getCurrentRoom:()=>currentRoom,
+    updateVehicleMotion,exitVehicle,getVehicleYaw:()=>drivingVehicle?drivingVehicle.yaw:NaN,isDriving:()=>!!drivingVehicle};
 }
