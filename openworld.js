@@ -49,7 +49,10 @@ export function createOpenWorld(api){
     {id:'harbor',name:'Yelkovan Limanı',x:-230,z:215,kind:'harbor',color:0xd99f74,desc:'Uçurum kıyısında rıhtım, fener kulesi, depolar ve ticaret meydanı.'},
     {id:'frost',name:'Buzdişi Köyü',x:220,z:275,kind:'frost',color:0xb6e2eb,desc:'Karlı dağ eteğinde küçük yerleşim, sıcak han ve dağ geçidi.'},
     {id:'mist-hamlet',name:'Sis Tepe Köyü',x:-390,z:-280,kind:'forest',color:0x8ba58b,desc:'Sisli orman yamacında gözlem kulesi, mantar bahçeleri ve taş çember.'},
-    {id:'ember-hamlet',name:'Kor Vadisi',x:385,z:-350,kind:'ember',color:0xd68b68,desc:'Kızıl kayalıkların arasında sıcak su kaynakları, taş evler ve jeotermal teraslar.'}
+    {id:'ember-hamlet',name:'Kor Vadisi',x:385,z:-350,kind:'ember',color:0xd68b68,desc:'Kızıl kayalıkların arasında sıcak su kaynakları, taş evler ve jeotermal teraslar.'},
+    {id:'silver-grove',name:'Gümüşorman Şehri',x:-440,z:80,kind:'forest-city',color:0x9ac78f,desc:'Kadim ağaçların çevresinde yükselen büyük orman şehri; ahşap köprüler, pazar meydanı ve şifacı bahçeleri.'},
+    {id:'moon-harbor',name:'Ayışığı Limanı',x:20,z:-440,kind:'moon',color:0x8c9ed8,desc:'Kıyı fenerleri, taş rıhtımlar, gözlemevi ve gece pazarıyla ünlü liman şehri.'},
+    {id:'sunforge-city',name:'Güneşhisar',x:445,z:105,kind:'sun',color:0xe0a765,desc:'Geniş surlar, güneş meydanı, büyük han ve yüksek kulelerle dolu ticaret şehri.'}
   ];
   const biomes=[
     {name:'Sis Ormanı',x:0,z:55,r:150,c:0x4d8c62},
@@ -60,7 +63,10 @@ export function createOpenWorld(api){
     {name:'Kül Dağları',x:-255,z:-260,r:125,c:0x666367},
     {name:'Zümrüt Kıyıları',x:-235,z:215,r:116,c:0x71977c},
     {name:'Sisli Sırtlar',x:-390,z:-280,r:105,c:0x607b69},
-    {name:'Kızıl Kül Havzası',x:385,z:-350,r:110,c:0x956b5b}
+    {name:'Kızıl Kül Havzası',x:385,z:-350,r:110,c:0x956b5b},
+    {name:'Gümüşorman',x:-440,z:80,r:108,c:0x66916a},
+    {name:'Ay Işığı Kıyısı',x:20,z:-440,r:112,c:0x5e709f},
+    {name:'Güneş Ovası',x:445,z:105,r:112,c:0xc39a61}
   ];
   for(const b of biomes)floor(b.x,b.z,b.r,b.c);
   // A wide river valley and a looping lake shoreline, all traversable except for the decorative water.
@@ -120,13 +126,17 @@ export function createOpenWorld(api){
   }
   function buildTown(place,index){
     const {x,z}=place,colors=[0x9e7655,0xb3875c,0x8a6555,0x9ca9a8];
-    for(let i=0;i<(index>=4?10:16);i++){
-      const a=i*Math.PI/8,rad=i<10?22:34,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
-      const type=i%7;
-      model(type===0?'assets/models/architecture/hall.glb':type===1?'assets/models/architecture/tower.glb':'assets/models/architecture/house.glb',px,pz,type===0?18:type===1?22:13,a+Math.PI/2,.86+(i%3)*.12);
-      if(i%4===2)model('assets/models/architecture/tree.glb',px+8,pz+4,7,a,.9);
+    const houseVariants=[1,2,3,4].map(n=>'assets/models/architecture/quaternius-house-'+n+'.glb');
+    const houseCount=index>=6?24:index>=4?14:20;
+    const wallCount=index>=6?28:index>=4?16:22;
+    for(let i=0;i<houseCount;i++){
+      const a=i*Math.PI/10,rad=i<12?25:42,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
+      const type=i%9;
+      const housePath=index>=6?houseVariants[(i+index)%houseVariants.length]:'assets/models/architecture/house.glb';
+      model(type===0?'assets/models/architecture/hall.glb':type===1?'assets/models/architecture/tower.glb':housePath,px,pz,type===0?19:type===1?24:14,a+Math.PI/2,.9+(i%3)*.1);
+      if(i%3===2)model('assets/models/architecture/tree.glb',px+8,pz+4,7,a,.9);
     }
-    for(let i=0;i<(index>=4?12:20);i++){
+    for(let i=0;i<wallCount;i++){
       const a=i*Math.PI/10,rad=index>=4?37:46;
       model('assets/models/architecture/wall.glb',x+Math.cos(a)*rad,z+Math.sin(a)*rad,5,a+Math.PI/2,1);
     }
@@ -231,9 +241,12 @@ export function createOpenWorld(api){
   }
   // Mini-bosses use separate AI styles and carry one ancient key each.
   const miniBosses=[
-    {id:'stone',name:'Taş Nöbetçi',kind:'oni',x:-315,z:115,style:'slam',hp:980,color:0x9ab7a9},
-    {id:'ice',name:'Buz Hayaleti',kind:'mystic',x:305,z:155,style:'caster',hp:860,color:0x81e7ff},
-    {id:'ember',name:'Kül Muhafızı',kind:'oni',x:305,z:-290,style:'charger',hp:1120,color:0xff9258}
+    {id:'stone',name:'Taş Nöbetçi',kind:'oni',x:-315,z:115,style:'slam',hp:980,color:0x9ab7a9,keyRequired:true},
+    {id:'ice',name:'Buz Hayaleti',kind:'mystic',x:305,z:155,style:'caster',hp:860,color:0x81e7ff,keyRequired:true},
+    {id:'ember',name:'Kül Muhafızı',kind:'oni',x:305,z:-290,style:'charger',hp:1120,color:0xff9258,keyRequired:true},
+    {id:'verdant',name:'Köklerin Bekçisi',kind:'shade',x:-465,z:125,style:'caster',hp:920,color:0x75d58d,keyRequired:false},
+    {id:'moon',name:'Ay Feneri Muhafızı',kind:'mystic',x:20,z:-485,style:'charger',hp:1040,color:0x9b8cff,keyRequired:false},
+    {id:'sun',name:'Güneşhisar Muhafızı',kind:'oni',x:465,z:155,style:'slam',hp:1320,color:0xffc15e,keyRequired:false}
   ];
   for(const b of miniBosses){
     const e=addEnemy(b.kind,b.x,b.z);const u=e.userData;
@@ -242,11 +255,14 @@ export function createOpenWorld(api){
     const weak=sphere(e,0,1.85,.32,.32,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:1.8}),2);weak.userData.weakPoint=true;u.weakPoint=weak;
     const crown=sphere(e,0,3.0,0,.38,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:.8}),1);u.crown=crown;
   }
-  // Four distinct dungeon entrances; the last one is gated by keys dropped by the three guardians.
+  // Seven separately themed dungeon entrances; the final vault still requires all three guardian keys.
   const dungeons=[
     {id:'sunken',name:'Batık Tapınak',x:72,z:170,color:0x44d5de,seq:[1,0,2],kind:'water',hint:'Yankı aynalarının ışık sırasını çöz.'},
-    {id:'ice',name:'Buz Mahzeni',x:345,z:250,color:0x8edfff,seq:[2,1,0],kind:'ice',hint:'Buz levhalarındaki rünleri doğru sıraya bas.'},
+    {id:'ice',name:'Buz Mahzeni',x:345,z:250,color:0x8edfff,seq:[2,1,0],kind:'ice',hint:'Buz levhalarındaki rünleri doğru sırayla etkinleştir.'},
     {id:'ember',name:'Kızıl Ocak',x:-340,z:-220,color:0xff9b51,seq:[0,2,3,1],kind:'fire',hint:'Dört ocak mührünü sırayla uyandır.'},
+    {id:'rootbound',name:'Kökaltı Mabedi',x:-475,z:-115,color:0x77d18b,seq:[2,0,3,1,4],kind:'forest',hint:'Beş yaşam çekirdeğini doğru sırayla uyandır.'},
+    {id:'stormvault',name:'Fırtına Kasası',x:35,z:-485,color:0xa0aaff,seq:[1,3,0,2,4],kind:'storm',hint:'Yükselen rüzgâr sütunlarının işaretlerini takip et.'},
+    {id:'crystalspire',name:'Kristal Kule',x:470,z:245,color:0xc49cff,seq:[4,1,3,0,2],kind:'crystal',hint:'Beş kristal düğümünü ışık halkasına göre sırala.'},
     {id:'legend',name:'Efsanevi Zindan',x:0,z:410,color:0xb28aff,seq:[2,0,3,1],kind:'void',hint:'Üç kadim anahtar olmadan son kapı açılmaz.',locked:true}
   ];
   const rooms=[];
@@ -264,9 +280,10 @@ export function createOpenWorld(api){
   const runeTargets=[];
   function createRoom(d,index){
     const room=new THREE.Group(),x=ROOM_ORIGIN[0]+index*170,z=ROOM_ORIGIN[1];
-    const floorColors={water:0x355f67,ice:0x7899ad,fire:0x67433b,void:0x292b4f};
+    const floorColors={water:0x355f67,ice:0x7899ad,fire:0x67433b,void:0x292b4f,forest:0x315b43,storm:0x333f65,crystal:0x3d386d};
     const floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(74,62),mat(floorColors[d.kind],.8,.15));floorMesh.rotation.x=-Math.PI/2;floorMesh.position.set(x,-.04,z);room.add(floorMesh);
-    const wallColor=mat(d.kind==='ice'?0x7295a8:d.kind==='fire'?0x684c42:d.kind==='void'?0x464067:0x566d70,.72,.2);
+    const wallTones={ice:0x7295a8,fire:0x684c42,void:0x464067,forest:0x486b4f,storm:0x4e5878,crystal:0x6e6298};
+    const wallColor=mat(wallTones[d.kind]||0x566d70,.72,.2);
     for(let side of [-1,1])for(let k=0;k<6;k++){const col=new THREE.Mesh(new THREE.BoxGeometry(1.8,8,1.8),wallColor);col.position.set(x+side*35,4,z-25+k*10);room.add(col);}
     for(let k=0;k<8;k++){const col=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.3,8,8),wallColor);col.position.set(x-28+k*8,4,z+29);room.add(col);}
     const dais=new THREE.Mesh(new THREE.CylinderGeometry(8,9,1.1,12),stone);dais.position.set(x,0.45,z+6);room.add(dais);
@@ -289,6 +306,18 @@ export function createOpenWorld(api){
       for(let i=0;i<16;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.2+(i%3),5+(i%4),6),snowMat);c.position.set(x-30+(i%8)*9,2,z-25+Math.floor(i/8)*47);room.add(c);}
     } else if(d.kind==='fire'){
       for(let i=0;i<8;i++){const flame=sphere(room,x-27+(i%4)*18,2,z-15+Math.floor(i/4)*30,1.15,new THREE.MeshStandardMaterial({color:0xff8b44,emissive:0xe54c19,emissiveIntensity:1.4}),1);flame.scale.y=1.8;}
+    } else if(d.kind==='forest'){
+      for(let i=0;i<7;i++){
+        const a=i*Math.PI*2/7,rootBeam=new THREE.Mesh(new THREE.CylinderGeometry(.28,.8,10,7),mat(0x72543a));
+        rootBeam.position.set(x+Math.cos(a)*21,3.8,z+Math.sin(a)*18);rootBeam.rotation.z=Math.cos(a)*.32;rootBeam.rotation.x=Math.sin(a)*.3;room.add(rootBeam);
+        sphere(room,x+Math.cos(a)*18,1.3,z+Math.sin(a)*16,1.1,rune,1);
+      }
+      for(let i=0;i<10;i++){const mushroom=sphere(room,x-27+(i%5)*13,.8,z-20+Math.floor(i/5)*38,.85,mat(i%2?0x9b6bbd:0x6d9b72),1);mushroom.scale.y=1.5;}
+    } else if(d.kind==='storm'){
+      for(let i=0;i<5;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(7+i*3,.13,8,48),new THREE.MeshStandardMaterial({color:d.color,emissive:d.color,emissiveIntensity:.7,transparent:true,opacity:.72}));ring.position.set(x,2+i*2,z+4);ring.rotation.x=Math.PI/2;room.add(ring);}
+      for(let i=0;i<6;i++){const p=sphere(room,x+Math.cos(i*Math.PI/3)*23,2+(i%3)*2,z+Math.sin(i*Math.PI/3)*20,1.1,portalMat,1);p.scale.y=2.4;}
+    } else if(d.kind==='crystal'){
+      for(let i=0;i<18;i++){const shard=new THREE.Mesh(new THREE.OctahedronGeometry(1.1+(i%4)*.35,1),new THREE.MeshStandardMaterial({color:i%2?d.color:0x75d9ef,emissive:i%2?d.color:0x75d9ef,emissiveIntensity:.85,metalness:.35,roughness:.2}));shard.position.set(x-29+(i%6)*11,1.6+(i%4),z-22+Math.floor(i/6)*22);shard.scale.y=2.1;room.add(shard);}
     } else {
       const orbit=new THREE.Mesh(new THREE.TorusGeometry(14,.18,8,64),portalMat);orbit.position.set(x,9,z+6);orbit.rotation.x=Math.PI/2;room.add(orbit);
       for(let i=0;i<10;i++){const star=sphere(room,x+Math.cos(i*.628)*23,4+(i%3)*3,z+6+Math.sin(i*.628)*23,.65,gold,1);}
@@ -620,12 +649,19 @@ export function createOpenWorld(api){
   function onEnemyDefeated(e){
     const u=e.userData;
     if(u.miniBoss&&!u.keyDropped){
-      u.keyDropped=true;state.keys=Math.min(3,state.keys+1);state.coins+=125;questProgress('boss',1,u.miniBossId);questProgress('keys',1);
-      const key=sphere(root,e.position.x,1.5,e.position.z,.65,gold,2);key.scale.y=1.5;setTimeout(()=>{root.remove(key);key.geometry.dispose();key.material.dispose();},8000);
-      toast('Kadim anahtar bulundu · '+state.keys+'/3 · +125 altın');persist();
+      u.keyDropped=true;
+      const grantsKey=u.keyRequired!==false;
+      if(grantsKey)state.keys=Math.min(3,state.keys+1);
+      state.coins+=grantsKey?125:75;
+      questProgress('boss',1,u.miniBossId);
+      if(grantsKey)questProgress('keys',1);
+      const reward=sphere(root,e.position.x,1.5,e.position.z,.65,gold,2);reward.scale.y=1.5;
+      setTimeout(()=>{root.remove(reward);reward.geometry.dispose();reward.material.dispose();},8000);
+      toast(grantsKey?'Kadim anahtar bulundu · '+state.keys+'/3 · +125 altın':'Bölge bekçisi yenildi · +75 altın');
+      persist();
     }else questProgress('kill',1);
   }
   function onCrystal(){state.crystals++;questProgress('crystal',1);persist();}
   refreshQuestHud();
-  return {update,updateBoss,onEnemyDefeated,onCrystal,state,questList,dungeons,places,enterDungeon,closeModal,isInsideDungeon:()=>!!currentDungeon,getCurrentRoom:()=>currentRoom};
+  return {update,updateBoss,onEnemyDefeated,onCrystal,state,questList,dungeons,places,miniBosses,enterDungeon,closeModal,isInsideDungeon:()=>!!currentDungeon,getCurrentRoom:()=>currentRoom};
 }
