@@ -61,6 +61,19 @@ const models = [
     output: 'assets/models/creatures/war-boar.glb',
     description: '7,316 triangles; 37-bone rig; walk animation; PBR 2K maps. CC0.', minBytes: 1000000
   }
+
+  // KayKit / Quaternius CC0 models, repackaged in the Last Hearth open demo.
+  { id:'town-hall', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/hall.glb', output:'assets/models/architecture/hall.glb', description:'KayKit Medieval Hexagon tavern/hall model; CC0 1.0.', minBytes:10000 },
+  { id:'town-house', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/house.glb', output:'assets/models/architecture/house.glb', description:'KayKit Medieval Hexagon house model; CC0 1.0.', minBytes:10000 },
+  { id:'town-tower', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/tower.glb', output:'assets/models/architecture/tower.glb', description:'KayKit Medieval Hexagon tower model; CC0 1.0.', minBytes:10000 },
+  { id:'town-wall', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/wall.glb', output:'assets/models/architecture/wall.glb', description:'KayKit Medieval Hexagon wall segment; CC0 1.0.', minBytes:10000 },
+  { id:'town-tree', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/tree.glb', output:'assets/models/architecture/tree.glb', description:'KayKit Medieval Hexagon decorative tree; CC0 1.0.', minBytes:10000 },
+  { id:'town-rock', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rock.glb', output:'assets/models/architecture/rock.glb', description:'KayKit Medieval Hexagon decorative rock; CC0 1.0.', minBytes:10000 },
+  { id:'townsfolk-knight', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/knight.glb', output:'assets/models/people/knight.glb', description:'KayKit Character Pack Adventurers knight with original animation clips; CC0 1.0.', minBytes:100000 },
+  { id:'townsfolk-rogue', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rogue.glb', output:'assets/models/people/rogue.glb', description:'KayKit Character Pack Adventurers rogue with original animation clips; CC0 1.0.', minBytes:100000 },
+  { id:'townsfolk-barbarian', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/barbarian.glb', output:'assets/models/people/barbarian.glb', description:'KayKit Character Pack Adventurers barbarian with original animation clips; CC0 1.0.', minBytes:100000 },
+  { id:'mini-boss-orc', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/orc.glb', output:'assets/models/creatures/guardian-orc.glb', description:'Quaternius Ultimate Monsters orc with original animations; CC0 1.0.', minBytes:100000 }
+
 ];
 for (const model of models) {
   const size = await download(model.url, model.output, model.minBytes || 1);
@@ -75,6 +88,11 @@ const licenses = [
     url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/README.md',
     output: 'assets/models/licenses/char-02-source-README.md'
   }
+
+  ,{ url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Characters.txt', output:'assets/models/licenses/LICENSE-KayKit-Characters.txt' }
+  ,{ url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Village.txt', output:'assets/models/licenses/LICENSE-KayKit-Village.txt' }
+  ,{ url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-Quaternius.txt', output:'assets/models/licenses/LICENSE-Quaternius.txt' }
+
 ];
 for (const item of licenses) await download(item.url, item.output);
 await writeFile(join(ROOT, 'assets/models/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
