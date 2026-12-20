@@ -60,7 +60,12 @@ export function createOpenWorld(api){
     {id:'gearcity',name:'Dişliova',x:720,z:-155,kind:'industrial',color:0xb58a63,desc:'Buharlı atölyeleri, otomobil galerisi, tamirhaneleri, tramvay hattı ve geniş işçi meydanlarıyla büyük sanayi şehri.'},
     {id:'silvermarket',name:'Gümüşpazar',x:665,z:-625,kind:'market',color:0x9d8ac2,desc:'Kapalı çarşı, büyü kitapçıları, müzik salonu, terziler ve gece panayırıyla hareketli ticaret merkezi.'},
     {id:'windhaven',name:'Rüzgârtepe',x:-720,z:430,kind:'highland',color:0x8fae9d,desc:'Yüksek yayla kasabası; değirmenler, at çiftlikleri, kervansaray ve dağ gölleri.'},
-    {id:'crownport',name:'Taçliman',x:-80,z:-790,kind:'port',color:0x84a9b5,desc:'Büyük liman, vapur iskelesi, deniz feneri, balık pazarı ve kıyı festivalleri.'}
+    {id:'crownport',name:'Taçliman',x:-80,z:-790,kind:'port',color:0x84a9b5,desc:'Büyük liman, vapur iskelesi, deniz feneri, balık pazarı ve kıyı festivalleri.'},
+    {id:'northwatch',name:'Kuzeyışık',x:80,z:-1120,kind:'frost-city',color:0xa4cbd8,desc:'Kuzey sınırında karla kaplı büyük kasaba; dağ hanı, gözlemevi ve kış panayırı.'},
+    {id:'dunewell',name:'Kumsaati Vahası',x:1120,z:-80,kind:'desert',color:0xc79b68,desc:'Kervan yollarının kesiştiği çöl vahası; su pazarı, baharat meydanı ve gölgeli avlular.'},
+    {id:'westmere',name:'Batıgöl',x:-1120,z:120,kind:'lake-town',color:0x6fa7a1,desc:'Batı kıyısında balıkçı kasabası, göl iskelesi ve taş köprüler.'},
+    {id:'southreach',name:'Güneyyeli',x:160,z:1120,kind:'coastal',color:0x6e9d91,desc:'Güney sahilinde tersane, yelkenli limanı ve deniz feneri.'},
+    {id:'oldrail',name:'Eski Raykent',x:1080,z:900,kind:'industrial-town',color:0x9a846c,desc:'Eski buharlı demiryolu istasyonu, tamir atölyeleri ve kervan pazarı.'}
   ];
   const biomes=[
     {name:'Sis Ormanı',x:0,z:55,r:150,c:0x4d8c62},
@@ -80,7 +85,12 @@ export function createOpenWorld(api){
     {name:'Kuzey Rüzgâr Yaylası',x:-720,z:430,r:150,c:0x8ba69a},
     {name:'Taçliman Körfezi',x:-80,z:-790,r:155,c:0x577e94},
     {name:'Eski Kraliyet Ovası',x:-80,z:-545,r:120,c:0x9d9c68},
-    {name:'Sisli Bataklık',x:480,z:650,r:145,c:0x586f5d}
+    {name:'Sisli Bataklık',x:480,z:650,r:145,c:0x586f5d},
+    {name:'Kuzey Buz Ovaları',x:80,z:-1120,r:190,c:0x9abec9},
+    {name:'Kumsaati Çölleri',x:1120,z:-80,r:195,c:0xb88b5e},
+    {name:'Batıgöl Havzası',x:-1120,z:120,r:185,c:0x5e8c80},
+    {name:'Güney Zümrüt Kıyısı',x:160,z:1120,r:195,c:0x5f967c},
+    {name:'Eski Raykent Kuşağı',x:1080,z:900,r:180,c:0x887b70}
   ];
   for(const b of biomes)floor(b.x,b.z,b.r,b.c);
   // A wide river valley and a looping lake shoreline, all traversable except for the decorative water.
@@ -112,9 +122,9 @@ export function createOpenWorld(api){
     const A=new THREE.Vector3(a[0],.015,a[1]),B=new THREE.Vector3(b[0],.015,b[1]),d=B.clone().sub(A),len=d.length();
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,.05,len),pathMat);m.position.copy(A).add(B).multiplyScalar(.5);m.rotation.y=Math.atan2(d.x,d.z);root.add(m);
   }
-  const roadPoints=[[-155,-105],[-95,-45],[0,10],[85,-85],[165,-145],[200,-25],[120,115],[0,180],[-100,205],[-230,215],[-210,60],[-155,-105],[235,-240],[220,275],[-270,-190],[-390,-280],[0,-250],[210,-280],[385,-350],[540,-255],[720,-155],[665,-625],[240,-690],[-80,-790],[-430,-380],[-720,430],[-450,360],[-230,215],[80,540],[480,650]];
+  const roadPoints=[[-155,-105],[-95,-45],[0,10],[85,-85],[165,-145],[200,-25],[120,115],[0,180],[-100,205],[-230,215],[-210,60],[-155,-105],[235,-240],[220,275],[-270,-190],[-390,-280],[0,-250],[210,-280],[385,-350],[540,-255],[720,-155],[665,-625],[240,-690],[-80,-790],[-430,-380],[-720,430],[-450,360],[-230,215],[80,540],[480,650],[80,-1120],[1120,-80],[-1120,120],[160,1120],[1080,900]];
   for(let i=0;i<roadPoints.length-1;i++)road(roadPoints[i],roadPoints[i+1],i===10?4:2.8);
-  const cityRoads=[[[-390,-280],[-440,80]],[[-440,80],[-230,215]],[[-230,215],[-155,-105]],[[-155,-105],[20,-440]],[[20,-440],[165,-145]],[[165,-145],[445,105]],[[445,105],[385,-350]],[[385,-350],[220,275]],[[445,105],[720,-155]],[[720,-155],[665,-625]],[[665,-625],[-80,-790]],[[-80,-790],[-390,-280]],[[-720,430],[-440,80]],[[-720,430],[-230,215]],[[665,-625],[480,650]]];
+  const cityRoads=[[[-390,-280],[-440,80]],[[-440,80],[-230,215]],[[-230,215],[-155,-105]],[[-155,-105],[20,-440]],[[20,-440],[165,-145]],[[165,-145],[445,105]],[[445,105],[385,-350]],[[385,-350],[220,275]],[[445,105],[720,-155]],[[720,-155],[665,-625]],[[665,-625],[-80,-790]],[[-80,-790],[-390,-280]],[[-720,430],[-440,80]],[[-720,430],[-230,215]],[[665,-625],[480,650]],[[80,-790],[80,-1120]],[[720,-155],[1120,-80]],[[-720,430],[-1120,120]],[[480,650],[160,1120]],[[480,650],[1080,900]]];
   for(const segment of cityRoads)road(segment[0],segment[1],3.6);
   // Asset loader with a procedural fallback to avoid a blank world when a file is unavailable.
   const modelCache=new Map();
@@ -146,8 +156,8 @@ export function createOpenWorld(api){
   function buildTown(place,index){
     const {x,z}=place,colors=[0x9e7655,0xb3875c,0x8a6555,0x9ca9a8];
     const houseVariants=[1,2,3,4].map(n=>'assets/models/architecture/quaternius-house-'+n+'.glb');
-    const houseCount=index>=10?38:index>=8?30:index>=5?24:index>=4?14:20;
-    const wallCount=index>=10?40:index>=8?32:index>=5?28:index>=4?16:22;
+    const houseCount=index>=13?18:index>=10?38:index>=8?30:index>=5?24:index>=4?14:20;
+    const wallCount=index>=13?18:index>=10?40:index>=8?32:index>=5?28:index>=4?16:22;
     for(let i=0;i<houseCount;i++){
       const a=i*Math.PI/10,rad=i<12?25:42,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
       const type=i%9;
@@ -568,10 +578,10 @@ export function createOpenWorld(api){
   function drawMap(){
     const c=document.getElementById('ow-map-canvas');if(!c)return;const ctx=c.getContext('2d'),w=c.width,h=c.height;
     ctx.clearRect(0,0,w,h);const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#254c47');bg.addColorStop(.55,'#2b5b50');bg.addColorStop(1,'#223e49');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    const map=(x,z)=>({x:(x+1000)/2000*w,y:(z+1000)/2000*h});
-    for(const b of biomes){const p=map(b.x,b.z);ctx.globalAlpha=.42;ctx.fillStyle='#'+b.c.toString(16).padStart(6,'0');ctx.beginPath();ctx.arc(p.x,p.y,b.r/2000*w*2,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+    const map=(x,z)=>({x:(x+1400)/2800*w,y:(z+1400)/2800*h});
+    for(const b of biomes){const p=map(b.x,b.z);ctx.globalAlpha=.42;ctx.fillStyle='#'+b.c.toString(16).padStart(6,'0');ctx.beginPath();ctx.arc(p.x,p.y,b.r/2800*w*2,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
     ctx.strokeStyle='#75c5cf';ctx.lineWidth=9;ctx.beginPath();riverPoints.forEach((p,i)=>{const v=map(p[0],p[1]);i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y);});ctx.stroke();
-    let p=map(85,-85);ctx.fillStyle='#55b5c5';ctx.beginPath();ctx.arc(p.x,p.y,45/2000*w*2,0,Math.PI*2);ctx.fill();
+    let p=map(85,-85);ctx.fillStyle='#55b5c5';ctx.beginPath();ctx.arc(p.x,p.y,45/2800*w*2,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#d0bc8c';ctx.lineWidth=3;ctx.setLineDash([7,7]);ctx.beginPath();places.forEach((a,i)=>{const v=map(a.x,a.z);i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y);});ctx.stroke();ctx.setLineDash([]);
     for(const a of places){p=map(a.x,a.z);ctx.fillStyle='#f1d48e';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3d2';ctx.font='bold 15px sans-serif';ctx.fillText(a.name,p.x+12,p.y-8);}
     for(const d of dungeons){p=map(d.x,d.z);ctx.fillStyle=d.color.toString(16).padStart(6,'0').startsWith('')?'#'+d.color.toString(16).padStart(6,'0'):'#fff';ctx.beginPath();ctx.moveTo(p.x,p.y-10);ctx.lineTo(p.x+9,p.y);ctx.lineTo(p.x,p.y+10);ctx.lineTo(p.x-9,p.y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.fillText(d.name,p.x+12,p.y+5);}
@@ -582,7 +592,7 @@ export function createOpenWorld(api){
     ctx.fillStyle='#e8e3cf';ctx.font='bold 15px sans-serif';ctx.fillText('GÜNEY ↑',16,h-18);
   }
   function mapModal(){
-    openModal('<h2>Keşif Haritası</h2><p class="muted">Açık dünya · '+places.length+' yerleşim · '+biomes.length+' biyom · '+dungeons.length+' zindan · '+miniBosses.length+' bölge bekçisi.</p><canvas id="ow-map-canvas" width="1040" height="730"></canvas><div class="ow-map-legend"><span style="--dot:#f1d48e">Şehir</span><span style="--dot:#a98ae8">Zindan</span><span style="--dot:#e76b66">Mini-boss</span><span style="--dot:#fff">Sen</span></div><p class="ow-notice">Mor işaretli son zindanın kapısı üç kadim anahtar ister. Anahtarları üç bölge bekçisinden bulabilirsin.</p>');drawMap();
+    openModal('<h2>Keşif Haritası</h2><p class="muted">Genişletilmiş kıta · '+places.length+' yerleşim · '+biomes.length+' biyom · '+dungeons.length+' zindan · '+miniBosses.length+' bölge bekçisi.</p><canvas id="ow-map-canvas" width="1200" height="900"></canvas><div class="ow-map-legend"><span style="--dot:#f1d48e">Şehir</span><span style="--dot:#a98ae8">Zindan</span><span style="--dot:#e76b66">Mini-boss</span><span style="--dot:#fff">Sen</span></div><p class="ow-notice">Mor işaretli son zindanın kapısı üç kadim anahtar ister. Anahtarları üç bölge bekçisinden bulabilirsin.</p>');drawMap();
   }
   function journalModal(){
     const html=questList.map(q=>`<div class="ow-tile"><strong>${q.title}</strong><small>${q.desc}</small><div class="ow-meter"><i style="width:${(q.progress/q.target)*100}%"></i></div><small>${q.claimed?'Tamamlandı':q.accepted?objectiveText(q):'Henüz alınmadı'} · Ödül ${q.reward} altın</small></div>`).join('');
@@ -932,7 +942,10 @@ export function createOpenWorld(api){
   const eventDefs=[
     {name:'Gümüşpazar Gece Fuarı',place:'Gümüşpazar',x:665,z:-625,colour:0xe8bf78},
     {name:'Taçliman Deniz Işıkları',place:'Taçliman',x:-80,z:-790,colour:0x75d3e5},
-    {name:'Dişliova Buhar Şenliği',place:'Dişliova',x:720,z:-155,colour:0xd69b68}
+    {name:'Dişliova Buhar Şenliği',place:'Dişliova',x:720,z:-155,colour:0xd69b68},
+    {name:'Kuzeyışık Kar Panayırı',place:'Kuzeyışık',x:80,z:-1120,colour:0x9bd7f0},
+    {name:'Kumsaati Kervan Şenliği',place:'Kumsaati Vahası',x:1120,z:-80,colour:0xe4b36f},
+    {name:'Güneyyeli Deniz Feneri Gecesi',place:'Güneyyeli',x:160,z:1120,colour:0x74c9b7}
   ];
   for(const ev of eventDefs){
     const stage=new THREE.Group();stage.position.set(ev.x,0,ev.z);
