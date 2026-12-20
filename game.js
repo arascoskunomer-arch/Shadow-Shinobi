@@ -305,6 +305,25 @@ function makeActor(role = 'player', kind = 'guard') {
   }
   // Left-palm energy focus replaces a physical weapon; it brightens during casting.
   const orb = new THREE.Group(); orb.position.set(-.02, -.42, .16); arms[0].add(orb);
+  // A detailed, curved fantasy katana: one subdivided blade mesh plus a fitted guard and wrapped grip.
+  const sword = new THREE.Group();
+  sword.position.set(.015, -.49, .08); sword.rotation.set(-.18, 0, -.24); arms[1].add(sword);
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(-.055, 0); bladeShape.quadraticCurveTo(-.12, .48, -.015, 1.22);
+  bladeShape.quadraticCurveTo(.055, 1.34, .12, 1.24);
+  bladeShape.quadraticCurveTo(.07, .48, .055, 0); bladeShape.closePath();
+  const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {depth:.045, bevelEnabled:true, bevelSegments:5, steps:64, bevelSize:.018, bevelThickness:.016, curveSegments:32});
+  const bladeMat = new THREE.MeshStandardMaterial({color:0xd6e3e8,metalness:.88,roughness:.2});
+  const blade = mesh(bladeGeo, bladeMat, sword, 0, 0, 0, true);
+  const edge = mesh(new THREE.BoxGeometry(.018,1.12,.012), new THREE.MeshStandardMaterial({color:0xffffff,metalness:.95,roughness:.12}), sword, -.025,.61,.052,false);
+  const guard = mesh(new THREE.TorusGeometry(.17,.035,12,40), goldMat, sword, 0, -.02,.02);
+  guard.rotation.x=Math.PI/2; guard.scale.set(1,.72,1);
+  const grip = mesh(new THREE.CylinderGeometry(.065,.075,.43,16), mats.dark, sword, 0,-.25,0);
+  grip.rotation.x=.08;
+  for(let n=0;n<7;n++){const wrap=mesh(new THREE.TorusGeometry(.071,.012,6,18),goldMat,sword,0,-.42+n*.052,.005);wrap.rotation.x=Math.PI/2;}
+  const pommel=mesh(new THREE.SphereGeometry(.09,16,12),goldMat,sword,0,-.49,0);
+  sword.visible=isPlayer;
+  orb.visible=!isPlayer;
   const core = new THREE.Mesh(new THREE.SphereGeometry(.105, 12, 10), new THREE.MeshBasicMaterial({ color: isPlayer ? 0x83d7ff : 0xb58bff })); orb.add(core);
   const halo = new THREE.Mesh(new THREE.TorusGeometry(.17, .018, 6, 18), new THREE.MeshBasicMaterial({ color: isPlayer ? 0x95dfff : 0xc1a0ff })); halo.rotation.x = .5; orb.add(halo);
   const glow = new THREE.PointLight(isPlayer ? 0x58bfff : 0x9a77ff, .65, 2.8); orb.add(glow);
@@ -316,7 +335,7 @@ function makeActor(role = 'player', kind = 'guard') {
   fill.position.x = -.5;
   if (!isPlayer) { barGroup.position.set(0, 2.92, 0); barGroup.renderOrder = 20; root.add(barGroup); }
   root.userData = {
-    rig, torso, arms, forearms, legs, knees, scarf, orb, core, halo, glow, cape, spiritCharm, isPlayer, kind,
+    rig, torso, arms, forearms, legs, knees, scarf, orb, sword, blade, core, halo, glow, cape, spiritCharm, isPlayer, kind,
     hp, maxHp: hp, barGroup, fill, walk: Math.random() * 3, cast: 0, hit: 0, knock: new THREE.Vector3(),
     dead: false, death: 0, respawn: 0, spawnPosition: new THREE.Vector3(), leap: 0, wave: 0, aiClock: Math.random() * 1.4, strafe: Math.random() < .5 ? -1 : 1
   };
@@ -333,7 +352,7 @@ const bossShield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 18, 14), new TH
 bossShield.position.set(0,1.45,0); enemies[5].add(bossShield); enemies[5].userData.lockShield = bossShield;
 
 let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
-let attackCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
+let attackCd = 0, swordCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
 let normalDefeats = 0, bossUnlocked = false, campaignComplete = false;
 let pulseDamage = 44, pulseCooldownBonus = 0;
 function saveProgress(){
@@ -343,6 +362,19 @@ try { const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'nu
 let lastFacing = new THREE.Vector3(0, 0, 1);
 const projectiles = [], waveEffects = [];
 const clock = new THREE.Clock();
+function swordStrike(){
+  if(swordCd>0 || campaignComplete) return;
+  swordCd=.48; player.userData.swordSwing=.34; sfx('sword');
+  const forward=lastFacing.clone().normalize(); let struck=0;
+  for(const e of enemies){const u=e.userData;if(u.dead||(u.boss&&!bossUnlocked))continue;
+    const offset=e.position.clone().sub(player.position);offset.y=0;const d=offset.length();
+    if(d>3.15||d<.01||offset.normalize().dot(forward)<.12)continue;
+    hitEnemy(e,u.boss?58:76,forward);struck++;
+  }
+  const bladeFx=new THREE.Mesh(new THREE.TorusGeometry(1.65,.055,8,48,Math.PI*1.15),new THREE.MeshBasicMaterial({color:0xe4f4ff,transparent:true,opacity:.88,depthWrite:false}));
+  bladeFx.rotation.x=Math.PI/2;bladeFx.rotation.y=player.rotation.y-.55;bladeFx.position.copy(player.position).add(new THREE.Vector3(0,1.15,0));scene.add(bladeFx);waveEffects.push({mesh:bladeFx,life:.22});
+  toast(struck?`Kılıç darbesi · ${struck} hedef`:'Kılıç savuruşu');
+}
 function spiritWave(){
   if(waveCd>0 || campaignComplete) return;
   waveCd=.82; player.userData.wave=.36; sfx('wave'); voiceMurmur('wowo');
@@ -369,7 +401,7 @@ function hud() {
   $('#xpbar').style.width = `${xp}%`;
   const active = enemies.filter(e => !e.userData.dead && !e.userData.boss).length;
   const boss = enemies.find(e => e.userData.boss);
-  if (campaignComplete) $('#quest').textContent = 'GÖLGE ORMANI · BÖLÜM TAMAMLANDI';
+  if (campaignComplete) $('#quest').textContent = 'BÖLÜM 1 TAMAMLANDI · GÖLGE MÜHRÜ KIRILDI';
   else if (!bossUnlocked) $('#quest').textContent = `BÖLÜM 1 · Orman muhafızlarını yen (${Math.min(normalDefeats,5)}/5)`;
   else $('#quest').textContent = `BÖLÜM 2 · Gölge Beyi ${boss && !boss.userData.dead ? `${Math.ceil(boss.userData.hp)}/${boss.userData.maxHp}` : 'yenildi'}`;
   $('#quest').dataset.active = String(active);
@@ -424,7 +456,7 @@ function hitEnemy(e, amount, direction) {
     u.dead = true; u.death = .72; u.respawn = u.boss ? 999999 : 4.5; u.barGroup.visible = false;
     sfx('defeat'); voiceMurmur('wowo');
     kills++;
-    if(u.boss){campaignComplete=true;toast('Gölge Beyi yenildi · bölüm tamamlandı!');}
+    if(u.boss){campaignComplete=true; for(const other of enemies){if(other===e)continue;other.userData.dead=true;other.userData.respawn=999999;other.userData.barGroup.visible=false;other.visible=false;} toast('Bölüm 1 tamamlandı · Gölge Mührü kırıldı!');}
     else {normalDefeats++; if(normalDefeats>=5 && !bossUnlocked){bossUnlocked=true; const boss=enemies.find(x=>x.userData.boss); if(boss && boss.userData.lockShield) boss.userData.lockShield.visible=false; toast('Mühür kırıldı · Gölge Beyi uyandı!');} else toast('Varlık dağıldı · deneyim kazandın');}
     gainXP(u.kind === 'oni' ? 55 : 30);
   } else {
@@ -456,6 +488,7 @@ function updateActor(actor, dt, moving) {
   u.torso.rotation.z = THREE.MathUtils.damp(u.torso.rotation.z, moving ? -gait * .035 : 0, 8, dt);
   u.scarf.forEach((t, i) => { t.rotation.z = (i ? 1 : -1) * (.08 + gait * .12 * swing); t.rotation.x = -1.1 - gait * .1 * swing; });
   u.cape.rotation.x = -.08 - Math.abs(gait)*.12*swing; u.cape.rotation.z = Math.sin(u.walk*.7)*.045;
+  u.swordSwing=Math.max(0,u.swordSwing||0); if(u.swordSwing>0){const p=1-u.swordSwing/.34;u.arms[1].rotation.x=-1.35*Math.sin(p*Math.PI);u.arms[1].rotation.z=.25*Math.sin(p*Math.PI);u.sword.rotation.z=-.95*Math.sin(p*Math.PI);u.sword.rotation.x=-.18-.35*Math.sin(p*Math.PI);}else{u.sword.rotation.z=THREE.MathUtils.damp(u.sword.rotation.z,0,12,dt);u.sword.rotation.x=THREE.MathUtils.damp(u.sword.rotation.x,-.18,12,dt);}
   u.cast = Math.max(0, u.cast - dt); u.wave = Math.max(0, (u.wave || 0) - dt);
   if(u.wave>0){ const p=1-u.wave/.36; const wave=Math.sin(p*Math.PI); u.arms[1].rotation.x=-.75*wave; u.arms[1].rotation.z=.32*wave; u.rig.rotation.y=-.18*wave; u.spiritCharm.rotation.y+=dt*4; }
   if (u.cast > 0) {
@@ -476,7 +509,7 @@ function updateActor(actor, dt, moving) {
     actor.scale.setScalar(Math.max(.001, u.death / .72));
     if (u.death <= 0) actor.visible = false;
     u.respawn = Math.max(0, u.respawn - dt);
-    if (u.respawn <= 0) {
+    if (u.respawn <= 0 && !campaignComplete) {
       actor.position.copy(u.spawnPosition);
       actor.scale.setScalar(1);
       actor.visible = true;
@@ -509,7 +542,7 @@ function update(dt) {
   for(let i=0;i<shards.length;i++){const shard=shards[i];if(collectedShards.has(i))continue;shard.rotation.y+=dt*.9;shard.position.y=shard.userData.baseY+Math.sin(clock.elapsedTime*2.1+i)*.13;const dx=player.position.x-shard.position.x,dz=player.position.z-shard.position.z;if(dx*dx+dz*dz<2.55){collectedShards.add(i);shard.visible=false;health=Math.min(maxHealth,health+12);sfx('shard');voiceMurmur('wowo');gainXP(18);toast('Ruh kristali toplandı · +can ve deneyim');saveProgress();}}
   nearbyShrine=-1; for(let i=0;i<shrinePoints.length;i++){const dx=player.position.x-shrinePoints[i].x,dz=player.position.z-shrinePoints[i].z;if(dx*dx+dz*dz<18){nearbyShrine=i;break;}}
   const shrineButton=$('#shrine-action'); if(shrineButton) shrineButton.classList.toggle('show',nearbyShrine>=0);
-  attackCd = Math.max(0, attackCd - dt); dodgeCd = Math.max(0, dodgeCd - dt); waveCd = Math.max(0, waveCd - dt);
+  attackCd = Math.max(0, attackCd - dt); swordCd=Math.max(0,swordCd-dt); dodgeCd = Math.max(0, dodgeCd - dt); waveCd = Math.max(0, waveCd - dt);
   const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   // Camera is behind the character: this basis makes joystick-right move screen-right.
   const screenRight = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -629,7 +662,7 @@ function voiceMurmur(kind='vawa'){
 function sfx(name='cast'){
   wakeAudio(); if(!audioCtx) return;
   const now=audioCtx.currentTime, osc=audioCtx.createOscillator(), gain=audioCtx.createGain(), filter=audioCtx.createBiquadFilter();
-  const presets={cast:[520,180,.2,'sine'],hit:[170,68,.13,'triangle'],defeat:[420,95,.38,'sawtooth'],dodge:[300,760,.16,'sine'],level:[440,880,.34,'sine'],start:[260,520,.22,'triangle'],hurt:[135,75,.2,'triangle'],wave:[560,1080,.24,'sine'],shard:[660,1120,.28,'sine']};
+  const presets={sword:[760,120,.19,'sawtooth'],cast:[520,180,.2,'sine'],hit:[170,68,.13,'triangle'],defeat:[420,95,.38,'sawtooth'],dodge:[300,760,.16,'sine'],level:[440,880,.34,'sine'],start:[260,520,.22,'triangle'],hurt:[135,75,.2,'triangle'],wave:[560,1080,.24,'sine'],shard:[660,1120,.28,'sine']};
   const p=presets[name]||presets.cast; osc.type=p[3]; osc.frequency.setValueAtTime(p[0],now); osc.frequency.exponentialRampToValueAtTime(Math.max(30,p[1]),now+p[2]);
   filter.type='lowpass'; filter.frequency.value=1800; gain.gain.setValueAtTime(.0001,now); gain.gain.linearRampToValueAtTime(name==='defeat'?.09:.055,now+.012); gain.gain.exponentialRampToValueAtTime(.0001,now+p[2]);
   osc.connect(filter); filter.connect(gain); gain.connect(audioMaster); osc.start(now); osc.stop(now+p[2]+.02);
@@ -651,6 +684,7 @@ $('#startgame').addEventListener('click', async () => {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (_) {}
 });
 $('#attack').addEventListener('pointerdown', (e) => { e.preventDefault(); castPulse(); });
+$('#sword').addEventListener('pointerdown', (e) => { e.preventDefault(); swordStrike(); });
 $('#wave').addEventListener('pointerdown', (e) => { e.preventDefault(); spiritWave(); });
 $('#shrine-action').addEventListener('click', () => { if(nearbyShrine<0) return; checkpointIndex=nearbyShrine; health=maxHealth; saveProgress(); sfx('level'); toast('Tapınak etkin · ilerlemen kaydedildi'); hud(); });
 $('#dodge').addEventListener('pointerdown', (e) => { e.preventDefault(); leap(); });
