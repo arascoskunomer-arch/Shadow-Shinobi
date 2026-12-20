@@ -85,10 +85,10 @@ applyPBR(mats.ground, 'forest_ground', 18); applyPBR(mats.path, 'sand_path', 8);
 applyPBR(mats.bark, 'cedar_bark', 2); applyPBR(mats.leaf, 'moss', 2); applyPBR(mats.leaf2, 'moss', 2);
 applyPBR(mats.cloth, 'dark_cloth', 2); applyPBR(mats.dark, 'dark_cloth', 2); applyPBR(mats.black, 'dark_cloth', 2); applyPBR(mats.red, 'red_cloth', 2);
 const woodMat = material(0x785039, .72), waterMat = material(0x315d68, .22, .18); applyPBR(woodMat, 'temple_wood', 2); applyPBR(waterMat, 'water', 3);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(190, 190), mats.ground);
-floor.rotation.x = -Math.PI / 2; floor.position.y = -.09; floor.receiveShadow = true; scene.add(floor);
-const path = new THREE.Mesh(new THREE.PlaneGeometry(9, 125), mats.path);
-path.rotation.x = -Math.PI / 2; path.position.set(0, -.015, 34); scene.add(path);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(190, 350), mats.ground);
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, -.09, 130); floor.receiveShadow = true; scene.add(floor);
+const path = new THREE.Mesh(new THREE.PlaneGeometry(9, 310), mats.path);
+path.rotation.x = -Math.PI / 2; path.position.set(0, -.015, 130); scene.add(path);
 
 function mesh(geo, mat, parent, x = 0, y = 0, z = 0, cast = true) {
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m;
@@ -380,23 +380,28 @@ function addNatureModels(path, count, targetHeight) {
     for (let n = 0; n < count; n++) {
       const clone = source.clone(true);
       clone.scale.setScalar(scale * (.78 + Math.random() * .48));
-      clone.position.set((Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 22), -bounds.min.y * scale, -25 + Math.random() * 112);
+      clone.position.set((Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 22), -bounds.min.y * scale, -25 + Math.random() * 285);
       clone.rotation.y = Math.random() * Math.PI * 2; scene.add(clone);
     }
   }).catch(error => console.warn('Nature GLB fallback:', path, error));
 }
-function addEnemy(kind, x, z) { const e = makeActor('enemy', kind); e.position.set(x, 0, z); e.userData.spawnPosition.set(x, 0, z); scene.add(e); enemies.push(e); }
+let boarAssigned = false;
+function addEnemy(kind, x, z) {
+  const e = makeActor('enemy', kind);
+  e.position.set(x, 0, z); e.userData.spawnPosition.set(x, 0, z);
+  scene.add(e); enemies.push(e);
+  if (kind === 'guard' && !boarAssigned) {
+    addRiggedModel(e, 'assets/models/creatures/war-boar.glb', 1.65); boarAssigned = true;
+  } else if (kind === 'oni') addRiggedModel(e, 'assets/models/creatures/orc-cook.glb', 2.8);
+  else addRiggedModel(e, 'assets/models/characters/char-02.glb', 2.65);
+  return e;
+}
 addEnemy('guard', -3, 10); addEnemy('shade', 3.8, 16); addEnemy('archer', -5.5, 23); addEnemy('oni', 5.2, 31); addEnemy('mystic', 1.3, 27); addEnemy('oni', 0, 69);
-// Licensed, textured and rigged GLB models (CC0); old primitive rigs remain as load fallbacks.
+// The primary character and enemy models are attached in addEnemy; licensed nature GLBs dress every zone.
 addRiggedModel(player, 'assets/models/characters/char-02.glb', 2.65);
-const boar = enemies.find((e, n) => n < 5 && e.userData.kind === 'guard');
-if (boar) addRiggedModel(boar, 'assets/models/creatures/war-boar.glb', 1.65);
-const orc = enemies.find((e, n) => n < 5 && e.userData.kind === 'oni');
-if (orc) addRiggedModel(orc, 'assets/models/creatures/orc-cook.glb', 2.8);
-addRiggedModel(enemies[5], 'assets/models/creatures/orc-cook.glb', 3.2);
-addNatureModels('assets/models/environment/pine-tree.glb', 18, 7.2);
-addNatureModels('assets/models/environment/old-oak-tree.glb', 12, 8.0);
-addNatureModels('assets/models/environment/green-grass-clump.glb', 42, .8);
+addNatureModels('assets/models/environment/pine-tree.glb', 58, 7.2);
+addNatureModels('assets/models/environment/old-oak-tree.glb', 32, 8.0);
+addNatureModels('assets/models/environment/green-grass-clump.glb', 120, .8);
 enemies[5].userData.maxHp = enemies[5].userData.hp = 420; enemies[5].userData.boss = true; enemies[5].scale.setScalar(1.42);
 const bossShield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 18, 14), new THREE.MeshBasicMaterial({color:0x71bfff,wireframe:true,transparent:true,opacity:.22,depthWrite:false}));
 bossShield.position.set(0,1.45,0); enemies[5].add(bossShield); enemies[5].userData.lockShield = bossShield;
@@ -524,7 +529,7 @@ function leap() {
 function updateActor(actor, dt, moving) {
   const u = actor.userData;
   if (u.modelMixer) {
-    const desired = u.swordSwing > 0 ? u.modelActions.attack : moving ? u.modelActions.run : u.modelActions.idle;
+    const desired = moving ? u.modelActions.run : u.modelActions.idle;
     if (desired && desired !== u.modelAction) { desired.reset().play(); if (u.modelAction) u.modelAction.crossFadeTo(desired, .18, false); u.modelAction = desired; }
     u.modelMixer.update(dt);
   }
@@ -609,7 +614,7 @@ function update(dt) {
     player.rotation.y = Math.atan2(move.x, move.z);
   }
   player.position.x = THREE.MathUtils.clamp(player.position.x, -31, 31);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -16, 84);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -16, 284);
   player.userData.leap = Math.max(0, (player.userData.leap || 0) - dt);
   player.position.y = player.userData.leap > 0 ? Math.sin((1 - player.userData.leap / .38) * Math.PI) * .42 : 0;
 
