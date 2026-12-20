@@ -399,9 +399,9 @@ function addEnemy(kind, x, z) {
 addEnemy('guard', -3, 10); addEnemy('shade', 3.8, 16); addEnemy('archer', -5.5, 23); addEnemy('oni', 5.2, 31); addEnemy('mystic', 1.3, 27); addEnemy('oni', 0, 69);
 // The primary character and enemy models are attached in addEnemy; licensed nature GLBs dress every zone.
 addRiggedModel(player, 'assets/models/characters/char-02.glb', 2.65);
-addNatureModels('assets/models/environment/pine-tree.glb', 58, 7.2);
-addNatureModels('assets/models/environment/old-oak-tree.glb', 32, 8.0);
-addNatureModels('assets/models/environment/green-grass-clump.glb', 120, .8);
+addNatureModels('assets/models/environment/pine-tree.glb', 14, 7.2);
+addNatureModels('assets/models/environment/old-oak-tree.glb', 10, 8.0);
+addNatureModels('assets/models/environment/green-grass-clump.glb', 18, .8);
 enemies[5].userData.maxHp = enemies[5].userData.hp = 420;
 enemies[5].userData.boss = true; enemies[5].userData.chapter = 1; enemies[5].userData.respawn = 999999; enemies[5].userData.boss = true; enemies[5].scale.setScalar(1.42);
 const bossShield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 18, 14), new THREE.MeshBasicMaterial({color:0x71bfff,wireframe:true,transparent:true,opacity:.22,depthWrite:false}));
@@ -410,7 +410,7 @@ bossShield.position.set(0,1.45,0); enemies[5].add(bossShield); enemies[5].userDa
 let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
 let attackCd = 0, swordCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
 let normalDefeats = 0, bossUnlocked = false, campaignComplete = false;
-let campaignChapter = 1, missionKills = 0, missionTarget = 5;
+let campaignChapter = 1, missionKills = 0, missionTarget = 5, restoreCampaignOnLoad = false;
 const chapterStories = [
   {name:'Gölge Ormanı', intro:'Sisli ormanın muhafızları kadim mührü koruyor. Beş muhafızı bul ve ardından bölüm bekçisiyle yüzleş.', color:0x9bd9f4, fog:0xb5ddec},
   {name:'Batık Tapınak', intro:'Ormanın ardındaki su tapınağı çökmeye başladı. Yedi yozlaşmış nöbetçiyi bul; tapınağın bekçisi seni bekliyor.', color:0x76c8cf, fog:0x719ca6},
@@ -434,7 +434,7 @@ try {
     if(save.version===2){
       campaignChapter=THREE.MathUtils.clamp(save.campaignChapter||1,1,5);
       missionKills=save.missionKills||0; missionTarget=save.missionTarget||[5,7,8,10,12][campaignChapter-1];
-      normalDefeats=missionKills; bossUnlocked=!!save.bossUnlocked; campaignComplete=!!save.campaignComplete;
+      normalDefeats=missionKills; bossUnlocked=!!save.bossUnlocked; campaignComplete=!!save.campaignComplete; restoreCampaignOnLoad=true;
     } else {
       campaignChapter=1; missionKills=0; missionTarget=5; normalDefeats=0; bossUnlocked=false; campaignComplete=false;
     }
@@ -593,6 +593,19 @@ function completeChapter() {
   }
   toast(`BÖLÜM ${campaignChapter} TAMAMLANDI · YENİ BÖLGE AÇILIYOR`);
   startChapter(campaignChapter+1);
+}
+if (restoreCampaignOnLoad) {
+  if (campaignComplete) {
+    for (const e of enemies) { e.userData.dead=true; e.userData.respawn=999999; e.userData.barGroup.visible=false; e.visible=false; }
+  } else {
+    const savedKills=missionKills, savedBossUnlocked=bossUnlocked;
+    startChapter(campaignChapter);
+    missionKills=Math.min(savedKills,missionTarget); normalDefeats=missionKills;
+    bossUnlocked=savedBossUnlocked;
+    const activeBoss=enemies.find(e=>e.userData.boss&&e.userData.chapter===campaignChapter);
+    if (bossUnlocked && activeBoss?.userData.lockShield) activeBoss.userData.lockShield.visible=false;
+    saveProgress(); hud();
+  }
 }
 function leap() {
   if (dodgeCd > 0) return;
