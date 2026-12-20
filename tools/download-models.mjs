@@ -3,11 +3,11 @@ import { dirname, join } from 'node:path';
 
 const ROOT = process.cwd();
 const headers = { 'User-Agent': 'ShadowShinobi/0.14 (CC0 game asset sync)' };
-async function download(url, output) {
+async function download(url, output, minBytes = 1) {
   const response = await fetch(url, { headers });
   if (!response.ok) throw new Error(`Asset request ${response.status}: ${url}`);
   const data = Buffer.from(await response.arrayBuffer());
-  if (data.length < 1024) throw new Error(`Asset unexpectedly small: ${url}`);
+  if (data.length < minBytes) throw new Error(`Asset unexpectedly small: ${url}`);
   await mkdir(dirname(join(ROOT, output)), { recursive: true });
   await writeFile(join(ROOT, output), data);
   console.log(`Saved ${output}: ${(data.length / 1048576).toFixed(2)} MiB`);
@@ -20,18 +20,18 @@ const models = [
     source: 'https://github.com/UranusMinh/char-viewer',
     url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/models/CHAR-02.glb',
     output: 'assets/models/characters/char-02.glb',
-    description: 'Rigged game character; idle and run clips. CC0 base mesh; Mixamo royalty-free motion.'
+    description: 'Rigged game character; idle and run clips. CC0 base mesh; Mixamo royalty-free motion.', minBytes: 1000000
   },
   {
     id: 'war-boar',
     source: 'https://github.com/founden-bot/free-rigged-game-characters',
     url: 'https://raw.githubusercontent.com/founden-bot/free-rigged-game-characters/main/war-boar/war-boar.glb',
     output: 'assets/models/creatures/war-boar.glb',
-    description: '7,316 triangles; 37-bone rig; walk animation; PBR 2K maps. CC0.'
+    description: '7,316 triangles; 37-bone rig; walk animation; PBR 2K maps. CC0.', minBytes: 1000000
   }
 ];
 for (const model of models) {
-  const size = await download(model.url, model.output);
+  const size = await download(model.url, model.output, model.minBytes || 1);
   manifest.assets.push({ ...model, license: 'CC0 1.0 (including noted royalty-free animation)', bytes: size });
 }
 const licenses = [
