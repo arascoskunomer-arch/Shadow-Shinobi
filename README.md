@@ -25,3 +25,8 @@ This is a larger playable-world foundation, not a finished Genshin-sized commerc
 ## Running
 - GitHub Pages: open the repository Pages URL.
 - Android: the Build Shadow Shinobi Android APK workflow packages the local Three.js runtime, game.js, openworld.js and all assets.
+
+## 0.18 Asset update
+- Corrected the CC0 model download loop so each of the 13 model entries is downloaded and recorded in `assets/models/manifest.json`.
+- Added the 116-piece, 219,108-triangle Medieval MMO Starter Realm scene (4.98 MB GLB) to the capital area. Its pack page states CC0 1.0 Universal.
+- `openworld.js` scales and centers the scene at the capital coordinates; the Android build packages it locally so the APK does not rely on a model CDN at runtime.
