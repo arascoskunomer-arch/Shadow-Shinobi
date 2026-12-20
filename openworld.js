@@ -8,6 +8,10 @@ const style = `
 .ow-tools button:active,.ow-interact:active{transform:scale(.96)}
 .ow-interact{display:none;position:absolute;z-index:7;left:50%;bottom:calc(146px + env(safe-area-inset-bottom));transform:translateX(-50%);border-color:#99e5e4;background:#123a45ee;padding:11px 18px;min-width:150px}
 .ow-interact.show{display:block}
+.ow-vehicle-exit{display:none;position:absolute;z-index:8;right:18px;bottom:calc(150px + env(safe-area-inset-bottom));border:1px solid #e8c88d;background:#392b22ed;color:#fff;padding:11px 14px;border-radius:9px;font-weight:900;font-size:10px}
+.ow-vehicle-exit.show{display:block}
+.ow-event-hud{position:absolute;z-index:3;left:12px;top:calc(160px + env(safe-area-inset-top));background:#1b2436db;color:#f8dfac;padding:6px 9px;border-radius:7px;font-size:9px;pointer-events:none}
+@media(orientation:landscape) and (max-height:420px){.ow-vehicle-exit{bottom:108px}.ow-event-hud{top:126px}}
 .ow-hud{position:absolute;z-index:3;left:12px;top:calc(112px + env(safe-area-inset-top));background:#09151bdc;padding:7px 10px;border-radius:8px;border-left:3px solid #72d5d2;font-size:9px;pointer-events:none}
 .ow-hud b{color:#f5d18d}
 .ow-modal{position:absolute;z-index:15;inset:0;background:#02070bd9;display:none;place-items:center;padding:14px}
@@ -267,7 +271,16 @@ export function createOpenWorld(api){
     {id:'solen',name:'Solen',role:'Güneşhisar keşifçisi',place:8,x:430,z:118,variant:1,greeting:'Kristal Kule’deki ışık düğümleri eski bir gökyüzü haritasını saklıyor.',quest:'crystalspire'},
     {id:'toma',name:'Toma',role:'Seyyah ve aşçı',place:6,x:-420,z:58,variant:2,greeting:'Gümüşorman çevresindeki meyve ve otlar uzun yolculuklar için çok değerli.',quest:'silver-provisions'},
     {id:'vela',name:'Vela',role:'Liman haritacısı',place:7,x:42,z:-458,variant:3,greeting:'Kıyıdaki eski seyir noktasını ziyaret edersen sana yeni rotalar gösterebilirim.',quest:'moon-route'},
-    {id:'orhan',name:'Orhan',role:'Güneşhisar bahçıvanı',place:8,x:462,z:80,variant:2,greeting:'Ovanın meyve bahçelerinde bolca erzak var. Topladıklarını han mutfağında pişirebilirsin.',quest:'sun-orchard'}
+    {id:'orhan',name:'Orhan',role:'Güneşhisar bahçıvanı',place:8,x:462,z:80,variant:2,greeting:'Ovanın meyve bahçelerinde bolca erzak var. Topladıklarını han mutfağında pişirebilirsin.',quest:'sun-orchard'},
+    {id:'duru',name:'Duru',role:'Otomobil galerisi işletmecisi',place:9,x:700,z:-138,variant:3,greeting:'Dişliova’da dört farklı gezgin aracı sergiliyoruz. Satın aldığın aracı meydandaki otoparktan alabilirsin.',shop:'vehicle'},
+    {id:'koral',name:'Koral',role:'Usta tamirci',place:9,x:752,z:-184,variant:1,greeting:'Araç bakımı, lastik kontrolü ve motor ayarı yaparım. Uzun yollar için aracını sağlam tut.',shop:'garage'},
+    {id:'ekin',name:'Ekin',role:'Posta dağıtım sorumlusu',place:9,x:735,z:-122,variant:2,greeting:'Şehirler arasında mektup ve paket taşıyan gezginlere ücret ödüyoruz.',job:'courier'},
+    {id:'lalin',name:'Lalin',role:'Berber ve saç tasarımcısı',place:10,x:650,z:-606,variant:4,greeting:'Yeni saç modelleri ve renkleriyle görünümünü değiştirebilirim.',shop:'barber'},
+    {id:'mara',name:'Mara',role:'Terzi',place:10,x:685,z:-650,variant:5,greeting:'Pelerin ve kıyafet renklerini seç. Her şehirde farklı kumaşlar bulabilirsin.',shop:'tailor'},
+    {id:'elya',name:'Elya',role:'Büyü kitapçısı',place:10,x:630,z:-650,variant:4,greeting:'Işık, şifa ve yol bulma üzerine eski kitaplar satıyorum. Kitapları öğrenince büyü menüsünden kullanabilirsin.',shop:'spell'},
+    {id:'beril',name:'Beril',role:'Pazar yöneticisi',place:10,x:680,z:-590,variant:2,greeting:'Panayır tezgâhları için meyve ve ot hazırlayan yardımcılar arıyorum.',job:'market'},
+    {id:'tuna',name:'Tuna',role:'Ahır sorumlusu',place:11,x:-700,z:400,variant:1,greeting:'Atların yemlenmesine ve ahırın düzenlenmesine yardım edebilirsin.',job:'stable'},
+    {id:'nare',name:'Nare',role:'Liman etkinlik düzenleyicisi',place:12,x:-100,z:-760,variant:3,greeting:'Taçliman’da belirli saatlerde deniz feneri şenlikleri ve müzik geceleri düzenlenir.',job:'festival'}
   ];
   npcData.forEach(addNPC);
   // Wandering civilians and guards make town squares feel occupied.
@@ -369,7 +382,9 @@ export function createOpenWorld(api){
     room.userData={dungeonId:d.id,x,z,exit};root.add(room);rooms.push(room);d.room=room;d.roomX=x;d.roomZ=z;
   }
   dungeons.forEach(createRoom);
-  const state={coins:120,fruit:0,herbs:0,meals:0,keys:0,crystals:0,materials:0,cosmetics:0};
+  const state={coins:420,fruit:0,herbs:0,meals:0,keys:0,crystals:0,materials:0,cosmetics:0,
+    vehicles:[],vehicleCondition:100,spells:[],activeJob:'',jobProgress:0,jobCompletions:0,
+    hairStyle:0,hairColor:0xe2bd8b,outfitStyle:0,eventDay:0};
   const questList=[
     {id:'lost-map',title:'Kayıp Haritacı',desc:'Başkentten kuzeydoğuya uzanan eski gözetleme noktasını bul.',type:'visit',target:1,reward:110,giver:'elden',progress:0,accepted:false,claimed:false,mark:{x:-35,z:185}},
     {id:'orchard',title:'Şifalı Bahçe',desc:'Dört farklı meyve topla; Mira onları yol erzağına dönüştürecek.',type:'fruit',target:4,reward:80,giver:'mira',progress:0,accepted:false,claimed:false},
@@ -420,7 +435,7 @@ export function createOpenWorld(api){
     const el=document.getElementById('ow-quest-hud');
     if(el)el.innerHTML=active.length?'<b>GÖREVLER</b><br>'+active.slice(0,2).map(q=>`${q.title} · ${q.type==='keys'?state.keys:q.progress}/${q.target}`).join('<br>'):'<b>AÇIK DÜNYA</b><br>Şehirleri keşfet · görev al · zindanları çöz';
   }
-  const ui=document.createElement('div');ui.innerHTML='<div id="ow-tools" class="ow-tools"><button id="ow-map-btn">HARİTA</button><button id="ow-journal-btn">GÖREVLER</button><button id="ow-bag-btn">ÇANTA</button></div><div id="ow-quest-hud" class="ow-hud"></div><button id="ow-interact" class="ow-interact">ETKİLEŞİM</button><div id="ow-modal" class="ow-modal"><div class="ow-card"><button class="ow-close" id="ow-close">×</button><div id="ow-content"></div></div></div>';
+  const ui=document.createElement('div');ui.innerHTML='<div id="ow-tools" class="ow-tools"><button id="ow-map-btn">HARİTA</button><button id="ow-journal-btn">GÖREVLER</button><button id="ow-bag-btn">ÇANTA</button><button id="ow-spell-btn">BÜYÜLER</button></div><div id="ow-quest-hud" class="ow-hud"></div><div id="ow-event-hud" class="ow-event-hud"></div><button id="ow-interact" class="ow-interact">ETKİLEŞİM</button><button id="ow-vehicle-exit" class="ow-vehicle-exit">ARAÇTAN İN</button><div id="ow-modal" class="ow-modal"><div class="ow-card"><button class="ow-close" id="ow-close">×</button><div id="ow-content"></div></div></div>';
   document.getElementById('game').appendChild(ui);
   const css=document.createElement('style');css.textContent=style;document.head.appendChild(css);
   const modal=document.getElementById('ow-modal'),content=document.getElementById('ow-content'),interactBtn=document.getElementById('ow-interact');
@@ -432,10 +447,10 @@ export function createOpenWorld(api){
   function drawMap(){
     const c=document.getElementById('ow-map-canvas');if(!c)return;const ctx=c.getContext('2d'),w=c.width,h=c.height;
     ctx.clearRect(0,0,w,h);const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#254c47');bg.addColorStop(.55,'#2b5b50');bg.addColorStop(1,'#223e49');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-    const map=(x,z)=>({x:(x+520)/1040*w,y:(z+520)/1040*h});
-    for(const b of biomes){const p=map(b.x,b.z);ctx.globalAlpha=.42;ctx.fillStyle='#'+b.c.toString(16).padStart(6,'0');ctx.beginPath();ctx.arc(p.x,p.y,b.r/1040*w*2,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+    const map=(x,z)=>({x:(x+1000)/2000*w,y:(z+1000)/2000*h});
+    for(const b of biomes){const p=map(b.x,b.z);ctx.globalAlpha=.42;ctx.fillStyle='#'+b.c.toString(16).padStart(6,'0');ctx.beginPath();ctx.arc(p.x,p.y,b.r/2000*w*2,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
     ctx.strokeStyle='#75c5cf';ctx.lineWidth=9;ctx.beginPath();riverPoints.forEach((p,i)=>{const v=map(p[0],p[1]);i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y);});ctx.stroke();
-    let p=map(85,-85);ctx.fillStyle='#55b5c5';ctx.beginPath();ctx.arc(p.x,p.y,45/1040*w*2,0,Math.PI*2);ctx.fill();
+    let p=map(85,-85);ctx.fillStyle='#55b5c5';ctx.beginPath();ctx.arc(p.x,p.y,45/2000*w*2,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle='#d0bc8c';ctx.lineWidth=3;ctx.setLineDash([7,7]);ctx.beginPath();places.forEach((a,i)=>{const v=map(a.x,a.z);i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y);});ctx.stroke();ctx.setLineDash([]);
     for(const a of places){p=map(a.x,a.z);ctx.fillStyle='#f1d48e';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3d2';ctx.font='bold 15px sans-serif';ctx.fillText(a.name,p.x+12,p.y-8);}
     for(const d of dungeons){p=map(d.x,d.z);ctx.fillStyle=d.color.toString(16).padStart(6,'0').startsWith('')?'#'+d.color.toString(16).padStart(6,'0'):'#fff';ctx.beginPath();ctx.moveTo(p.x,p.y-10);ctx.lineTo(p.x+9,p.y);ctx.lineTo(p.x,p.y+10);ctx.lineTo(p.x-9,p.y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.fillText(d.name,p.x+12,p.y+5);}
