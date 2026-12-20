@@ -585,8 +585,14 @@ export function createOpenWorld(api){
     openModal('<h2>Görev Günlüğü</h2><p class="muted">Şehirlerdeki insanlarla konuşarak yeni görevler aç.</p><div class="ow-grid">'+html+'</div>');
   }
   function bagModal(){
-    openModal(`<h2>Gezgin Çantası</h2><p>Altın: <b>${state.coins}</b> · Meyve: <b>${state.fruit}</b> · Ot: <b>${state.herbs}</b> · Hazır yemek: <b>${state.meals||0}</b> · Ruh kristali: <b>${state.crystals}</b> · Kadim anahtar: <b>${state.keys}/3</b></p><div class="ow-grid"><div class="ow-tile"><strong>Yol Erzağı</strong><small>Meyveler ve otlar kamp ateşlerinde pişirilerek daha fazla can yenileyebilir.</small></div><div class="ow-tile"><strong>Kadim Anahtarlar</strong><small>Üç anahtar, Efsanevi Zindan'ın büyük kapısını açar.</small></div><div class="ow-tile"><strong>Ruh Kristalleri</strong><small>Keşif ve gelişim için kullanılan parıltılı kristaller: ${state.crystals}</small></div><div class="ow-tile"><strong>Hazır yemekler</strong><small>Çantandaki pişmiş yemek sayısı: ${state.meals||0}</small></div></div>`);
+    openModal(`<h2>Gezgin Çantası</h2><p>Altın: <b>${state.coins}</b> · Meyve: <b>${state.fruit}</b> · Ot: <b>${state.herbs}</b> · Yemek: <b>${state.meals||0}</b> · Ruh kristali: <b>${state.crystals}</b> · Kadim anahtar: <b>${state.keys}/3</b></p><div class="ow-grid"><div class="ow-tile"><strong>Yol Erzağı</strong><small>Meyveler ve otlar kamp mutfaklarında pişirilir.</small></div><div class="ow-tile"><strong>Araçlar</strong><small>Sahip olduğun araç: ${state.vehicles.length} · Bakım durumu: %${Math.round(state.vehicleCondition||100)}</small></div><div class="ow-tile"><strong>Büyü kitapları</strong><small>Öğrenilen destek büyüsü: ${state.spells.length}</small></div><div class="ow-tile"><strong>İşler</strong><small>Tamamlanan işler: ${state.jobCompletions||0}</small></div></div>`);
   }
+  function spellBookModal(){
+    const labels={light:'Işık Küresi',heal:'Şifa Işığı',wayfinder:'Yol Bulma'};
+    const html=state.spells.length?state.spells.map(id=>`<div class="ow-tile"><strong>${labels[id]||id}</strong><small>${id==='light'?'Yakın çevreni aydınlatır.':id==='heal'?'Bir şifalı ot harcayarak canını yeniler.':'Keşif haritasını açar ve rotaları incelemene yardım eder.'}</small><div class="ow-actions"><button data-ow="cast" data-id="${id}">KULLAN</button></div></div>`).join(''):'<p class="muted">Henüz büyü öğrenmedin. Gümüşpazar veya Taçliman’daki kitapçıları ziyaret et.</p>';
+    openModal('<h2>Büyü Kitabı</h2><p class="muted">Öğrendiğin keşif ve destek büyüleri.</p><div class="ow-grid">'+html+'</div>');
+  }
+  const utilityLight=new THREE.PointLight(0xffe7b2,1.4,24);utilityLight.position.set(0,2.4,0);utilityLight.visible=!!state.lightSpellOn;player.add(utilityLight);
   const cookStations=[];
   let activeCookStation=null;
   function openCooking(station){
@@ -687,6 +693,8 @@ export function createOpenWorld(api){
   document.getElementById('ow-map-btn').addEventListener('click',mapModal);
   document.getElementById('ow-journal-btn').addEventListener('click',journalModal);
   document.getElementById('ow-bag-btn').addEventListener('click',bagModal);
+  document.getElementById('ow-spell-btn').addEventListener('click',spellBookModal);
+  document.getElementById('ow-vehicle-exit').addEventListener('click',exitVehicle);
   document.getElementById('ow-close').addEventListener('click',closeModal);
   // Fruit trees and herb patches are tangible, harvestable world objects with one-time collection.
   const harvestables=[];
@@ -829,11 +837,12 @@ export function createOpenWorld(api){
     if(target.userData.npc){currentTarget=target;talk(target);return;}
     if(target.kind==='harvest'){
       if(target.used)return;target.used=true;target.group.visible=false;
-      if(target.type==='herb'){state.herbs++;heal(8);toast('Şifalı ot toplandı · +8 can ve ot');}
-      else{state.fruit++;heal(18);questProgress('fruit',1);toast('Meyve toplandı · +18 can ve erzak');}
+      if(target.type==='herb'){state.herbs++;heal(8);addJobProgress('herb',1);toast('Şifalı ot toplandı · +8 can ve ot');}
+      else{state.fruit++;heal(18);questProgress('fruit',1);addJobProgress('fruit',1);toast('Meyve toplandı · +18 can ve erzak');}
       persist();return;
     }
     if(target.kind==='cook'){openCooking(target.station);return;}
+    if(target.kind==='vehicle'){enterVehicle(target.vehicle);return;}
     if(target.kind==='portal'){if(target.dungeon.id==='legend'&&state.keys<3){toast(`Efsanevi kapı için ${3-state.keys} kadim anahtar gerekli`);return;}enterDungeon(target.dungeon);return;}
     if(target.kind==='rune'){
       const r=target.rune,d=dungeons.find(v=>v.id===r.dungeonId),order=d.seq;
@@ -860,6 +869,7 @@ export function createOpenWorld(api){
     for(const n of npcs)items.push({kind:'npc',object:n,pos:n.position,label:n.userData.data.name,priority:1});
     for(const h of harvestables)if(!h.used)items.push({kind:'harvest',object:h,pos:h.group.position,label:'Meyve çalısı',priority:2});
     for(const st of cookStations)items.push({kind:'cook',object:{kind:'cook',station:st},pos:st.position,label:st.name,priority:1});
+    for(const vehicle of vehicleInstances)items.push({kind:'vehicle',object:{kind:'vehicle',vehicle},pos:vehicle.group.position,label:vehicle.owned?'Aracına bin':'Sergilenen araç',priority:0});
     for(const d of dungeons)items.push({kind:'portal',object:{kind:'portal',dungeon:d},pos:new THREE.Vector3(d.x,0,d.z),label:d.name,priority:0});
     for(const r of runeObjects)if(currentDungeon?.id===r.dungeonId&&!r.lit)items.push({kind:'rune',object:{kind:'rune',rune:r},pos:r.group.position,label:'Rün mührü',priority:0});
     if(currentDungeon){items.push({kind:'exit',object:{kind:'exit'},pos:currentDungeon.room.userData.exit.position,label:'Dış dünyaya dön',priority:0});}
@@ -868,7 +878,7 @@ export function createOpenWorld(api){
   function findTarget(){
     const items=getTargets();let best=null,score=Infinity;
     for(const item of items){
-      const d2=dist2(player.position,item.pos),range=item.kind==='harvest'?10:item.kind==='npc'?24:55;
+      const d2=dist2(player.position,item.pos),range=item.kind==='harvest'?10:item.kind==='npc'?24:item.kind==='vehicle'?13:55;
       if(d2>range)continue;
       const scoreNow=Math.sqrt(d2)+(item.priority||0)*.4;
       if(scoreNow<score){score=scoreNow;best=item;}
@@ -914,7 +924,37 @@ export function createOpenWorld(api){
     return d>3.1;
   }
   const hostileBolts=[];
+  const eventStages=[];
+  const eventDefs=[
+    {name:'Gümüşpazar Gece Fuarı',place:'Gümüşpazar',x:665,z:-625,colour:0xe8bf78},
+    {name:'Taçliman Deniz Işıkları',place:'Taçliman',x:-80,z:-790,colour:0x75d3e5},
+    {name:'Dişliova Buhar Şenliği',place:'Dişliova',x:720,z:-155,colour:0xd69b68}
+  ];
+  for(const ev of eventDefs){
+    const stage=new THREE.Group();stage.position.set(ev.x,0,ev.z);
+    for(let i=0;i<5;i++){
+      const lantern=new THREE.Mesh(new THREE.SphereGeometry(.32,10,8),new THREE.MeshStandardMaterial({color:ev.colour,emissive:ev.colour,emissiveIntensity:1.15}));
+      lantern.position.set(-10+i*5,4+(i%2)*.8,0);stage.add(lantern);
+      const cord=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,4,5),mat(0x72583b));cord.position.set(-10+i*5,2,0);stage.add(cord);
+    }
+    for(let i=0;i<3;i++){
+      const tent=box(stage,-7+i*7,1.1,-6,5,2.2,3,mat(i%2?0x5b7485:0x956b53));
+      tent.material=tent.material.clone();tent.material.color.setHex(ev.colour);
+    }
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(6,.12,7,36),new THREE.MeshStandardMaterial({color:ev.colour,emissive:ev.colour,emissiveIntensity:.6}));
+    ring.rotation.x=Math.PI/2;ring.position.set(0,.2,5);stage.add(ring);
+    const light=new THREE.PointLight(ev.colour,1.6,38);light.position.set(0,7,0);stage.add(light);
+    stage.visible=false;root.add(stage);eventStages.push(stage);
+  }
+  let lastEventSlot=-1;
+  function updateWorldEvent(){
+    const slot=Math.floor(Date.now()/1000/180)%eventDefs.length;
+    if(slot===lastEventSlot)return;lastEventSlot=slot;
+    eventStages.forEach((stage,i)=>{stage.visible=i===slot;});
+    const el=document.getElementById('ow-event-hud');if(el)el.textContent='DÜNYA ETKİNLİĞİ · '+eventDefs[slot].name;
+  }
   function update(dt){
+    updateWorldEvent();
     updateAmbientLife(dt);
     for(const n of npcs){const d=n.userData.data;n.userData.halo.rotation.z+=dt*.65; if(n.userData.roaming){n.userData.roamPhase+=dt*.35;n.position.x=n.userData.home.x+Math.sin(n.userData.roamPhase)*3.2;n.position.z=n.userData.home.z+Math.cos(n.userData.roamPhase*.83)*2.6;} n.userData.halo.material.opacity=.45+Math.sin(performance.now()*.002+d.x)*.25;}
     const target=findTarget();currentTarget=target?target.object:null;
@@ -923,6 +963,11 @@ export function createOpenWorld(api){
     interactBtn.textContent=target?target.label.toLocaleUpperCase('tr-TR')+' · ETKİLEŞİM':'ETKİLEŞİM';
     for(const d of dungeons){if(d.group){d.group.children.forEach(c=>{if(c.geometry?.type==='TorusGeometry')c.rotation.z+=dt*.25;});}}
     const p=player.position;
+    const activeDef=jobDefinitions[state.activeJob];
+    if(activeDef?.kind==='visit'&&activeDef.steps&&state.jobProgress<activeDef.steps.length){
+      const step=activeDef.steps[state.jobProgress];
+      if(dist2(p,step)<28*28){addJobProgress('visit',1);toast(step.name+' teslimatı tamamlandı.');}
+    }
     for(const q of questList){if(q.accepted&&!q.claimed&&q.type==='visit'&&q.mark&&dist2(p,q.mark)<22*22){q.progress=1;q.mark=null;persist();toast('Keşif noktası bulundu: '+q.title);}}
     for(const b of hostileBolts){
       b.mesh.position.addScaledVector(b.dir,b.speed*dt);b.life-=dt;
