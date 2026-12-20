@@ -42,7 +42,7 @@
       <div class="eyebrow">A SHADOW RISES</div>
       <h1>SHADOW <span>SHINOBI</span></h1>
       <p>Dokuz yerleşim · on iki biyom · yedi farklı zindan · özgür keşif.</p>
-      <button id="startgame">OYUNA BAŞLA</button>
+      <button id="startgame" type="button" onclick="const c=document.querySelector('#view canvas');if(c){document.getElementById('mainmenu').classList.add('off')}else{const l=document.getElementById('loading');l.innerHTML='3D SAHNE YÜKLENEMEDİ<br><small>İnternet bağlantısını kontrol edip oyunu yeniden aç.</small>';l.style.opacity='1'}">OYUNA BAŞLA</button>
       <div class="menu-foot">MOBİL AÇIK DÜNYA · SÜRÜM 0.20</div>
     </div>
   </section>
