@@ -415,7 +415,7 @@ export function createOpenWorld(api){
     ctx.fillStyle='#e8e3cf';ctx.font='bold 15px sans-serif';ctx.fillText('GÜNEY ↑',16,h-18);
   }
   function mapModal(){
-    openModal('<h2>Keşif Haritası</h2><p class="muted">Açık bölge · dört şehir · yedi biyom · dört özel zindan · üç mini-boss.</p><canvas id="ow-map-canvas" width="1040" height="730"></canvas><div class="ow-map-legend"><span style="--dot:#f1d48e">Şehir</span><span style="--dot:#a98ae8">Zindan</span><span style="--dot:#e76b66">Mini-boss</span><span style="--dot:#fff">Sen</span></div><p class="ow-notice">Mor işaretli son zindanın kapısı üç kadim anahtar ister. Anahtarları üç bölge bekçisinden bulabilirsin.</p>');drawMap();
+    openModal('<h2>Keşif Haritası</h2><p class="muted">Açık dünya · '+places.length+' yerleşim · '+biomes.length+' biyom · '+dungeons.length+' zindan · '+miniBosses.length+' bölge bekçisi.</p><canvas id="ow-map-canvas" width="1040" height="730"></canvas><div class="ow-map-legend"><span style="--dot:#f1d48e">Şehir</span><span style="--dot:#a98ae8">Zindan</span><span style="--dot:#e76b66">Mini-boss</span><span style="--dot:#fff">Sen</span></div><p class="ow-notice">Mor işaretli son zindanın kapısı üç kadim anahtar ister. Anahtarları üç bölge bekçisinden bulabilirsin.</p>');drawMap();
   }
   function journalModal(){
     const html=questList.map(q=>`<div class="ow-tile"><strong>${q.title}</strong><small>${q.desc}</small><div class="ow-meter"><i style="width:${(q.progress/q.target)*100}%"></i></div><small>${q.claimed?'Tamamlandı':q.accepted?objectiveText(q):'Henüz alınmadı'} · Ödül ${q.reward} altın</small></div>`).join('');
