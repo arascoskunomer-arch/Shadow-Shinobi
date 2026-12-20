@@ -60,7 +60,7 @@ const models = [
     url: 'https://raw.githubusercontent.com/founden-bot/free-rigged-game-characters/main/war-boar/war-boar.glb',
     output: 'assets/models/creatures/war-boar.glb',
     description: '7,316 triangles; 37-bone rig; walk animation; PBR 2K maps. CC0.', minBytes: 1000000
-  }
+  },
 
   // KayKit / Quaternius CC0 models, repackaged in the Last Hearth open demo.
   { id:'town-hall', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/hall.glb', output:'assets/models/architecture/hall.glb', description:'KayKit Medieval Hexagon tavern/hall model; CC0 1.0.', minBytes:10000 },
