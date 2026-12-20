@@ -97,6 +97,8 @@ export function createOpenWorld(api){
   }
   const roadPoints=[[-155,-105],[-95,-45],[0,10],[85,-85],[165,-145],[200,-25],[120,115],[0,180],[-100,205],[-230,215],[-210,60],[-155,-105],[235,-240],[220,275],[-270,-190],[-390,-280],[0,-250],[210,-280],[385,-350]];
   for(let i=0;i<roadPoints.length-1;i++)road(roadPoints[i],roadPoints[i+1],i===10?4:2.8);
+  const cityRoads=[[[-390,-280],[-440,80]],[[-440,80],[-230,215]],[[-230,215],[-155,-105]],[[-155,-105],[20,-440]],[[20,-440],[165,-145]],[[165,-145],[445,105]],[[445,105],[385,-350]],[[385,-350],[220,275]]];
+  for(const segment of cityRoads)road(segment[0],segment[1],3.6);
   // Asset loader with a procedural fallback to avoid a blank world when a file is unavailable.
   const modelCache=new Map();
   function worldScene(path,x,z,desiredFootprint=128,yaw=0){
