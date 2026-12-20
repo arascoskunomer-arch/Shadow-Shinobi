@@ -30,3 +30,11 @@ This is a larger playable-world foundation, not a finished Genshin-sized commerc
 - Corrected the CC0 model download loop so each of the 13 model entries is downloaded and recorded in `assets/models/manifest.json`.
 - Added the 116-piece, 219,108-triangle Medieval MMO Starter Realm scene (4.98 MB GLB) to the capital area. Its pack page states CC0 1.0 Universal.
 - `openworld.js` scales and centers the scene at the capital coordinates; the Android build packages it locally so the APK does not rely on a model CDN at runtime.
+
+
+## 0.19 World-life update
+- The overworld now has six settlements and nine named biome regions, connected by a wider road network.
+- Added two additional exploration quest givers and map-marked destinations.
+- Added 24 herb gathering nodes; herbs combine with fruit at 11 cook stations to prepare three healing recipes.
+- Added 12 ambient animals and three merchant carts that follow town roads.
+- Campfire flames, wildlife movement and caravans update at low cost; no external runtime asset CDN is required.
