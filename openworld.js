@@ -314,7 +314,14 @@ export function createOpenWorld(api){
     {id:'tuna',name:'Tuna',role:'Ahır sorumlusu',place:11,x:-700,z:400,variant:1,model:'assets/models/world-assets/modular_men/Farmer.glb',greeting:'Atların yemlenmesine ve ahırın düzenlenmesine yardım edebilirsin.',job:'stable'},
     {id:'nare',name:'Nare',role:'Liman etkinlik düzenleyicisi',place:12,x:-100,z:-760,variant:3,model:'assets/models/world-assets/modular_women/Adventurer.glb',greeting:'Taçliman’da belirli saatlerde deniz feneri şenlikleri ve müzik geceleri düzenlenir.',job:'festival'},
     {id:'pamir',name:'Pamir',role:'Çiftlik sahibi',place:11,x:-748,z:418,variant:0,model:'assets/models/world-assets/modular_men/Farmer.glb',greeting:'Rüzgârtepe çiftliğinde atlara bakmak ve ürünleri pazara götürmek için yardımcı arıyorum.',job:'stable'},
-    {id:'feray',name:'Feray',role:'Kıyı kitapçısı',place:12,x:-45,z:-760,variant:4,model:'assets/models/world-assets/modular_women/Worker.glb',greeting:'Fener çevresindeki eski kütüphanede ışık ve yön bulma kitapları bulabilirsin.',shop:'spell'}
+    {id:'feray',name:'Feray',role:'Kıyı kitapçısı',place:12,x:-45,z:-760,variant:4,model:'assets/models/world-assets/modular_women/Worker.glb',greeting:'Fener çevresindeki eski kütüphanede ışık ve yön bulma kitapları bulabilirsin.',shop:'spell'},
+    {id:'ayaz',name:'Ayaz',role:'Kuzey hanı işletmecisi',place:13,x:80,z:-1090,variant:0,greeting:'Kuzey yolları uzun ve soğuk. Sıcak yemek ve dinlenme için hana beklerim.',shop:'inn'},
+    {id:'selin',name:'Selin',role:'Kış panayırı terzisi',place:13,x:115,z:-1145,variant:2,greeting:'Kuzey kumaşlarıyla yeni pelerin renkleri hazırlıyorum.',shop:'tailor'},
+    {id:'sahir',name:'Sahir',role:'Vaha pazar sorumlusu',place:14,x:1090,z:-80,variant:1,greeting:'Kervanlar için erzak ve yol malzemesi satıyorum.',shop:'market',job:'market'},
+    {id:'derya',name:'Derya',role:'Batıgöl balık pazarı',place:15,x:-1090,z:120,variant:3,greeting:'Pazar için meyve ve ot toplayan yardımcılar arıyorum.',job:'market'},
+    {id:'mert',name:'Mert',role:'Güneyyeli liman ustası',place:16,x:160,z:1080,variant:1,greeting:'Liman çevresindeki işaretleri ziyaret eden kuryelere ödeme yapıyoruz.',job:'courier'},
+    {id:'sena',name:'Sena',role:'Eski Raykent garaj işletmecisi',place:17,x:1080,z:860,variant:4,greeting:'Gezgin araçlarının bakımını yaparım. Parça ve servis için uğrayabilirsin.',shop:'garage'},
+    {id:'nisa',name:'Nisa',role:'Gezgin berberi',place:10,x:642,z:-630,variant:4,greeting:'Berber dükkânında çıraklık yapmak istersen üç kasaba sakininin saç bakım randevusunu düzenlememe yardım et.',shop:'barber',job:'barber'}
   ];
   npcData.forEach(addNPC);
   // Wandering civilians and guards make town squares feel occupied.
@@ -417,14 +424,15 @@ export function createOpenWorld(api){
   }
   dungeons.forEach(createRoom);
   const state={coins:420,fruit:0,herbs:0,meals:0,keys:0,crystals:0,materials:0,cosmetics:0,
-    vehicles:[],vehicleCondition:100,spells:[],activeJob:'',jobProgress:0,jobCompletions:0,
+    vehicles:[],vehicleCondition:100,spells:[],activeJob:'',jobProgress:0,jobCompletions:0,jobVisited:[],
     hairStyle:0,hairColor:0xe2bd8b,outfitStyle:0,eventDay:0};
   const jobDefinitions={
     courier:{title:'Şehirler Arası Kurye',kind:'visit',steps:[{x:165,z:-145,name:'Kristal Göl'},{x:445,z:105,name:'Güneşhisar'},{x:720,z:-155,name:'Dişliova'}],reward:220,xp:55},
     market:{title:'Pazar Tezgâhı Yardımcısı',kind:'fruit',target:5,reward:100,xp:35},
     stable:{title:'Ahır Yardımcısı',kind:'herb',target:4,reward:135,xp:40},
     festival:{title:'Şenlik Hazırlığı',kind:'visit',steps:[{x:665,z:-625,name:'Gümüşpazar'},{x:-80,z:-790,name:'Taçliman'}],reward:175,xp:45},
-    garage:{title:'Tamirhane Çırağı',kind:'visit',steps:[{x:700,z:-155,name:'Dişliova garajı'},{x:665,z:-625,name:'Gümüşpazar teslimatı'}],reward:160,xp:45}
+    garage:{title:'Tamirhane Çırağı',kind:'visit',steps:[{x:700,z:-155,name:'Dişliova garajı'},{x:665,z:-625,name:'Gümüşpazar teslimatı'}],reward:160,xp:45},
+    barber:{title:'Berber Çırağı',kind:'talk',target:3,reward:120,xp:40}
   };
   const vehicleInstances=[];
   let drivingVehicle=null;
@@ -445,8 +453,9 @@ export function createOpenWorld(api){
   createVehicle('car_hatchback',765,-205,false);
   createVehicle('car_stationwagon',795,-205,false);
   createVehicle('car_taxi',825,-205,false);
-  function addJobProgress(kind,amount=1){
-    const def=jobDefinitions[state.activeJob];if(!def||def.kind!==kind||state.jobProgress>=def.target&&def.target)return;
+  function addJobProgress(kind,amount=1,key=null){
+    const def=jobDefinitions[state.activeJob];if(!def||def.kind!==kind||state.jobProgress>=(def.target||def.steps.length))return;
+    if(key){state.jobVisited=state.jobVisited||[];if(state.jobVisited.includes(key))return;state.jobVisited.push(key);}
     state.jobProgress=Math.min(def.target||def.steps.length,state.jobProgress+amount);
     persist();
     const total=def.target||def.steps.length;
@@ -455,7 +464,7 @@ export function createOpenWorld(api){
   function beginJob(id){
     const def=jobDefinitions[id];if(!def)return;
     if(state.activeJob&&state.activeJob!==id){toast('Önce mevcut işini tamamla.');return;}
-    state.activeJob=id;state.jobProgress=0;persist();toast('İş başladı: '+def.title);
+    state.activeJob=id;state.jobProgress=0;state.jobVisited=[];persist();toast('İş başladı: '+def.title);
   }
   function collectJobReward(){
     const def=jobDefinitions[state.activeJob];if(!def)return;
@@ -647,7 +656,7 @@ export function createOpenWorld(api){
     return catalogs[kind]||[];
   }
   function talk(npc){
-    const d=npc.userData.data;let shop='';
+    const d=npc.userData.data;addJobProgress('talk',1,d.id);let shop='';
     if(d.shop){
       const items=shopCatalog(d.shop);
       shop='<h3>Hizmetler</h3><div class="ow-actions">'+items.map(it=>`<button data-ow="buy" data-id="${it[2]}" data-cost="${it[1]}" ${it[2]==='repair'&&!state.vehicles.length?'disabled':''}>${it[0]} · ${it[1]} altın</button>`).join('')+'</div>';
