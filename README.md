@@ -27,6 +27,18 @@ This is a larger playable-world foundation, not a finished Genshin-sized commerc
 - Android: the Build Shadow Shinobi Android APK workflow packages the local Three.js runtime, game.js, openworld.js and all assets.
 
 
+## 0.21 Frontier and city-life expansion
+- The connected overworld now defines 18 settlements and 23 named biome regions, including five frontier destinations: Kuzeyışık, Kumsaati Vahası, Batıgöl, Güneyyeli and Eski Raykent.
+- New roads connect the frontier regions; player traversal bounds and the map canvas were widened to include them.
+- Added city services and NPC interactions for a vehicle showroom, garage repairs, barber, tailor, food market, inn and support-spell bookshops.
+- Added four vehicle model variants, purchase/ownership state, joystick driving, exiting vehicles and repair service. Owned vehicles are restored from the saved world state.
+- Added paid side jobs: intercity courier, market gathering, stable assistance, garage apprentice and barber apprentice.
+- Added timed city events that rotate independently of the player's current location, plus a support-spell menu and persistent exploration upgrades.
+- Added distance-based visibility for static environment models to reduce the amount of distant scenery rendered on mobile.
+- The asset sync pipeline currently reports 526 CC0 model files across the project's downloaded world-art collection. The Android package is still far below the requested 500 MB threshold; assets are not padded with junk files to fake that size.
+
+**Current limitations:** This is still a mobile prototype. The new frontier towns, timed events, shops and vehicle interactions need hands-on device testing. It is not yet a photorealistic Genshin/GTA-scale world, and the requested 500 MB target has not been reached. The GitHub Actions APK build validates packaging and compilation, not actual playability on the user's phone.
+
 ## 0.20 Open-world expansion
 - Open-world-first start: the capital plaza is now the starting point; the former five-stage kill-count tutorial no longer blocks access to exploration.
 - Expanded from six settlements to nine: Aydınlık Krallık, Kristal Göl Kasabası, Yelkovan Limanı, Buzdişi Köyü, Sis Tepe Köyü, Kor Vadisi, Gümüşorman Şehri, Ayışığı Limanı and Güneşhisar.
