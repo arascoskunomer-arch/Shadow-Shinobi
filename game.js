@@ -1,4 +1,6 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
 // Lightweight mobile-first 3D prototype. All character/environment geometry is generated locally.
 const $ = (s) => document.querySelector(s);
@@ -35,6 +37,7 @@ const mats = {
 };
 // Locally bundled 2K PBR textures: albedo, normal and roughness maps.
 const texLoader = new THREE.TextureLoader();
+const gltfLoader = new GLTFLoader();
 function makeFallbackTexture(key, suffix, colorSpace = false) {
   const size=128, canvas=document.createElement('canvas'); canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d'); const image=ctx.createImageData(size,size);
@@ -345,8 +348,55 @@ function makeActor(role = 'player', kind = 'guard') {
 const player = makeActor('player'); scene.add(player);
 player.position.set(0, 0, 0);
 const enemies = [];
+const glbCache = new Map();
+function fetchGLB(path) {
+  if (!glbCache.has(path)) glbCache.set(path, new Promise((resolve, reject) => gltfLoader.load(path, resolve, undefined, reject)));
+  return glbCache.get(path);
+}
+function addRiggedModel(actor, path, targetHeight = 2.7, yawOffset = 0) {
+  fetchGLB(path).then(gltf => {
+    const model = cloneSkeleton(gltf.scene);
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
+    const scale = targetHeight / Math.max(.001, size.y);
+    model.scale.setScalar(scale); model.position.y = -box.min.y * scale; model.rotation.y = yawOffset;
+    actor.add(model); actor.userData.rig.visible = false;
+    const mixer = new THREE.AnimationMixer(model), clips = gltf.animations || [];
+    const clip = part => clips.find(c => c.name.toLowerCase().includes(part));
+    const idle = clip('idle') || clip('stand') || clips[0];
+    const run = clip('run') || clip('walk') || idle;
+    const attack = clip('attack') || clip('hurt') || run;
+    const actions = {idle: idle ? mixer.clipAction(idle) : null, run: run ? mixer.clipAction(run) : null, attack: attack ? mixer.clipAction(attack) : null};
+    const initial = actions.idle || actions.run; if (initial) initial.play();
+    actor.userData.modelMixer = mixer; actor.userData.modelActions = actions; actor.userData.modelAction = initial;
+    actor.userData.modelReady = true;
+  }).catch(error => console.warn('GLB load fallback:', path, error));
+}
+function addNatureModels(path, count, targetHeight) {
+  fetchGLB(path).then(gltf => {
+    const source = gltf.scene, bounds = new THREE.Box3().setFromObject(source);
+    const scale = targetHeight / Math.max(.001, bounds.getSize(new THREE.Vector3()).y);
+    source.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    for (let n = 0; n < count; n++) {
+      const clone = source.clone(true);
+      clone.scale.setScalar(scale * (.78 + Math.random() * .48));
+      clone.position.set((Math.random() < .5 ? -1 : 1) * (7 + Math.random() * 22), -bounds.min.y * scale, -25 + Math.random() * 112);
+      clone.rotation.y = Math.random() * Math.PI * 2; scene.add(clone);
+    }
+  }).catch(error => console.warn('Nature GLB fallback:', path, error));
+}
 function addEnemy(kind, x, z) { const e = makeActor('enemy', kind); e.position.set(x, 0, z); e.userData.spawnPosition.set(x, 0, z); scene.add(e); enemies.push(e); }
 addEnemy('guard', -3, 10); addEnemy('shade', 3.8, 16); addEnemy('archer', -5.5, 23); addEnemy('oni', 5.2, 31); addEnemy('mystic', 1.3, 27); addEnemy('oni', 0, 69);
+// Licensed, textured and rigged GLB models (CC0); old primitive rigs remain as load fallbacks.
+addRiggedModel(player, 'assets/models/characters/char-02.glb', 2.65);
+const boar = enemies.find((e, n) => n < 5 && e.userData.kind === 'guard');
+if (boar) addRiggedModel(boar, 'assets/models/creatures/war-boar.glb', 1.65);
+const orc = enemies.find((e, n) => n < 5 && e.userData.kind === 'oni');
+if (orc) addRiggedModel(orc, 'assets/models/creatures/orc-cook.glb', 2.8);
+addRiggedModel(enemies[5], 'assets/models/creatures/orc-cook.glb', 3.2);
+addNatureModels('assets/models/environment/pine-tree.glb', 18, 7.2);
+addNatureModels('assets/models/environment/old-oak-tree.glb', 12, 8.0);
+addNatureModels('assets/models/environment/green-grass-clump.glb', 42, .8);
 enemies[5].userData.maxHp = enemies[5].userData.hp = 420; enemies[5].userData.boss = true; enemies[5].scale.setScalar(1.42);
 const bossShield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 18, 14), new THREE.MeshBasicMaterial({color:0x71bfff,wireframe:true,transparent:true,opacity:.22,depthWrite:false}));
 bossShield.position.set(0,1.45,0); enemies[5].add(bossShield); enemies[5].userData.lockShield = bossShield;
@@ -473,6 +523,11 @@ function leap() {
 }
 function updateActor(actor, dt, moving) {
   const u = actor.userData;
+  if (u.modelMixer) {
+    const desired = u.swordSwing > 0 ? u.modelActions.attack : moving ? u.modelActions.run : u.modelActions.idle;
+    if (desired && desired !== u.modelAction) { desired.reset().play(); if (u.modelAction) u.modelAction.crossFadeTo(desired, .18, false); u.modelAction = desired; }
+    u.modelMixer.update(dt);
+  }
   u.walk += dt * (moving ? 10 : 2.3);
   const swing = moving ? 1 : .08;
   const gait = Math.sin(u.walk);
