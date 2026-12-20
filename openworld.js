@@ -47,7 +47,9 @@ export function createOpenWorld(api){
     {id:'capital',name:'Aydınlık Krallık',x:-155,z:-105,kind:'capital',color:0xc9b47a,desc:'Sur içindeki büyük başkent; pazar meydanı, han, atölyeler ve saray avlusu.'},
     {id:'lake',name:'Kristal Göl Kasabası',x:165,z:-145,kind:'lake',color:0x63c1ca,desc:'Su değirmeni, balıkçı iskelesi, şifalı bitki bahçeleri ve göl kıyısı evleri.'},
     {id:'harbor',name:'Yelkovan Limanı',x:-230,z:215,kind:'harbor',color:0xd99f74,desc:'Uçurum kıyısında rıhtım, fener kulesi, depolar ve ticaret meydanı.'},
-    {id:'frost',name:'Buzdişi Köyü',x:220,z:275,kind:'frost',color:0xb6e2eb,desc:'Karlı dağ eteğinde küçük yerleşim, sıcak han ve dağ geçidi.'}
+    {id:'frost',name:'Buzdişi Köyü',x:220,z:275,kind:'frost',color:0xb6e2eb,desc:'Karlı dağ eteğinde küçük yerleşim, sıcak han ve dağ geçidi.'},
+    {id:'mist-hamlet',name:'Sis Tepe Köyü',x:-390,z:-280,kind:'forest',color:0x8ba58b,desc:'Sisli orman yamacında gözlem kulesi, mantar bahçeleri ve taş çember.'},
+    {id:'ember-hamlet',name:'Kor Vadisi',x:385,z:-350,kind:'ember',color:0xd68b68,desc:'Kızıl kayalıkların arasında sıcak su kaynakları, taş evler ve jeotermal teraslar.'}
   ];
   const biomes=[
     {name:'Sis Ormanı',x:0,z:55,r:150,c:0x4d8c62},
@@ -56,7 +58,9 @@ export function createOpenWorld(api){
     {name:'Kızıl Geçit',x:235,z:-240,r:125,c:0xb47751},
     {name:'Buzdişi Yaylası',x:235,z:270,r:130,c:0xb7d1d5},
     {name:'Kül Dağları',x:-255,z:-260,r:125,c:0x666367},
-    {name:'Zümrüt Kıyıları',x:-235,z:215,r:116,c:0x71977c}
+    {name:'Zümrüt Kıyıları',x:-235,z:215,r:116,c:0x71977c},
+    {name:'Sisli Sırtlar',x:-390,z:-280,r:105,c:0x607b69},
+    {name:'Kızıl Kül Havzası',x:385,z:-350,r:110,c:0x956b5b}
   ];
   for(const b of biomes)floor(b.x,b.z,b.r,b.c);
   // A wide river valley and a looping lake shoreline, all traversable except for the decorative water.
@@ -85,7 +89,7 @@ export function createOpenWorld(api){
     const A=new THREE.Vector3(a[0],.015,a[1]),B=new THREE.Vector3(b[0],.015,b[1]),d=B.clone().sub(A),len=d.length();
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,.05,len),pathMat);m.position.copy(A).add(B).multiplyScalar(.5);m.rotation.y=Math.atan2(d.x,d.z);root.add(m);
   }
-  const roadPoints=[[-155,-105],[-95,-45],[0,10],[85,-85],[165,-145],[200,-25],[120,115],[0,180],[-100,205],[-230,215],[-210,60],[-155,-105],[235,-240],[220,275]];
+  const roadPoints=[[-155,-105],[-95,-45],[0,10],[85,-85],[165,-145],[200,-25],[120,115],[0,180],[-100,205],[-230,215],[-210,60],[-155,-105],[235,-240],[220,275],[-270,-190],[-390,-280],[0,-250],[210,-280],[385,-350]];
   for(let i=0;i<roadPoints.length-1;i++)road(roadPoints[i],roadPoints[i+1],i===10?4:2.8);
   // Asset loader with a procedural fallback to avoid a blank world when a file is unavailable.
   const modelCache=new Map();
@@ -116,14 +120,14 @@ export function createOpenWorld(api){
   }
   function buildTown(place,index){
     const {x,z}=place,colors=[0x9e7655,0xb3875c,0x8a6555,0x9ca9a8];
-    for(let i=0;i<16;i++){
+    for(let i=0;i<(index>=4?10:16);i++){
       const a=i*Math.PI/8,rad=i<10?22:34,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
       const type=i%7;
       model(type===0?'assets/models/architecture/hall.glb':type===1?'assets/models/architecture/tower.glb':'assets/models/architecture/house.glb',px,pz,type===0?18:type===1?22:13,a+Math.PI/2,.86+(i%3)*.12);
       if(i%4===2)model('assets/models/architecture/tree.glb',px+8,pz+4,7,a,.9);
     }
-    for(let i=0;i<20;i++){
-      const a=i*Math.PI/10,rad=46;
+    for(let i=0;i<(index>=4?12:20);i++){
+      const a=i*Math.PI/10,rad=index>=4?37:46;
       model('assets/models/architecture/wall.glb',x+Math.cos(a)*rad,z+Math.sin(a)*rad,5,a+Math.PI/2,1);
     }
     model('assets/models/architecture/tower.glb',x-4,z-46,28,0,1.1);
@@ -153,6 +157,20 @@ export function createOpenWorld(api){
   }
   places.slice(1).forEach(buildTown);
   worldScene('assets/models/regions/medieval-mmo-starter-realm.glb',places[0].x,places[0].z,142,Math.PI*.08);
+  // Each smaller settlement gets a recognizable landmark rather than another copy of the capital.
+  function buildMistObservatory(x,z){
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(9,11,1.2,12),stone);base.position.set(x,.6,z);root.add(base);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4,pillar=new THREE.Mesh(new THREE.CylinderGeometry(.65,.85,7,7),stone);pillar.position.set(x+Math.cos(a)*7,4,z+Math.sin(a)*7);root.add(pillar);}
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(7.3,.35,8,36),gold);ring.position.set(x,7.3,z);root.add(ring);
+    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,2),rune);orb.position.set(x,9,z);root.add(orb);
+  }
+  function buildEmberSprings(x,z){
+    const pool=new THREE.Mesh(new THREE.CircleGeometry(10,40),water);pool.rotation.x=-Math.PI/2;pool.position.set(x,-.015,z);root.add(pool);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(10,.55,8,40),stone);rim.rotation.x=Math.PI/2;rim.position.set(x,.25,z);root.add(rim);
+    for(let i=0;i<5;i++){const vent=sphere(root,x-9+i*4.5,.8,z-4+(i%2)*8,.8,mat(0x78645d),1);vent.scale.set(1,.6,1);}
+    const steam=new THREE.Mesh(new THREE.CylinderGeometry(1,2.3,12,8,1,true),new THREE.MeshBasicMaterial({color:0xd6d0c2,transparent:true,opacity:.12,side:THREE.DoubleSide}));steam.position.set(x,6,z);root.add(steam);
+  }
+  buildMistObservatory(-390,-280);buildEmberSprings(385,-350);
   // Forest groves, orchards, crystal clusters, abandoned ruins and lookout posts.
   const forestTree='assets/models/architecture/tree.glb';
   for(let i=0;i<28;i++){
@@ -201,6 +219,8 @@ export function createOpenWorld(api){
     {id:'niko',name:'Niko',role:'Haritacı',place:2,x:-246,z:194,variant:4,greeting:'Uçurumların çevresinde eski geçitler ve kayıp işaretler var. Keşif notlarımı tamamlamama yardım et.',quest:'lookout'},
     {id:'suna',name:'Suna',role:'Şifacı',place:2,x:-252,z:235,variant:2,greeting:'Kış gelmeden kıyıdaki meyve bahçesinden erzak toplamalıyız.',quest:'berries'},
     {id:'kael',name:'Kael',role:'Dağ rehberi',place:3,x:216,z:287,variant:5,greeting:'Buz mahzeninin kapısı yalnızca üç eski rün doğru sırayla etkinleşirse açılır.',quest:'ice-crypt'},
+    {id:'sera',name:'Sera',role:'Gözlemci',place:4,x:-390,z:-260,variant:2,greeting:'Sisli sırtlardaki eski gözlemevini yeniden açmak istiyorum. Kuleye kadar giden patikayı keşfet.',quest:'mist-observatory'},
+    {id:'eren',name:'Eren',role:'Kaplıca bekçisi',place:5,x:385,z:-330,variant:3,greeting:'Kor Vadisi çevresindeki sıcak kaynakları haritaya işaretlememiz gerekiyor. Vadinin kuzey çıkıntısına git.',quest:'ember-springs'},
     {id:'yuki',name:'Yuki',role:'Kâşif',place:3,x:242,z:256,variant:3,greeting:'Kızıl geçitteki gölge bekçisi, efsanevi mahzenin anahtarlarından birini taşıyor.',quest:'keys'}
   ];
   npcData.forEach(addNPC);
@@ -287,7 +307,9 @@ export function createOpenWorld(api){
     {id:'lookout',title:'Fenerin Ardındaki Yol',desc:'Limanın yukarısındaki gözetleme noktasına ulaş.',type:'visit',target:1,reward:100,giver:'niko',progress:0,accepted:false,claimed:false,mark:{x:-310,z:290}},
     {id:'berries',title:'Kış Erzağı',desc:'Kıyı bahçesinden beş meyve topla.',type:'fruit',target:5,reward:100,giver:'suna',progress:0,accepted:false,claimed:false},
     {id:'ice-crypt',title:'Buz Mahzeninin Mührü',desc:'Buz Mahzenindeki üç rünü doğru sıraya diz.',type:'puzzle',target:1,reward:200,giver:'kael',progress:0,accepted:false,claimed:false,dungeon:'ice'},
-    {id:'keys',title:'Üç Kadim Anahtar',desc:'Üç bölgenin mini-bosslarını yenerek anahtarları topla.',type:'keys',target:3,reward:400,giver:'yuki',progress:0,accepted:false,claimed:false}
+    {id:'keys',title:'Üç Kadim Anahtar',desc:'Üç bölgenin mini-bosslarını yenerek anahtarları topla.',type:'keys',target:3,reward:400,giver:'yuki',progress:0,accepted:false,claimed:false},
+    {id:'mist-observatory',title:'Sis Gözlemevi',desc:'Sis Tepe Köyü üzerindeki taş gözlemevini bul ve ışık küresini incele.',type:'visit',target:1,reward:120,giver:'sera',progress:0,accepted:false,claimed:false,mark:{x:-435,z:-340}},
+    {id:'ember-springs',title:'Kor Vadisinin Kaynakları',desc:'Kor Vadisi kuzeyindeki sıcak su terasını keşfet.',type:'visit',target:1,reward:120,giver:'eren',progress:0,accepted:false,claimed:false,mark:{x:460,z:-430}}
   ];
   const solved=new Set();
   try{
@@ -337,6 +359,7 @@ export function createOpenWorld(api){
     for(const a of places){p=map(a.x,a.z);ctx.fillStyle='#f1d48e';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3d2';ctx.font='bold 15px sans-serif';ctx.fillText(a.name,p.x+12,p.y-8);}
     for(const d of dungeons){p=map(d.x,d.z);ctx.fillStyle=d.color.toString(16).padStart(6,'0').startsWith('')?'#'+d.color.toString(16).padStart(6,'0'):'#fff';ctx.beginPath();ctx.moveTo(p.x,p.y-10);ctx.lineTo(p.x+9,p.y);ctx.lineTo(p.x,p.y+10);ctx.lineTo(p.x-9,p.y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.fillText(d.name,p.x+12,p.y+5);}
     for(const b of miniBosses){p=map(b.x,b.z);ctx.fillStyle='#e76b66';ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();}
+    for(const q of questList){if(q.accepted&&!q.claimed&&q.mark){p=map(q.mark.x,q.mark.z);ctx.strokeStyle='#fff2a4';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff2a4';ctx.font='bold 15px sans-serif';ctx.fillText('!',p.x-4,p.y+5);}}
     p=map(player.position.x,player.position.z);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#1e2632';ctx.lineWidth=3;ctx.stroke();
     ctx.fillStyle='#e8e3cf';ctx.font='bold 15px sans-serif';ctx.fillText('GÜNEY ↑',16,h-18);
   }
