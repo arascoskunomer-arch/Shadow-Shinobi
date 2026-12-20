@@ -602,13 +602,39 @@ export function createOpenWorld(api){
     else status=`<p class="muted">Durum: ${objectiveText(q)}</p>`;
     return `<div class="ow-tile"><strong>${q.title}</strong><small>${q.desc}</small>${status}</div>`;
   }
+  function getJobPanel(npc){
+    if(!npc.job)return '';
+    const def=jobDefinitions[npc.job];if(!def)return '';
+    if(state.activeJob===npc.job){
+      const total=def.target||def.steps.length,complete=state.jobProgress>=total;
+      return `<div class="ow-tile"><strong>${def.title}</strong><small>${complete?'İş tamamlandı. Ücretini alabilirsin.':'İlerleme: '+state.jobProgress+'/'+total}</small><div class="ow-actions">${complete?'<button class="primary" data-ow="job-claim">ÜCRETİ AL · '+def.reward+' ALTIN</button>':'<span class="muted">İşaretli duraklara git veya gereken ürünleri topla.</span>'}</div></div>`;
+    }
+    if(state.activeJob)return '<p class="muted">Önce açık işini tamamla: '+jobDefinitions[state.activeJob].title+'</p>';
+    return `<div class="ow-tile"><strong>Günlük İş: ${def.title}</strong><small>Ödeme: ${def.reward} altın · Deneyim: ${def.xp} XP</small><div class="ow-actions"><button class="primary" data-ow="job-start" data-id="${npc.job}">İŞE BAŞLA</button></div></div>`;
+  }
+  function shopCatalog(kind){
+    const catalogs={
+      smith:[['Gezgin kıyafeti görünümü',65,'cosmetics'],['Kamp seti',40,'gear'],['Geliştirme malzemesi',55,'materials']],
+      inn:[['Meyveli erzak',18,'food'],['Şifalı ot paketi',25,'herb']],
+      gear:[['Meyveli erzak',18,'food'],['Şifalı ot paketi',25,'herb']],
+      market:[['Meyve sepeti',18,'food'],['Şifalı ot paketi',25,'herb'],['Pazar malzemesi',30,'materials']],
+      vehicle:[['Sedan gezgin aracı',280,'vehicle-sedan'],['Kompakt şehir aracı',230,'vehicle-hatchback'],['Geniş aile aracı',320,'vehicle-stationwagon'],['Taksi modeli',260,'vehicle-taxi']],
+      garage:[['Araç bakım ve onarımı',45,'repair']],
+      barber:[['Saç kesimi',12,'haircut'],['Saç rengi değişimi',20,'haircolor']],
+      tailor:[['Deniz mavisi pelerin',40,'cape-blue'],['Orman yeşili pelerin',45,'cape-green'],['Şarap rengi pelerin',45,'cape-wine']],
+      spell:[['Işık kitabı',70,'spell-light'],['Şifa kitabı',90,'spell-heal'],['Yol bulma kitabı',120,'spell-wayfinder']]
+    };
+    return catalogs[kind]||[];
+  }
   function talk(npc){
     const d=npc.userData.data;let shop='';
     if(d.shop){
-      const items=d.shop==='smith'?[['Gezgin zırhı görünümü',65,'cosmetics'],['Sağlam kamp seti',40,'gear'],['Kamp malzemesi paketi',55,'materials']]:[['Meyveli erzak',18,'food'],['Şifalı ot paketi',25,'herb']];
-      shop='<h3>Hizmetler</h3><div class="ow-actions">'+items.map(it=>`<button data-ow="buy" data-id="${it[2]}" data-cost="${it[1]}">${it[0]} · ${it[1]} altın</button>`).join('')+'</div>';
+      const items=shopCatalog(d.shop);
+      shop='<h3>Hizmetler</h3><div class="ow-actions">'+items.map(it=>`<button data-ow="buy" data-id="${it[2]}" data-cost="${it[1]}" ${it[2]==='repair'&&!state.vehicles.length?'disabled':''}>${it[0]} · ${it[1]} altın</button>`).join('')+'</div>';
+      if(d.shop==='vehicle')shop+='<p class="muted">Satın aldığın araç galerinin arkasındaki otoparkta belirir. Yaklaşarak kullanabilirsin.</p>';
+      if(d.shop==='spell')shop+='<p class="muted">Bunlar keşif ve destek büyüleridir; öğrendiklerini BÜYÜLER menüsünden kullanabilirsin.</p>';
     }
-    openModal(`<p class="muted">${d.role}</p><h2>${d.name}</h2><p>${d.greeting}</p>${offerQuest(d)}${shop}<p class="muted">Altın: <b>${state.coins}</b></p>`);
+    openModal(`<p class="muted">${d.role}</p><h2>${d.name}</h2><p>${d.greeting}</p>${offerQuest(d)}${getJobPanel(d)}${shop}<p class="muted">Altın: <b>${state.coins}</b></p>`);
   }
   modal.addEventListener('click',e=>{
     const b=e.target.closest('[data-ow]');if(!b)return;const action=b.dataset.ow,id=b.dataset.id;
@@ -618,10 +644,35 @@ export function createOpenWorld(api){
       const cost=Number(b.dataset.cost);if(state.coins<cost){toast('Yeterli altın yok');return;}
       if(id==='food'){state.coins-=cost;state.fruit+=2;heal(24);toast('Yol erzağı alındı · +can');}
       else if(id==='herb'){state.coins-=cost;state.herbs+=2;heal(35);toast('Şifalı ot paketi alındı');}
-      else if(id==='cosmetics'){state.coins-=cost;state.cosmetics++;toast('Yeni gezgin kıyafeti görünümü açıldı');}
+      else if(id==='cosmetics'){state.coins-=cost;state.cosmetics++;toast('Gezgin kıyafeti görünümü açıldı');}
       else if(id==='gear'){state.coins-=cost;state.materials+=3;toast('Kamp seti çantana eklendi');}
-      else if(id==='materials'){state.coins-=cost;state.materials+=5;toast('Beş geliştirme malzemesi alındı');}
-      persist();talk(npcs.find(n=>n.userData.data.shop===currentTarget?.userData?.data.shop)||currentTarget);
+      else if(id==='materials'){state.coins-=cost;state.materials+=5;toast('Geliştirme malzemeleri alındı');}
+      else if(id==='repair'){
+        if(!state.vehicles.length){toast('Önce bir araç satın almalısın.');return;}
+        state.coins-=cost;state.vehicleCondition=100;if(drivingVehicle)drivingVehicle.condition=100;toast('Araç bakımı tamamlandı · %100');
+      }else if(id.startsWith('vehicle-')){
+        const modelName=id==='vehicle-sedan'?'car_sedan':id==='vehicle-hatchback'?'car_hatchback':id==='vehicle-stationwagon'?'car_stationwagon':'car_taxi';
+        if(state.vehicles.includes(modelName)){toast('Bu araca zaten sahipsin.');return;}
+        state.coins-=cost;createOwnedVehicle(modelName);toast('Araç satın alındı · otoparkta seni bekliyor');
+      }else if(id==='haircut'){state.coins-=cost;state.hairStyle=((state.hairStyle||0)+1)%4;api.applyHairStyle?.(state.hairStyle,state.hairColor);toast('Yeni saç modeli hazır');}
+      else if(id==='haircolor'){state.coins-=cost;const colors=[0xe2bd8b,0x4a3326,0x9b623d,0x9aa6b4,0x624b82];state.hairColor=colors[((state.hairColorIndex||0)+1)%colors.length];state.hairColorIndex=((state.hairColorIndex||0)+1)%colors.length;api.applyHairStyle?.(state.hairStyle,state.hairColor);toast('Saç rengi değişti');}
+      else if(id==='cape-blue'||id==='cape-green'||id==='cape-wine'){
+        state.coins-=cost;state.outfitStyle=id;const colour=id==='cape-blue'?0x356b93:id==='cape-green'?0x417b55:0x8a3f53;api.applyOutfitColor?.(colour);toast('Yeni pelerin görünümü giyildi');
+      }else if(id.startsWith('spell-')){
+        const spell=id.replace('spell-','');
+        if(state.spells.includes(spell)){toast('Bu büyü kitabını zaten öğrendin.');return;}
+        state.coins-=cost;state.spells.push(spell);toast('Büyü öğrenildi · BÜYÜLER menüsünden kullan');
+      }
+      persist();const shopNpc=npcs.find(n=>n.userData.data.id===currentTarget?.userData?.data.id);if(shopNpc)talk(shopNpc);
+    }
+    if(action==='job-start'){beginJob(id);const jobNpc=npcs.find(n=>n.userData.data.job===id);if(jobNpc)talk(jobNpc);}
+    if(action==='job-claim'){collectJobReward();}
+    if(action==='cast'){
+      if(id==='light'){state.lightSpellOn=!state.lightSpellOn;utilityLight.visible=!!state.lightSpellOn;toast(state.lightSpellOn?'Işık küresi etkin':'Işık küresi kapandı');persist();}
+      else if(id==='heal'){
+        if(state.herbs<1){toast('Şifa büyüsü için bir şifalı ot gerekli.');return;}
+        state.herbs--;heal(32);toast('Şifa ışığı · +32 can');persist();spellBookModal();
+      }else if(id==='wayfinder'){mapModal();toast('Yol bulma büyüsü · harita açıldı');}
     }
     if(action==='cook'){
       let restore=0;
