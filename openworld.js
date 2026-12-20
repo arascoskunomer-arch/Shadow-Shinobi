@@ -608,7 +608,7 @@ export function createOpenWorld(api){
   function enterDungeon(d){
     if(d.locked&&state.keys<3){toast(`Kapı kilitli · ${3-state.keys} anahtar daha gerekli`);return;}
     if(!returnPosition)returnPosition=player.position.clone();
-    currentDungeon=d;currentRoom={x:d.roomX,z:d.roomZ};player.position.set(d.roomX,0,d.roomZ+18);toast(d.name+' keşfi başladı');closeModal();
+    currentDungeon=d;currentRoom={x:d.roomX,z:d.roomZ};player.position.set(d.roomX,0,d.roomZ+18);toast(d.name+' · '+d.hint);closeModal();
   }
   function exitDungeon(){
     if(!currentDungeon)return;player.position.copy(returnPosition||new THREE.Vector3(0,0,0));returnPosition=null;toast('Dış dünyaya döndün');currentDungeon=null;currentRoom=null;closeModal();
