@@ -69,7 +69,7 @@ function makeFallbackTexture(key, suffix, colorSpace = false) {
 function applyPBR(mat, key, repeat = 3) {
   const assign=(suffix,property,color=false)=>{
     const fallback=makeFallbackTexture(key,suffix,color); fallback.repeat.set(repeat,repeat); mat[property]=fallback;
-    texLoader.load(`assets/textures/${key}_${suffix}.svg`, t=>{
+    texLoader.load(`assets/textures/${key}_${suffix}.jpg`, t=>{
       t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(repeat,repeat);
       if(color) t.colorSpace=THREE.SRGBColorSpace;
       t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
