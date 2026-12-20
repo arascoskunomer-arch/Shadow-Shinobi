@@ -16,6 +16,30 @@ async function download(url, output, minBytes = 1) {
 const manifest = { license: 'CC0 1.0 unless noted', assets: [] };
 const models = [
   {
+    id: 'pine-tree',
+    source: 'https://mint.gg/free-3d-models/pine-tree',
+    url: 'https://cdn.mint.gg/owned-artifacts/5f06200f17281ac0475fd60fbad5f6baab6b8351a1c314726103f5cf27a1a034',
+    output: 'assets/models/environment/pine-tree.glb',
+    description: '19,446 triangles, 3 embedded textures, static realistic tree. CC0 1.0.',
+    minBytes: 1000000
+  },
+  {
+    id: 'old-oak-tree',
+    source: 'https://mint.gg/free-3d-models/old-oak-tree',
+    url: 'https://cdn.mint.gg/owned-artifacts/dc23d494e16be7bd24a4010be4a2c0d2c6d86efe483ed426f7488a080bd140b3',
+    output: 'assets/models/environment/old-oak-tree.glb',
+    description: '19,190 triangles, 3 embedded textures, static tree. CC0 1.0.',
+    minBytes: 1000000
+  },
+  {
+    id: 'green-grass-clump',
+    source: 'https://mint.gg/free-3d-models/green-grass-clump',
+    url: 'https://cdn.mint.gg/owned-artifacts/077be4bf3bd1b3c936def37ec4a62ba76c17f3af2a357c3fef8102ff7fa8a75f',
+    output: 'assets/models/environment/green-grass-clump.glb',
+    description: '18,910 triangles, 3 embedded textures, static ground cover. CC0 1.0.',
+    minBytes: 1000000
+  },
+  {
     id: 'char-02',
     source: 'https://github.com/UranusMinh/char-viewer',
     url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/models/CHAR-02.glb',
@@ -32,7 +56,7 @@ const models = [
 ];
 for (const model of models) {
   const size = await download(model.url, model.output, model.minBytes || 1);
-  manifest.assets.push({ ...model, license: 'CC0 1.0 (including noted royalty-free animation)', bytes: size });
+  manifest.assets.push({ ...model, license: 'CC0 1.0 (including noted royalty-free animation where applicable)', bytes: size });
 }
 const licenses = [
   {
