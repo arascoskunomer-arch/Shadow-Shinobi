@@ -410,7 +410,8 @@ enemies[5].userData.maxHp = enemies[5].userData.hp = 420;
 enemies[5].userData.boss = false; enemies[5].userData.respawn = 999999; enemies[5].scale.setScalar(1.2);
 
 let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
-let attackCd = 0, swordCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;\nlet playerMoveSpeed = 4.7, xpMultiplier = 1;
+let attackCd = 0, swordCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
+let playerMoveSpeed = 4.7, xpMultiplier = 1;
 let normalDefeats = 0, bossUnlocked = false, campaignComplete = false;
 let campaignChapter = 1, missionKills = 0, missionTarget = 5, restoreCampaignOnLoad = false;
 const chapterStories = [
