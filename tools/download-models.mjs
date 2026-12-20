@@ -69,12 +69,16 @@ const models = [
   { id:'town-wall', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/wall.glb', output:'assets/models/architecture/wall.glb', description:'KayKit Medieval Hexagon wall segment; CC0 1.0.', minBytes:10000 },
   { id:'town-tree', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/tree.glb', output:'assets/models/architecture/tree.glb', description:'KayKit Medieval Hexagon decorative tree; CC0 1.0.', minBytes:10000 },
   { id:'town-rock', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rock.glb', output:'assets/models/architecture/rock.glb', description:'KayKit Medieval Hexagon decorative rock; CC0 1.0.', minBytes:10000 },
+];
+const licenses = [
   {
     url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/README.md',
     output: 'assets/models/licenses/char-02-source-README.md'
   },
-  { url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Village.txt', output:'assets/models/licenses/LICENSE-KayKit-Village.txt' }
-
+  {
+    url: 'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Village.txt',
+    output: 'assets/models/licenses/LICENSE-KayKit-Village.txt'
+  }
 ];
 for (const item of licenses) await download(item.url, item.output);
 await writeFile(join(ROOT, 'assets/models/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
