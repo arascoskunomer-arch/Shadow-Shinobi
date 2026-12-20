@@ -550,6 +550,12 @@ export function createOpenWorld(api){
     const saved=JSON.parse(localStorage.getItem('shadow-shinobi-world')||'null');
     if(saved){Object.assign(state,saved.state||{});for(const q of questList){const old=(saved.quests||[]).find(v=>v.id===q.id);if(old)Object.assign(q,old);if(q.type==='visit'&&q.progress>=q.target)q.mark=null;}for(const id of saved.solved||[])solved.add(id);}
   }catch(_){}
+  for(let i=0;i<(state.vehicles||[]).length;i++){
+    const modelName=state.vehicles[i];
+    if(vehicleInstances.some(v=>v.owned&&v.modelName===modelName))continue;
+    const item=createVehicle(modelName,735+i*14,-245,true);
+    item.condition=state.vehicleCondition||100;
+  }
   api.applyHairStyle?.(state.hairStyle||0,state.hairColor||0xe2bd8b);
   if(state.outfitStyle==='cape-blue')api.applyOutfitColor?.(0x356b93);
   else if(state.outfitStyle==='cape-green')api.applyOutfitColor?.(0x417b55);
