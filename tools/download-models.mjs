@@ -69,6 +69,7 @@ const models = [
   { id:'town-wall', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/wall.glb', output:'assets/models/architecture/wall.glb', description:'KayKit Medieval Hexagon wall segment; CC0 1.0.', minBytes:10000 },
   { id:'town-tree', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/tree.glb', output:'assets/models/architecture/tree.glb', description:'KayKit Medieval Hexagon decorative tree; CC0 1.0.', minBytes:10000 },
   { id:'town-rock', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rock.glb', output:'assets/models/architecture/rock.glb', description:'KayKit Medieval Hexagon decorative rock; CC0 1.0.', minBytes:10000 },
+  { id:'medieval-mmo-starter-realm', source:'https://3dassets.dev/packs/medieval-mmo-starter-realm', url:'https://cdn.3dassets.dev/assets/28840/v1/model.glb', output:'assets/models/regions/medieval-mmo-starter-realm.glb', description:'116 CC0 modular medieval village pieces packed as a 4.8 MB ready-placed scene; 219,108 triangles, metre units.', minBytes:1000000 },
 ];
 const licenses = [
   {
