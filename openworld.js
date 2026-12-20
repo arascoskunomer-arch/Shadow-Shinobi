@@ -74,7 +74,7 @@ export function createOpenWorld(api){
   }
   // Hills, boulders, ancient pillars and roads keep the wilderness from becoming empty.
   const hillMat=mat(0x6d9d69,1), rockMat=mat(0x69787a,.98);
-  for(let i=0;i<75;i++){
+  for(let i=0;i<40;i++){
     const a=i*2.399,rad=245+(i%9)*19,x=Math.cos(a)*rad,z=Math.sin(a)*rad;
     const h=8+(i%7)*2.2, hill=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),hillMat);
     hill.position.set(x,h*.18,z);hill.scale.set(14+(i%5)*2,h,12+(i%4)*3);hill.rotation.y=a;root.add(hill);
@@ -139,8 +139,8 @@ export function createOpenWorld(api){
   }
   places.forEach(buildTown);
   // Forest groves, orchards, crystal clusters, abandoned ruins and lookout posts.
-  const forestTree='assets/models/environment/pine-tree.glb';
-  for(let i=0;i<58;i++){
+  const forestTree='assets/models/architecture/tree.glb';
+  for(let i=0;i<28;i++){
     const a=i*2.4,r=90+(i%7)*15,x=Math.cos(a)*r,z=70+Math.sin(a)*r;
     if(Math.hypot(x,z)<65)continue;
     model(forestTree,x,z,8+(i%5),a,.65+(i%3)*.13);
@@ -170,7 +170,7 @@ export function createOpenWorld(api){
     const head=sphere(group,0,2.0,0,.28,mat(0xe3bd9a),1);head.scale.set(.9,1.1,.9);
     const hood=new THREE.Mesh(new THREE.ConeGeometry(.35,.5,7),mat(data.variant%2?0x354b5f:0x664b39));hood.position.y=2.4;group.add(hood);
     box(group,0,.3,0,.62,.45,.48,mat(0x54483d));
-    const label=nameSprite(data.name);group.add(label);
+    const label=nameSprite(data.name);group.add(label);group.userData.home=new THREE.Vector3(data.x,0,data.z);group.userData.roaming=!!data.roaming;group.userData.roamPhase=Math.random()*6.28;
     const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,7,22),gold);halo.rotation.x=Math.PI/2;halo.position.y=.09;group.add(halo);group.userData.halo=halo;
     root.add(group);npcs.push(group);return group;
   }
@@ -190,8 +190,8 @@ export function createOpenWorld(api){
   ];
   npcData.forEach(addNPC);
   // Wandering civilians and guards make town squares feel occupied.
-  for(const place of places)for(let i=0;i<5;i++){
-    const data={name:['Gezgin','Esnaf','Çırak','Yolcu','Muhafız'][i%5],role:'Kasaba sakini',x:place.x+Math.cos(i*1.25)*15,z:place.z+Math.sin(i*1.25)*15,variant:i+1};
+  for(const place of places)for(let i=0;i<2;i++){
+    const data={name:['Gezgin','Esnaf'][i%2],role:'Kasaba sakini',x:place.x+Math.cos(i*1.25)*15,z:place.z+Math.sin(i*1.25)*15,variant:i+1,roaming:true};
     const n=addNPC(data);n.userData.data.greeting='Kasaba meydanı bugün oldukça hareketli. Yeni görevler ilan panosunda seni bekliyor.';
   }
   // Mini-bosses use separate AI styles and carry one ancient key each.
@@ -204,7 +204,7 @@ export function createOpenWorld(api){
     const e=addEnemy(b.kind,b.x,b.z);const u=e.userData;
     u.miniBoss=true;u.miniBossId=b.id;u.aiStyle=b.style;u.maxHp=u.hp=b.hp;u.specialTimer=2.2;u.phase=1;u.keyDropped=false;e.scale.setScalar(1.75);
     const aura=new THREE.Mesh(new THREE.TorusGeometry(1.7,.08,8,32),new THREE.MeshBasicMaterial({color:b.color,transparent:true,opacity:.72}));aura.rotation.x=Math.PI/2;aura.position.y=.12;e.add(aura);u.bossAura=aura;
-    const weak=sphere(e,0,2.5,.05,.32,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:1.8}),2);weak.userData.weakPoint=true;u.weakPoint=weak;
+    const weak=sphere(e,0,1.85,.32,.32,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:1.8}),2);weak.userData.weakPoint=true;u.weakPoint=weak;
     const crown=sphere(e,0,3.0,0,.38,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:.8}),1);u.crown=crown;
   }
   // Four distinct dungeon entrances; the last one is gated by keys dropped by the three guardians.
@@ -379,11 +379,11 @@ export function createOpenWorld(api){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.035,6,24),new THREE.MeshBasicMaterial({color:0xe4d78c,transparent:true,opacity:.55}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
     root.add(g);harvestables.push({group:g,type,kind:'harvest',used:false});
   }
-  for(let i=0;i<34;i++){
+  for(let i=0;i<10;i++){
     const a=i*2.399,r=26+(i%8)*7,x=-140+Math.cos(a)*r,z=-105+Math.sin(a)*r;addHarvest(x,z);
   }
-  for(let i=0;i<20;i++){const a=i*2.1,r=20+(i%6)*6;addHarvest(-230+Math.cos(a)*r,215+Math.sin(a)*r);}
-  for(let i=0;i<18;i++){const a=i*2.3,r=26+(i%5)*5;addHarvest(165+Math.cos(a)*r,-145+Math.sin(a)*r);}
+  for(let i=0;i<4;i++){const a=i*2.1,r=20+(i%6)*6;addHarvest(-230+Math.cos(a)*r,215+Math.sin(a)*r);}
+  for(let i=0;i<4;i++){const a=i*2.3,r=26+(i%5)*5;addHarvest(165+Math.cos(a)*r,-145+Math.sin(a)*r);}
   let currentTarget=null;
   function enterDungeon(d){
     if(d.locked&&state.keys<3){toast(`Kapı kilitli · ${3-state.keys} anahtar daha gerekli`);return;}
@@ -462,7 +462,7 @@ export function createOpenWorld(api){
   }
   const hostileBolts=[];
   function update(dt){
-    for(const n of npcs){const d=n.userData.data;n.userData.halo.rotation.z+=dt*.65; n.userData.halo.material.opacity=.45+Math.sin(performance.now()*.002+d.x)*.25;}
+    for(const n of npcs){const d=n.userData.data;n.userData.halo.rotation.z+=dt*.65; if(n.userData.roaming){n.userData.roamPhase+=dt*.35;n.position.x=n.userData.home.x+Math.sin(n.userData.roamPhase)*3.2;n.position.z=n.userData.home.z+Math.cos(n.userData.roamPhase*.83)*2.6;} n.userData.halo.material.opacity=.45+Math.sin(performance.now()*.002+d.x)*.25;}
     const target=findTarget();currentTarget=target?target.object:null;
     interactBtn.classList.toggle('show',!!target);
     interactBtn.textContent=target?target.label.toLocaleUpperCase('tr-TR')+' · ETKİLEŞİM':'ETKİLEŞİM';
