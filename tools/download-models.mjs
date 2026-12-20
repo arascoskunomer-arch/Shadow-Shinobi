@@ -70,6 +70,24 @@ const models = [
   { id:'town-tree', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/tree.glb', output:'assets/models/architecture/tree.glb', description:'KayKit Medieval Hexagon decorative tree; CC0 1.0.', minBytes:10000 },
   { id:'town-rock', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rock.glb', output:'assets/models/architecture/rock.glb', description:'KayKit Medieval Hexagon decorative rock; CC0 1.0.', minBytes:10000 },
   { id:'medieval-mmo-starter-realm', source:'https://3dassets.dev/packs/medieval-mmo-starter-realm', url:'https://cdn.3dassets.dev/assets/28840/v1/model.glb', output:'assets/models/regions/medieval-mmo-starter-realm.glb', description:'116 CC0 modular medieval village pieces packed as a 4.8 MB ready-placed scene; 219,108 triangles, metre units.', minBytes:1000000 },
+
+  // Quaternius CC0 village architecture used to make each settlement look distinct.
+  { id:'village-house-1', source:'https://quaternius.com/packs/medievalvillage.html', url:'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/medieval_village_pack/House_1.glb', output:'assets/models/architecture/quaternius-house-1.glb', description:'Quaternius Medieval Village Pack house variant 1; CC0 1.0.', minBytes:100000 },
+  { id:'village-house-2', source:'https://quaternius.com/packs/medievalvillage.html', url:'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/medieval_village_pack/House_2.glb', output:'assets/models/architecture/quaternius-house-2.glb', description:'Quaternius Medieval Village Pack house variant 2; CC0 1.0.', minBytes:100000 },
+  { id:'village-house-3', source:'https://quaternius.com/packs/medievalvillage.html', url:'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/medieval_village_pack/House_3.glb', output:'assets/models/architecture/quaternius-house-3.glb', description:'Quaternius Medieval Village Pack house variant 3; CC0 1.0.', minBytes:100000 },
+  { id:'village-house-4', source:'https://quaternius.com/packs/medievalvillage.html', url:'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/medieval_village_pack/House_4.glb', output:'assets/models/architecture/quaternius-house-4.glb', description:'Quaternius Medieval Village Pack house variant 4; CC0 1.0.', minBytes:100000 },
+  // Additional animated-animal pack meshes are used as wilderness set dressing.
+  { id:'wild-deer', source:'https://quaternius.com/packs/ultimateanimatedanimals.html', url:'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/animals_pack/Deer.glb', output:'assets/models/creatures/quaternius-deer.glb', description:'Quaternius Ultimate Animated Animal Pack deer; CC0 1.0.', minBytes:300000 },
+  { id:'wild-wolf', source:'https://quaternius.com/packs/ultimateanimatedanimals.html', url:'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/animals_pack/Wolf.glb', output:'assets/models/creatures/quaternius-wolf.glb', description:'Quaternius Ultimate Animated Animal Pack wolf; CC0 1.0.', minBytes:300000 },
+  { id:'wild-fox', source:'https://quaternius.com/packs/ultimateanimatedanimals.html', url:'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/public/glb/animals_pack/Fox.glb', output:'assets/models/creatures/quaternius-fox.glb', description:'Quaternius Ultimate Animated Animal Pack fox; CC0 1.0.', minBytes:300000 },
+  // KayKit Dungeon Remastered CC0 scenery, selected for actual temple and vault dressing.
+  { id:'dungeon-arched-wall', source:'https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0', url:'https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/main/addons/kaykit_dungeon_remastered/Assets/gltf/wall_arched.gltf.glb', output:'assets/models/dungeon/wall-arched.glb', description:'KayKit Dungeon Remastered arched wall; CC0 1.0.', minBytes:30000 },
+  { id:'dungeon-broken-wall', source:'https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0', url:'https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/main/addons/kaykit_dungeon_remastered/Assets/gltf/wall_broken.gltf.glb', output:'assets/models/dungeon/wall-broken.glb', description:'KayKit Dungeon Remastered broken wall; CC0 1.0.', minBytes:30000 },
+  { id:'dungeon-pillar', source:'https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0', url:'https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/main/addons/kaykit_dungeon_remastered/Assets/gltf/pillar_decorated.gltf.glb', output:'assets/models/dungeon/pillar-decorated.glb', description:'KayKit Dungeon Remastered decorated pillar; CC0 1.0.', minBytes:30000 },
+  { id:'dungeon-stairs', source:'https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0', url:'https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/main/addons/kaykit_dungeon_remastered/Assets/gltf/stairs.gltf.glb', output:'assets/models/dungeon/stairs.glb', description:'KayKit Dungeon Remastered stone stairs; CC0 1.0.', minBytes:30000 },
+  { id:'dungeon-torch', source:'https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0', url:'https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/main/addons/kaykit_dungeon_remastered/Assets/gltf/torch_lit.gltf.glb', output:'assets/models/dungeon/torch-lit.glb', description:'KayKit Dungeon Remastered lit torch; CC0 1.0.', minBytes:20000 },
+  { id:'dungeon-chest', source:'https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0', url:'https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/main/addons/kaykit_dungeon_remastered/Assets/gltf/chest_gold.glb', output:'assets/models/dungeon/chest-gold.glb', description:'KayKit Dungeon Remastered treasure chest; CC0 1.0.', minBytes:50000 },
+
 ];
 for (const model of models) {
   const size = await download(model.url, model.output, model.minBytes || 1);
@@ -87,6 +105,14 @@ const licenses = [
   {
     url: 'https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt',
     output: 'assets/models/licenses/CC0-1.0.txt'
+  },
+  {
+    url: 'https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/main/LICENSE.txt',
+    output: 'assets/models/licenses/LICENSE-KayKit-Dungeon-Remastered.txt'
+  },
+  {
+    url: 'https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/main/LICENSES.md',
+    output: 'assets/models/licenses/Quaternius-CC0-Packs-LICENSES.md'
   }
 ];
 for (const item of licenses) await download(item.url, item.output);
