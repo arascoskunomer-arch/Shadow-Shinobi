@@ -200,6 +200,20 @@ export function createOpenWorld(api){
   cityAsset('building_e',-80,-790,26,.1);cityAsset('building_f',-45,-805,24,1.3);
   cityAsset('building_g',-115,-815,22,2.2);cityAsset('building_h',-55,-760,23,3.1);
   for(const p of [[-90,-805],[10,-790],[720,-180],[710,-130],[670,-650]])model('assets/models/world-assets/real_time_strategy_pack/Market_FirstAge_Level1.glb',p[0],p[1],15,0,.9);
+  const cityServiceProps=[
+    ['assets/models/world-assets/medieval_village_pack/Blacksmith.glb',724,-104,9],
+    ['assets/models/world-assets/medieval_village_pack/Inn.glb',682,-210,10],
+    ['assets/models/world-assets/medieval_village_pack/Stable.glb',-690,448,9],
+    ['assets/models/world-assets/medieval_village_pack/MarketStand_1.glb',650,-580,5],
+    ['assets/models/world-assets/medieval_village_pack/MarketStand_2.glb',680,-580,5],
+    ['assets/models/world-assets/house_interior_pack/Bookshelf.glb',625,-665,3],
+    ['assets/models/world-assets/house_interior_pack/Fireplace.glb',650,-665,3],
+    ['assets/models/world-assets/house_interior_pack/Light_Chandelier.glb',690,-680,4],
+    ['assets/models/world-assets/ships_pack/Sail_ship.glb',-80,-880,14],
+    ['assets/models/world-assets/ships_pack/BoatWSail.glb',-25,-850,7],
+    ['assets/models/world-assets/real_time_strategy_pack/Windmill_FirstAge.glb',-760,470,15]
+  ];
+  for(const [path,x,z,h] of cityServiceProps)model(path,x,z,h,0,1);
   worldScene('assets/models/regions/medieval-mmo-starter-realm.glb',places[0].x,places[0].z,142,Math.PI*.08);
   // Each smaller settlement gets a recognizable landmark rather than another copy of the capital.
   function buildMistObservatory(x,z){
@@ -247,6 +261,14 @@ export function createOpenWorld(api){
     const head=sphere(group,0,2.0,0,.28,mat(0xe3bd9a),1);head.scale.set(.9,1.1,.9);
     const hood=new THREE.Mesh(new THREE.ConeGeometry(.35,.5,7),mat(data.variant%2?0x354b5f:0x664b39));hood.position.y=2.4;group.add(hood);
     box(group,0,.3,0,.62,.45,.48,mat(0x54483d));
+    if(data.model){
+      fetchGLB(data.model).then(gltf=>{
+        const clone=gltf.scene.clone(true),bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3()),scale=2.35/Math.max(.01,size.y);
+        clone.scale.setScalar(scale);clone.position.y=-bounds.min.y*scale;
+        clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+        body.visible=false;head.visible=false;hood.visible=false;group.add(clone);
+      }).catch(()=>{});
+    }
     const label=nameSprite(data.name);group.add(label);group.userData.home=new THREE.Vector3(data.x,0,data.z);group.userData.roaming=!!data.roaming;group.userData.roamPhase=Math.random()*6.28;
     const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,7,22),gold);halo.rotation.x=Math.PI/2;halo.position.y=.09;group.add(halo);group.userData.halo=halo;
     root.add(group);npcs.push(group);return group;
@@ -272,15 +294,17 @@ export function createOpenWorld(api){
     {id:'toma',name:'Toma',role:'Seyyah ve aşçı',place:6,x:-420,z:58,variant:2,greeting:'Gümüşorman çevresindeki meyve ve otlar uzun yolculuklar için çok değerli.',quest:'silver-provisions'},
     {id:'vela',name:'Vela',role:'Liman haritacısı',place:7,x:42,z:-458,variant:3,greeting:'Kıyıdaki eski seyir noktasını ziyaret edersen sana yeni rotalar gösterebilirim.',quest:'moon-route'},
     {id:'orhan',name:'Orhan',role:'Güneşhisar bahçıvanı',place:8,x:462,z:80,variant:2,greeting:'Ovanın meyve bahçelerinde bolca erzak var. Topladıklarını han mutfağında pişirebilirsin.',quest:'sun-orchard'},
-    {id:'duru',name:'Duru',role:'Otomobil galerisi işletmecisi',place:9,x:700,z:-138,variant:3,greeting:'Dişliova’da dört farklı gezgin aracı sergiliyoruz. Satın aldığın aracı meydandaki otoparktan alabilirsin.',shop:'vehicle'},
-    {id:'koral',name:'Koral',role:'Usta tamirci',place:9,x:752,z:-184,variant:1,greeting:'Araç bakımı, lastik kontrolü ve motor ayarı yaparım. Uzun yollar için aracını sağlam tut.',shop:'garage'},
-    {id:'ekin',name:'Ekin',role:'Posta dağıtım sorumlusu',place:9,x:735,z:-122,variant:2,greeting:'Şehirler arasında mektup ve paket taşıyan gezginlere ücret ödüyoruz.',job:'courier'},
-    {id:'lalin',name:'Lalin',role:'Berber ve saç tasarımcısı',place:10,x:650,z:-606,variant:4,greeting:'Yeni saç modelleri ve renkleriyle görünümünü değiştirebilirim.',shop:'barber'},
-    {id:'mara',name:'Mara',role:'Terzi',place:10,x:685,z:-650,variant:5,greeting:'Pelerin ve kıyafet renklerini seç. Her şehirde farklı kumaşlar bulabilirsin.',shop:'tailor'},
-    {id:'elya',name:'Elya',role:'Büyü kitapçısı',place:10,x:630,z:-650,variant:4,greeting:'Işık, şifa ve yol bulma üzerine eski kitaplar satıyorum. Kitapları öğrenince büyü menüsünden kullanabilirsin.',shop:'spell'},
-    {id:'beril',name:'Beril',role:'Pazar yöneticisi',place:10,x:680,z:-590,variant:2,greeting:'Panayır tezgâhları için meyve ve ot hazırlayan yardımcılar arıyorum.',job:'market'},
-    {id:'tuna',name:'Tuna',role:'Ahır sorumlusu',place:11,x:-700,z:400,variant:1,greeting:'Atların yemlenmesine ve ahırın düzenlenmesine yardım edebilirsin.',job:'stable'},
-    {id:'nare',name:'Nare',role:'Liman etkinlik düzenleyicisi',place:12,x:-100,z:-760,variant:3,greeting:'Taçliman’da belirli saatlerde deniz feneri şenlikleri ve müzik geceleri düzenlenir.',job:'festival'}
+    {id:'duru',name:'Duru',role:'Otomobil galerisi işletmecisi',place:9,x:700,z:-138,variant:3,model:'assets/models/world-assets/modular_women/Formal.glb',greeting:'Dişliova’da dört farklı gezgin aracı sergiliyoruz. Satın aldığın aracı meydandaki otoparktan alabilirsin.',shop:'vehicle'},
+    {id:'koral',name:'Koral',role:'Usta tamirci',place:9,x:752,z:-184,variant:1,model:'assets/models/world-assets/modular_men/Worker.glb',greeting:'Araç bakımı, lastik kontrolü ve motor ayarı yaparım. Uzun yollar için aracını sağlam tut.',shop:'garage',job:'garage'},
+    {id:'ekin',name:'Ekin',role:'Posta dağıtım sorumlusu',place:9,x:735,z:-122,variant:2,model:'assets/models/world-assets/modular_men/Casual.glb',greeting:'Şehirler arasında mektup ve paket taşıyan gezginlere ücret ödüyoruz.',job:'courier'},
+    {id:'lalin',name:'Lalin',role:'Berber ve saç tasarımcısı',place:10,x:650,z:-606,variant:4,model:'assets/models/world-assets/modular_women/Casual.glb',greeting:'Yeni saç modelleri ve renkleriyle görünümünü değiştirebilirim.',shop:'barber'},
+    {id:'mara',name:'Mara',role:'Terzi',place:10,x:685,z:-650,variant:5,model:'assets/models/world-assets/modular_women/Formal.glb',greeting:'Pelerin ve kıyafet renklerini seç. Her şehirde farklı kumaşlar bulabilirsin.',shop:'tailor'},
+    {id:'elya',name:'Elya',role:'Büyü kitapçısı',place:10,x:630,z:-650,variant:4,model:'assets/models/world-assets/modular_women/Witch.glb',greeting:'Işık, şifa ve yol bulma üzerine eski kitaplar satıyorum. Kitapları öğrenince büyü menüsünden kullanabilirsin.',shop:'spell'},
+    {id:'beril',name:'Beril',role:'Pazar yöneticisi',place:10,x:680,z:-590,variant:2,model:'assets/models/world-assets/modular_women/Worker.glb',greeting:'Panayır tezgâhları için meyve ve ot hazırlayan yardımcılar arıyorum.',job:'market'},
+    {id:'tuna',name:'Tuna',role:'Ahır sorumlusu',place:11,x:-700,z:400,variant:1,model:'assets/models/world-assets/modular_men/Farmer.glb',greeting:'Atların yemlenmesine ve ahırın düzenlenmesine yardım edebilirsin.',job:'stable'},
+    {id:'nare',name:'Nare',role:'Liman etkinlik düzenleyicisi',place:12,x:-100,z:-760,variant:3,model:'assets/models/world-assets/modular_women/Adventurer.glb',greeting:'Taçliman’da belirli saatlerde deniz feneri şenlikleri ve müzik geceleri düzenlenir.',job:'festival'},
+    {id:'pamir',name:'Pamir',role:'Çiftlik sahibi',place:11,x:-748,z:418,variant:0,model:'assets/models/world-assets/modular_men/Farmer.glb',greeting:'Rüzgârtepe çiftliğinde atlara bakmak ve ürünleri pazara götürmek için yardımcı arıyorum.',job:'stable'},
+    {id:'feray',name:'Feray',role:'Kıyı kitapçısı',place:12,x:-45,z:-760,variant:4,model:'assets/models/world-assets/modular_women/Worker.glb',greeting:'Fener çevresindeki eski kütüphanede ışık ve yön bulma kitapları bulabilirsin.',shop:'spell'}
   ];
   npcData.forEach(addNPC);
   // Wandering civilians and guards make town squares feel occupied.
