@@ -212,6 +212,7 @@ for(let i=0;i<115;i++){
 function makeActor(role = 'player', kind = 'guard') {
   const root = new THREE.Group();
   const rig = new THREE.Group(); root.add(rig);
+  const hairGroup = new THREE.Group(); root.add(hairGroup);
   const isPlayer = role === 'player';
   const palette = isPlayer ? { body: mats.black, cloth: mats.cloth, accent: mats.red, head: mats.white, eyes: mats.red } : {
     body: kind === 'oni' ? mats.oni : kind === 'shade' ? mats.shade : kind === 'mystic' ? mats.mystic : mats.archer,
@@ -233,7 +234,7 @@ function makeActor(role = 'player', kind = 'guard') {
   // Hair / hood silhouette.
   if (isPlayer) {
     for (let i = 0; i < 7; i++) {
-      const spike = mesh(new THREE.ConeGeometry(.105, .48 + (i % 3) * .08, 6), mats.white, rig,
+      const spike = mesh(new THREE.ConeGeometry(.105, .48 + (i % 3) * .08, 6), mats.white, hairGroup,
         (i - 3) * .09, 2.31 + (i % 2) * .04, -.12 - Math.abs(i - 3) * .025);
       spike.rotation.z = (i - 3) * -.16; spike.rotation.x = -.45;
     }
@@ -339,7 +340,7 @@ function makeActor(role = 'player', kind = 'guard') {
   fill.position.x = -.5;
   if (!isPlayer) { barGroup.position.set(0, 2.92, 0); barGroup.renderOrder = 20; root.add(barGroup); }
   root.userData = {
-    rig, torso, arms, forearms, legs, knees, scarf, orb, sword, blade, core, halo, glow, cape, spiritCharm, isPlayer, kind,
+    rig, hairGroup, torso, arms, forearms, legs, knees, scarf, orb, sword, blade, core, halo, glow, cape, chestPlate, spiritCharm, isPlayer, kind,
     hp, maxHp: hp, barGroup, fill, walk: Math.random() * 3, cast: 0, hit: 0, knock: new THREE.Vector3(),
     dead: false, death: 0, respawn: 0, spawnPosition: new THREE.Vector3(), leap: 0, wave: 0, aiClock: Math.random() * 1.4, strafe: Math.random() < .5 ? -1 : 1
   };
@@ -607,6 +608,15 @@ if (restoreCampaignOnLoad) {
 }
 openWorld = createOpenWorld({
   THREE, scene, player, fetchGLB, addEnemy, toast, gainXP, saveProgress,
+  applyHairStyle(style,color) {
+    const hair=player.userData.hairGroup;if(!hair)return;
+    const scales=[1,1.16,.82,1.3];hair.scale.set(scales[(style||0)%scales.length],1,scales[(style||0)%scales.length]);
+    hair.traverse(o=>{if(o.isMesh&&o.material?.color)o.material.color.setHex(color||0xe2bd8b);});
+  },
+  applyOutfitColor(color) {
+    if(player.userData.cape?.material?.color)player.userData.cape.material.color.setHex(color);
+    if(player.userData.chestPlate?.material?.color)player.userData.chestPlate.material.color.setHex(color);
+  },
   heal(amount) { health = Math.min(maxHealth, health + amount); hud(); },
   damagePlayer(amount) {
     health = Math.max(0, health - amount); sfx('hurt');
@@ -713,15 +723,20 @@ function update(dt) {
   const screenRight = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const move = screenRight.multiplyScalar(moveX).add(forward.clone().multiplyScalar(moveY));
   const moving = move.lengthSq() > .015;
-  if (moving) {
+  const driving = openWorld?.updateVehicleMotion(dt, moveX, moveY) || false;
+  if (moving && !driving) {
     move.normalize(); lastFacing.copy(move);
     player.position.addScaledVector(move, 4.7 * dt);
     player.rotation.y = Math.atan2(move.x, move.z);
   }
+  if (driving) {
+    const vehicleYaw=openWorld?.getVehicleYaw?.();
+    if(Number.isFinite(vehicleYaw)){yaw=vehicleYaw;lastFacing.set(Math.sin(yaw),0,Math.cos(yaw));}
+  }
   const inDungeon = openWorld?.isInsideDungeon() || false;
   const room = inDungeon ? openWorld.getCurrentRoom() : null;
-  player.position.x = inDungeon ? THREE.MathUtils.clamp(player.position.x, room.x - 31, room.x + 31) : THREE.MathUtils.clamp(player.position.x, -525, 525);
-  player.position.z = inDungeon ? THREE.MathUtils.clamp(player.position.z, room.z - 28, room.z + 28) : THREE.MathUtils.clamp(player.position.z, -525, 525);
+  player.position.x = inDungeon ? THREE.MathUtils.clamp(player.position.x, room.x - 31, room.x + 31) : THREE.MathUtils.clamp(player.position.x, -940, 940);
+  player.position.z = inDungeon ? THREE.MathUtils.clamp(player.position.z, room.z - 28, room.z + 28) : THREE.MathUtils.clamp(player.position.z, -940, 940);
   player.userData.leap = Math.max(0, (player.userData.leap || 0) - dt);
   player.position.y = player.userData.leap > 0 ? Math.sin((1 - player.userData.leap / .38) * Math.PI) * .42 : 0;
 
@@ -756,7 +771,7 @@ function update(dt) {
     updateActor(e, dt, d > 2.2);
     u.barGroup.quaternion.copy(camera.quaternion);
   }
-  updateActor(player, dt, moving);
+  updateActor(player, dt, moving && !driving);
 
   for(let i=waveEffects.length-1;i>=0;i--){const fx=waveEffects[i];fx.life-=dt;fx.mesh.material.opacity=Math.max(0,fx.life/.3);fx.mesh.scale.setScalar(1+(1-fx.life/.3)*.45);if(fx.life<=0){scene.remove(fx.mesh);fx.mesh.geometry.dispose();fx.mesh.material.dispose();waveEffects.splice(i,1);}}
   for (let i = projectiles.length - 1; i >= 0; i--) {
