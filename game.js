@@ -735,8 +735,8 @@ function update(dt) {
   }
   const inDungeon = openWorld?.isInsideDungeon() || false;
   const room = inDungeon ? openWorld.getCurrentRoom() : null;
-  player.position.x = inDungeon ? THREE.MathUtils.clamp(player.position.x, room.x - 31, room.x + 31) : THREE.MathUtils.clamp(player.position.x, -940, 940);
-  player.position.z = inDungeon ? THREE.MathUtils.clamp(player.position.z, room.z - 28, room.z + 28) : THREE.MathUtils.clamp(player.position.z, -940, 940);
+  player.position.x = inDungeon ? THREE.MathUtils.clamp(player.position.x, room.x - 31, room.x + 31) : THREE.MathUtils.clamp(player.position.x, -1320, 1320);
+  player.position.z = inDungeon ? THREE.MathUtils.clamp(player.position.z, room.z - 28, room.z + 28) : THREE.MathUtils.clamp(player.position.z, -1320, 1320);
   player.userData.leap = Math.max(0, (player.userData.leap || 0) - dt);
   player.position.y = player.userData.leap > 0 ? Math.sin((1 - player.userData.leap / .38) * Math.PI) * .42 : 0;
 
