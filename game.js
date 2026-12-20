@@ -8,7 +8,7 @@ const $ = (s) => document.querySelector(s);
 const host = $('#view');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8fcbea);
-scene.fog = new THREE.Fog(0xb5ddec, 42, 145);
+scene.fog = new THREE.Fog(0xb5ddec, 220, 980);
 const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 3000);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
@@ -82,7 +82,7 @@ function applyPBR(mat, key, repeat = 3) {
   };
   assign('albedo','map',true); assign('normal','normalMap'); assign('roughness','roughnessMap'); mat.needsUpdate=true;
 }
-applyPBR(mats.ground, 'forest_ground', 18); applyPBR(mats.path, 'sand_path', 8);
+applyPBR(mats.ground, 'forest_ground', 180); applyPBR(mats.path, 'sand_path', 8);
 applyPBR(mats.bark, 'cedar_bark', 2); applyPBR(mats.leaf, 'moss', 2); applyPBR(mats.leaf2, 'moss', 2);
 applyPBR(mats.cloth, 'dark_cloth', 2); applyPBR(mats.dark, 'dark_cloth', 2); applyPBR(mats.black, 'dark_cloth', 2); applyPBR(mats.red, 'red_cloth', 2);
 const woodMat = material(0x785039, .72), waterMat = material(0x315d68, .22, .18); applyPBR(woodMat, 'temple_wood', 2); applyPBR(waterMat, 'water', 3);
