@@ -26,6 +26,19 @@ This is a larger playable-world foundation, not a finished Genshin-sized commerc
 - GitHub Pages: open the repository Pages URL.
 - Android: the Build Shadow Shinobi Android APK workflow packages the local Three.js runtime, game.js, openworld.js and all assets.
 
+
+## 0.20 Open-world expansion
+- Open-world-first start: the capital plaza is now the starting point; the former five-stage kill-count tutorial no longer blocks access to exploration.
+- Expanded from six settlements to nine: Aydınlık Krallık, Kristal Göl Kasabası, Yelkovan Limanı, Buzdişi Köyü, Sis Tepe Köyü, Kor Vadisi, Gümüşorman Şehri, Ayışığı Limanı and Güneşhisar.
+- Expanded from nine to twelve named biome regions and added connecting roads between the new settlements.
+- Expanded from four to seven separate dungeon spaces. New Rootbound, Stormvault and Crystal Spire rooms have distinct forest-root, wind-ring and crystal-shard architecture, while each dungeon keeps its own rune order.
+- Expanded from three to six regional bosses. The three original key guardians still provide the three keys for the Efsanevi Zindan; the three new regional guardians are optional rewards and do not consume key slots. Boss phases and their existing slam, ranged-caster and charging AI styles are retained.
+- Added six named town characters with quest offers, nine additional quests, eight wilderness enemy camps (sixteen nearby-aggro enemies), three animal model variants and additional fruit gathering areas.
+- Added licensed CC0 GLB art for four village house variants, deer/wolf/fox models and dungeon arches, pillars, stairs, torches and treasure chests. Their source/license notices are stored in `assets/models/licenses/`.
+- The Android packaging workflow now bundles the missing Three.js `BufferGeometryUtils.js` dependency required by `GLTFLoader`, smoke-tests the local loader import, and downloads the CC0 art assets before copying them into the app package.
+
+**Testing note:** GitHub Actions can confirm JavaScript syntax and APK compilation, but it cannot prove that the Android WebView launches correctly on every device. Device launch and frame-rate testing remain required. This build is an expanded playable-world prototype, not a finished commercial Genshin-scale production.
+
 ## 0.18 Asset update
 - Corrected the CC0 model download loop so each of the 13 model entries is downloaded and recorded in `assets/models/manifest.json`.
 - Added the 116-piece, 219,108-triangle Medieval MMO Starter Realm scene (4.98 MB GLB) to the capital area. Its pack page states CC0 1.0 Universal.
