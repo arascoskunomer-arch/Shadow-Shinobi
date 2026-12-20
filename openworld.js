@@ -127,12 +127,12 @@ export function createOpenWorld(api){
   function buildTown(place,index){
     const {x,z}=place,colors=[0x9e7655,0xb3875c,0x8a6555,0x9ca9a8];
     const houseVariants=[1,2,3,4].map(n=>'assets/models/architecture/quaternius-house-'+n+'.glb');
-    const houseCount=index>=6?24:index>=4?14:20;
-    const wallCount=index>=6?28:index>=4?16:22;
+    const houseCount=index>=5?24:index>=4?14:20;
+    const wallCount=index>=5?28:index>=4?16:22;
     for(let i=0;i<houseCount;i++){
       const a=i*Math.PI/10,rad=i<12?25:42,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
       const type=i%9;
-      const housePath=index>=6?houseVariants[(i+index)%houseVariants.length]:'assets/models/architecture/house.glb';
+      const housePath=index>=5?houseVariants[(i+index)%houseVariants.length]:'assets/models/architecture/house.glb';
       model(type===0?'assets/models/architecture/hall.glb':type===1?'assets/models/architecture/tower.glb':housePath,px,pz,type===0?19:type===1?24:14,a+Math.PI/2,.9+(i%3)*.1);
       if(i%3===2)model('assets/models/architecture/tree.glb',px+8,pz+4,7,a,.9);
     }
@@ -256,7 +256,7 @@ export function createOpenWorld(api){
   ];
   for(const b of miniBosses){
     const e=addEnemy(b.kind,b.x,b.z);const u=e.userData;
-    u.miniBoss=true;u.miniBossId=b.id;u.aiStyle=b.style;u.maxHp=u.hp=b.hp;u.specialTimer=2.2;u.phase=1;u.keyDropped=false;e.scale.setScalar(1.75);
+    u.miniBoss=true;u.miniBossId=b.id;u.aiStyle=b.style;u.keyRequired=b.keyRequired!==false;u.maxHp=u.hp=b.hp;u.specialTimer=2.2;u.phase=1;u.keyDropped=false;e.scale.setScalar(1.75);
     const aura=new THREE.Mesh(new THREE.TorusGeometry(1.7,.08,8,32),new THREE.MeshBasicMaterial({color:b.color,transparent:true,opacity:.72}));aura.rotation.x=Math.PI/2;aura.position.y=.12;e.add(aura);u.bossAura=aura;
     const weak=sphere(e,0,1.85,.32,.32,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:1.8}),2);weak.userData.weakPoint=true;u.weakPoint=weak;
     const crown=sphere(e,0,3.0,0,.38,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:.8}),1);u.crown=crown;
@@ -529,7 +529,7 @@ export function createOpenWorld(api){
       const body=sphere(g,0,.48,0,.42,fur,1);body.scale.set(1,.85,1.35);sphere(g,0,.75,.38,.23,fur,1);
       for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.42,3,6),fur);ear.position.set(side*.12,1.13,.35);ear.rotation.z=side*.16;g.add(ear);}
       for(const side of [-1,1]){const foot=sphere(g,side*.2,.12,.23,.14,faunaMats.dark,1);foot.scale.set(1,.5,1.4);}
-    }else{
+    }else if(kind==='bird'){
       sphere(g,0,.45,0,.33,fur,1).scale.set(1.3,.75,1);
       for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(.7,.07,.24),faunaMats.dark);wing.position.set(side*.35,.52,0);g.add(wing);}
       const beak=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,5),gold);beak.rotation.x=Math.PI/2;beak.position.set(0,.46,.32);g.add(beak);
