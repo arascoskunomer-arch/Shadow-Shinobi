@@ -385,13 +385,14 @@ export function createOpenWorld(api){
   for(let i=0;i<4;i++){const a=i*2.1,r=20+(i%6)*6;addHarvest(-230+Math.cos(a)*r,215+Math.sin(a)*r);}
   for(let i=0;i<4;i++){const a=i*2.3,r=26+(i%5)*5;addHarvest(165+Math.cos(a)*r,-145+Math.sin(a)*r);}
   let currentTarget=null;
+  let currentRoom=null;
   function enterDungeon(d){
     if(d.locked&&state.keys<3){toast(`Kapı kilitli · ${3-state.keys} anahtar daha gerekli`);return;}
     if(!returnPosition)returnPosition=player.position.clone();
-    currentDungeon=d;player.position.set(d.roomX,0,d.roomZ+18);toast(d.name+' keşfi başladı');closeModal();
+    currentDungeon=d;currentRoom={x:d.roomX,z:d.roomZ};player.position.set(d.roomX,0,d.roomZ+18);toast(d.name+' keşfi başladı');closeModal();
   }
   function exitDungeon(){
-    if(!currentDungeon)return;player.position.copy(returnPosition||new THREE.Vector3(0,0,0));returnPosition=null;toast('Dış dünyaya döndün');currentDungeon=null;closeModal();
+    if(!currentDungeon)return;player.position.copy(returnPosition||new THREE.Vector3(0,0,0));returnPosition=null;toast('Dış dünyaya döndün');currentDungeon=null;currentRoom=null;closeModal();
   }
   function interactTarget(target){
     if(!target)return;
@@ -486,5 +487,5 @@ export function createOpenWorld(api){
   }
   function onCrystal(){state.crystals++;questProgress('crystal',1);persist();}
   refreshQuestHud();
-  return {update,updateBoss,onEnemyDefeated,onCrystal,state,questList,dungeons,places,enterDungeon,closeModal};
+  return {update,updateBoss,onEnemyDefeated,onCrystal,state,questList,dungeons,places,enterDungeon,closeModal,isInsideDungeon:()=>!!currentDungeon,getCurrentRoom:()=>currentRoom};
 }
