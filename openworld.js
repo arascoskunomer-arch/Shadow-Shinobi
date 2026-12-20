@@ -128,6 +128,8 @@ export function createOpenWorld(api){
   for(const segment of cityRoads)road(segment[0],segment[1],3.6);
   // Asset loader with a procedural fallback to avoid a blank world when a file is unavailable.
   const modelCache=new Map();
+  const worldStaticModels=[];
+  let worldLodClock=0;
   function worldScene(path,x,z,desiredFootprint=128,yaw=0){
     if(!modelCache.has(path))modelCache.set(path,fetchGLB(path));
     modelCache.get(path).then(gltf=>{
@@ -138,7 +140,7 @@ export function createOpenWorld(api){
       const offset=new THREE.Vector3(center.x,0,center.z).multiplyScalar(scale).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
       clone.scale.setScalar(scale);clone.rotation.y=yaw;
       clone.position.set(x-offset.x,-bounds.min.y*scale,z-offset.z);
-      root.add(clone);
+      root.add(clone);worldStaticModels.push(clone);
       toast('Aydınlık Krallık · yeni kasaba yapıları yüklendi');
     }).catch(error=>console.warn('World scene asset fallback:',path,error));
   }
@@ -147,7 +149,7 @@ export function createOpenWorld(api){
     modelCache.get(path).then(gltf=>{
       const clone=gltf.scene.clone(true);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
       const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3()),s=targetHeight/Math.max(.01,size.y);
-      clone.scale.setScalar(s*scaleExtra);clone.position.set(x,-bounds.min.y*s*scaleExtra,z);clone.rotation.y=yaw;root.add(clone);
+      clone.scale.setScalar(s*scaleExtra);clone.position.set(x,-bounds.min.y*s*scaleExtra,z);clone.rotation.y=yaw;root.add(clone);worldStaticModels.push(clone);
     }).catch(()=>{});
   }
   function fallbackHouse(x,z,color=0x9c7654){
@@ -982,6 +984,15 @@ export function createOpenWorld(api){
   function update(dt){
     updateWorldEvent();
     updateAmbientLife(dt);
+    worldLodClock-=dt;
+    if(worldLodClock<=0){
+      worldLodClock=.65;
+      const px=player.position.x,pz=player.position.z;
+      for(const item of worldStaticModels){
+        const dx=item.position.x-px,dz=item.position.z-pz;
+        item.visible=dx*dx+dz*dz<560*560;
+      }
+    }
     for(const n of npcs){const d=n.userData.data;n.userData.halo.rotation.z+=dt*.65; if(n.userData.roaming){n.userData.roamPhase+=dt*.35;n.position.x=n.userData.home.x+Math.sin(n.userData.roamPhase)*3.2;n.position.z=n.userData.home.z+Math.cos(n.userData.roamPhase*.83)*2.6;} n.userData.halo.material.opacity=.45+Math.sin(performance.now()*.002+d.x)*.25;}
     const target=findTarget();currentTarget=target?target.object:null;
     for(const st of cookStations){st.flames.forEach((f,i)=>{f.scale.y=.85+Math.sin(performance.now()*.008+i)*.14;f.rotation.y+=dt*(i?1.3:.7);});st.light.intensity=1.0+Math.sin(performance.now()*.006)*.22;}
