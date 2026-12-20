@@ -239,10 +239,12 @@ export function createOpenWorld(api){
     // The light beam / frozen rune / fire ring motif differs per room.
     for(let i=0;i<d.seq.length;i++){
       const px=x+(i-(d.seq.length-1)/2)*10,pz=z-10;
-      const base=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,1.2,8),wallColor);base.position.set(px,.6,pz);room.add(base);
-      const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(1.15,1),new THREE.MeshStandardMaterial({color:d.color,emissive:d.color,emissiveIntensity:.38,metalness:.25,roughness:.22}));crystal.position.set(px,2,pz);room.add(crystal);
-      const halo=new THREE.Mesh(new THREE.TorusGeometry(1.55,.07,8,28),new THREE.MeshBasicMaterial({color:d.color,transparent:true,opacity:.58}));halo.rotation.x=Math.PI/2;halo.position.set(px,1.15,pz);room.add(halo);
-      runeTargets.push({dungeonId:d.id,index:i,position:new THREE.Vector3(px,0,pz),crystal,halo,lit:false});
+      const runeGroup=new THREE.Group();
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,1.2,8),wallColor);base.position.y=.6;runeGroup.add(base);
+      const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(1.15,1),new THREE.MeshStandardMaterial({color:d.color,emissive:d.color,emissiveIntensity:.38,metalness:.25,roughness:.22}));crystal.position.y=2;runeGroup.add(crystal);
+      const halo=new THREE.Mesh(new THREE.TorusGeometry(1.55,.07,8,28),new THREE.MeshBasicMaterial({color:d.color,transparent:true,opacity:.58}));halo.rotation.x=Math.PI/2;halo.position.y=1.15;runeGroup.add(halo);
+      runeGroup.position.set(px,0,pz);room.add(runeGroup);
+      runeObjects.push({dungeonId:d.id,index:i,position:new THREE.Vector3(px,0,pz),group:runeGroup,crystal,halo,lit:false});
     }
     // Room-specific scenery.
     if(d.kind==='water'){
@@ -272,11 +274,11 @@ export function createOpenWorld(api){
     {id:'ice-crypt',title:'Buz Mahzeninin Mührü',desc:'Buz Mahzenindeki üç rünü doğru sıraya diz.',type:'puzzle',target:1,reward:200,giver:'kael',progress:0,accepted:false,claimed:false,dungeon:'ice'},
     {id:'keys',title:'Üç Kadim Anahtar',desc:'Üç bölgenin mini-bosslarını yenerek anahtarları topla.',type:'keys',target:3,reward:400,giver:'yuki',progress:0,accepted:false,claimed:false}
   ];
+  const solved=new Set();
   try{
     const saved=JSON.parse(localStorage.getItem('shadow-shinobi-world')||'null');
     if(saved){Object.assign(state,saved.state||{});for(const q of questList){const old=(saved.quests||[]).find(v=>v.id===q.id);if(old)Object.assign(q,old);}for(const id of saved.solved||[])solved.add(id);}
   }catch(_){}
-  const solved=new Set();
   function persist(){
     try{localStorage.setItem('shadow-shinobi-world',JSON.stringify({state,quests:questList.map(({id,progress,accepted,claimed})=>({id,progress,accepted,claimed})),solved:[...solved]}));}catch(_){}
     saveProgress?.();
@@ -375,22 +377,13 @@ export function createOpenWorld(api){
     const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),deepGrass);bush.position.y=.95;bush.scale.set(1.2,.9,1.05);g.add(bush);
     for(let i=0;i<5;i++){const f=sphere(g,Math.cos(i*1.256)*.85,1.2+(i%2)*.25,Math.sin(i*1.256)*.75,.23,fruitMat[i%3],1);}
     const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.035,6,24),new THREE.MeshBasicMaterial({color:0xe4d78c,transparent:true,opacity:.55}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
-    root.add(g);harvestables.push({group:g,type,used:false});
+    root.add(g);harvestables.push({group:g,type,kind:'harvest',used:false});
   }
   for(let i=0;i<34;i++){
     const a=i*2.399,r=26+(i%8)*7,x=-140+Math.cos(a)*r,z=-105+Math.sin(a)*r;addHarvest(x,z);
   }
   for(let i=0;i<20;i++){const a=i*2.1,r=20+(i%6)*6;addHarvest(-230+Math.cos(a)*r,215+Math.sin(a)*r);}
   for(let i=0;i<18;i++){const a=i*2.3,r=26+(i%5)*5;addHarvest(165+Math.cos(a)*r,-145+Math.sin(a)*r);}
-  const runeObjects=[];
-  for(const d of dungeons){
-    for(let i=0;i<d.seq.length;i++){
-      const p=new THREE.Group();const crystal=sphere(p,0,1.4,0,.45,new THREE.MeshStandardMaterial({color:d.color,emissive:d.color,emissiveIntensity:.5}),2);
-      const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.07,7,24),gold);ring.rotation.x=Math.PI/2;ring.position.y=.12;p.add(ring);
-      p.position.set(d.x+(i-(d.seq.length-1)/2)*4,0,d.z+8);root.add(p);
-      runeObjects.push({group:p,dungeonId:d.id,index:i,crystal,lit:false});
-    }
-  }
   let currentTarget=null;
   function enterDungeon(d){
     if(d.locked&&state.keys<3){toast(`Kapı kilitli · ${3-state.keys} anahtar daha gerekli`);return;}
@@ -426,9 +419,9 @@ export function createOpenWorld(api){
     const items=[];
     for(const n of npcs)items.push({kind:'npc',object:n,pos:n.position,label:n.userData.data.name,priority:1});
     for(const h of harvestables)if(!h.used)items.push({kind:'harvest',object:h,pos:h.group.position,label:'Meyve çalısı',priority:2});
-    for(const d of dungeons)items.push({kind:'portal',object:d,pos:new THREE.Vector3(d.x,0,d.z),label:d.name,priority:0});
-    for(const r of runeObjects)if(currentDungeon?.id===r.dungeonId&&!r.lit)items.push({kind:'rune',object:{rune:r},pos:r.group.position,label:'Rün mührü',priority:0});
-    if(currentDungeon){items.push({kind:'exit',object:currentDungeon.room.userData.exit,pos:currentDungeon.room.userData.exit.position,label:'Dış dünyaya dön',priority:0});}
+    for(const d of dungeons)items.push({kind:'portal',object:{kind:'portal',dungeon:d},pos:new THREE.Vector3(d.x,0,d.z),label:d.name,priority:0});
+    for(const r of runeObjects)if(currentDungeon?.id===r.dungeonId&&!r.lit)items.push({kind:'rune',object:{kind:'rune',rune:r},pos:r.group.position,label:'Rün mührü',priority:0});
+    if(currentDungeon){items.push({kind:'exit',object:{kind:'exit'},pos:currentDungeon.room.userData.exit.position,label:'Dış dünyaya dön',priority:0});}
     return items;
   }
   function findTarget(){
