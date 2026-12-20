@@ -266,11 +266,11 @@ export function createOpenWorld(api){
   // Seven separately themed dungeon entrances; the final vault still requires all three guardian keys.
   const dungeons=[
     {id:'sunken',name:'Batık Tapınak',x:72,z:170,color:0x44d5de,seq:[1,0,2],kind:'water',hint:'Yankı aynalarının ışık sırasını çöz.'},
-    {id:'ice',name:'Buz Mahzeni',x:345,z:250,color:0x8edfff,seq:[2,1,0],kind:'ice',hint:'Buz levhalarındaki rünleri doğru sırayla etkinleştir.'},
+    {id:'ice',name:'Buz Mahzeni',x:345,z:250,color:0x8edfff,seq:[0,1,2],kind:'ice',puzzle:'reverse',hint:'Buz levhalarındaki işaretleri sondan başa izle.'},
     {id:'ember',name:'Kızıl Ocak',x:-340,z:-220,color:0xff9b51,seq:[0,2,3,1],kind:'fire',hint:'Dört ocak mührünü sırayla uyandır.'},
-    {id:'rootbound',name:'Kökaltı Mabedi',x:-475,z:-115,color:0x77d18b,seq:[2,0,3,1,4],kind:'forest',hint:'Beş yaşam çekirdeğini doğru sırayla uyandır.'},
-    {id:'stormvault',name:'Fırtına Kasası',x:35,z:-485,color:0xa0aaff,seq:[1,3,0,2,4],kind:'storm',hint:'Yükselen rüzgâr sütunlarının işaretlerini takip et.'},
-    {id:'crystalspire',name:'Kristal Kule',x:470,z:245,color:0xc49cff,seq:[4,1,3,0,2],kind:'crystal',hint:'Beş kristal düğümünü ışık halkasına göre sırala.'},
+    {id:'rootbound',name:'Kökaltı Mabedi',x:-475,z:-115,color:0x77d18b,seq:[0,1,2,3,4],kind:'forest',puzzle:'outside-in',hint:'Dış köklerden merkeze doğru ilerle.'},
+    {id:'stormvault',name:'Fırtına Kasası',x:35,z:-485,color:0xa0aaff,seq:[0,1,2,3,4],kind:'storm',puzzle:'wind-skip',hint:'Rüzgârın her ikinci sütununa basarak ilerle.'},
+    {id:'crystalspire',name:'Kristal Kule',x:470,z:245,color:0xc49cff,seq:[0,1,2,3,4],kind:'crystal',puzzle:'spiral',hint:'Kristalleri ışık halkasının spiral sırasıyla eşleştir.'},
     {id:'legend',name:'Efsanevi Zindan',x:0,z:410,color:0xb28aff,seq:[2,0,3,1],kind:'void',hint:'Üç kadim anahtar olmadan son kapı açılmaz.',locked:true}
   ];
   const rooms=[];
@@ -627,8 +627,13 @@ export function createOpenWorld(api){
     if(target.kind==='rune'){
       const r=target.rune,d=dungeons.find(v=>v.id===r.dungeonId),order=d.seq;
       if(solved.has(d.id)){toast('Bu zindan mührü zaten tamamlandı');return;}
-      const progress=d.progress||0,expected=order[progress];
-      if(r.index===expected){r.lit=true;r.crystal.material.emissiveIntensity=2.8;r.group.scale.setScalar(1.18);d.progress=progress+1;toast(`Rün doğru · ${d.progress}/${order.length}`);if(d.progress>=order.length)completeDungeon(d);}
+      const progress=d.progress||0;
+      let expected=order[progress];
+      if(d.puzzle==='reverse')expected=order[order.length-1-progress];
+      else if(d.puzzle==='outside-in')expected=order[progress%2===0?Math.floor(progress/2):order.length-1-Math.floor(progress/2)];
+      else if(d.puzzle==='wind-skip')expected=order[(progress*2)%order.length];
+      else if(d.puzzle==='spiral')expected=order[(progress*2+1)%order.length];
+      if(r.index===expected){r.lit=true;r.crystal.material.emissiveIntensity=2.8;r.group.scale.setScalar(1.18);d.progress=progress+1;toast(`Mühür doğru · ${d.progress}/${order.length}`);if(d.progress>=order.length)completeDungeon(d);}
       else{d.progress=0;for(const rr of runeObjects.filter(v=>v.dungeonId===d.id)){rr.lit=false;rr.crystal.material.emissiveIntensity=.5;rr.group.scale.setScalar(1);}toast('Sıra yanlış · mühürler sıfırlandı');}
       return;
     }
