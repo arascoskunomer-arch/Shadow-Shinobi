@@ -42,13 +42,39 @@
       <div class="eyebrow">A SHADOW RISES</div>
       <h1>SHADOW <span>SHINOBI</span></h1>
       <p>Dokuz yerleşim · on iki biyom · yedi farklı zindan · özgür keşif.</p>
-      <button id="startgame" type="button" onclick="const c=document.querySelector('#view canvas');if(c){document.getElementById('mainmenu').classList.add('off')}else{const l=document.getElementById('loading');l.innerHTML='3D SAHNE YÜKLENEMEDİ<br><small>İnternet bağlantısını kontrol edip oyunu yeniden aç.</small>';l.style.opacity='1'}">OYUNA BAŞLA</button>
+      <button id="startgame" type="button" onclick="if(window.__gameReady){document.getElementById('mainmenu').classList.add('off')}else{window.showStartupError(window.__startupError||'3D oyun motoru henüz başlatılamadı. Hata ayrıntısı bekleniyor.')}">OYUNA BAŞLA</button>
       <div class="menu-foot">MOBİL AÇIK DÜNYA · SÜRÜM 0.20</div>
     </div>
   </section>
+  <div id="startup-error" role="alert" aria-live="assertive"><strong>OYUN BAŞLATILAMADI</strong><span id="startup-error-detail">3D motor yüklenemedi.</span><button type="button" onclick="document.getElementById('startup-error').classList.remove('show')">KAPAT</button></div>
   <div id="loading">SHADOW SHINOBI<br><small>3D SAHNE YÜKLENİYOR…</small></div>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
-<script type="module" src="game.js?v=20"></script>
+<script>
+window.__gameReady = false;
+window.__startupError = '';
+window.showStartupError = function(message) {
+  const panel = document.getElementById('startup-error');
+  const detail = document.getElementById('startup-error-detail');
+  if (detail) detail.textContent = String(message || 'Bilinmeyen açılış hatası').slice(0, 260);
+  if (panel) panel.classList.add('show');
+};
+window.addEventListener('error', function(e) {
+  const msg = e && (e.message || (e.target && e.target.src) || 'Kaynak yüklenemedi');
+  window.__startupError = 'JavaScript/kaynak hatası: ' + msg;
+  window.showStartupError(window.__startupError);
+}, true);
+window.addEventListener('unhandledrejection', function(e) {
+  const msg = e && e.reason && (e.reason.message || String(e.reason));
+  window.__startupError = 'Modül hatası: ' + (msg || 'Bilinmeyen Promise hatası');
+  window.showStartupError(window.__startupError);
+});
+setTimeout(function() {
+  if (!window.__gameReady && !window.__startupError) {
+    window.__startupError = '3D motor 5 saniye içinde hazır olmadı. WebGL veya oyun modülü yüklenemedi.';
+  }
+}, 5000);
+</script>
+<script type="module" src="game.js?v=21"></script>
 </body>
 </html>
