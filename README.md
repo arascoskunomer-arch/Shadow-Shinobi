@@ -1,4 +1,4 @@
-# Shadow Shinobi — 0.10 Anime Fantasy Mobile 3D
+# Shadow Shinobi — 0.13 Anime Fantasy Mobile 3D
 
 A landscape-first, browser-based third-person 3D adventure prototype for GitHub Pages.
 
@@ -50,3 +50,9 @@ This is a debug APK for testing, not a store-signed release. The game content an
 
 ## Performance
 Texture filtering and renderer pixel ratio are limited for mobile use. Actual frame rate, touch response, audio loudness and visual quality must still be checked on the target Android phone.
+
+
+## 0.13 CC0 asset library
+- 24 original 2K PBR texture maps downloaded and verified from Poly Haven: 8 materials with albedo, normal and roughness maps. Their source pages, authors, source URLs and CC0 1.0 license are recorded in `assets/textures/polyhaven-manifest.json`.
+- 40 Kenney interface WAV sounds from the Kenney UI Audio repository, with CC0 1.0 license text and asset manifest in `assets/audio/kenney-ui/`.
+- Android packaging now includes the locally bundled texture and sound files; the game loads the real albedo, normal and roughness maps and keeps procedural fallback textures for failed loads.
