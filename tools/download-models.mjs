@@ -69,29 +69,12 @@ const models = [
   { id:'town-wall', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/wall.glb', output:'assets/models/architecture/wall.glb', description:'KayKit Medieval Hexagon wall segment; CC0 1.0.', minBytes:10000 },
   { id:'town-tree', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/tree.glb', output:'assets/models/architecture/tree.glb', description:'KayKit Medieval Hexagon decorative tree; CC0 1.0.', minBytes:10000 },
   { id:'town-rock', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rock.glb', output:'assets/models/architecture/rock.glb', description:'KayKit Medieval Hexagon decorative rock; CC0 1.0.', minBytes:10000 },
-  { id:'townsfolk-knight', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/knight.glb', output:'assets/models/people/knight.glb', description:'KayKit Character Pack Adventurers knight with original animation clips; CC0 1.0.', minBytes:100000 },
-  { id:'townsfolk-rogue', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rogue.glb', output:'assets/models/people/rogue.glb', description:'KayKit Character Pack Adventurers rogue with original animation clips; CC0 1.0.', minBytes:100000 },
-  { id:'townsfolk-barbarian', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/barbarian.glb', output:'assets/models/people/barbarian.glb', description:'KayKit Character Pack Adventurers barbarian with original animation clips; CC0 1.0.', minBytes:100000 },
-  { id:'mini-boss-orc', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/orc.glb', output:'assets/models/creatures/guardian-orc.glb', description:'Quaternius Ultimate Monsters orc with original animations; CC0 1.0.', minBytes:100000 }
-
-];
-for (const model of models) {
-  const size = await download(model.url, model.output, model.minBytes || 1);
-  manifest.assets.push({ ...model, license: 'CC0 1.0 (including noted royalty-free animation where applicable)', bytes: size });
-}
-const licenses = [
-  {
-    url: 'https://raw.githubusercontent.com/founden-bot/free-rigged-game-characters/main/LICENSE',
-    output: 'assets/models/licenses/free-rigged-game-characters-LICENSE'
-  },
   {
     url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/README.md',
     output: 'assets/models/licenses/char-02-source-README.md'
   }
 
-  ,{ url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Characters.txt', output:'assets/models/licenses/LICENSE-KayKit-Characters.txt' }
-  ,{ url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Village.txt', output:'assets/models/licenses/LICENSE-KayKit-Village.txt' }
-  ,{ url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-Quaternius.txt', output:'assets/models/licenses/LICENSE-Quaternius.txt' }
+  { url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Village.txt', output:'assets/models/licenses/LICENSE-KayKit-Village.txt' }
 
 ];
 for (const item of licenses) await download(item.url, item.output);
