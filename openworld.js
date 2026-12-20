@@ -427,9 +427,15 @@ export function createOpenWorld(api){
   const fruitMat=[mat(0xd94b48,.45),mat(0x8fbb53,.5),mat(0x9c70d8,.4)];
   function addHarvest(x,z,type='fruit'){
     const g=new THREE.Group();g.position.set(x,0,z);
-    const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),deepGrass);bush.position.y=.95;bush.scale.set(1.2,.9,1.05);g.add(bush);
-    for(let i=0;i<5;i++){const f=sphere(g,Math.cos(i*1.256)*.85,1.2+(i%2)*.25,Math.sin(i*1.256)*.75,.23,fruitMat[i%3],1);}
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.035,6,24),new THREE.MeshBasicMaterial({color:0xe4d78c,transparent:true,opacity:.55}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
+    if(type==='herb'){
+      const leafMat=mat(0x78b978,.82);
+      for(let i=0;i<7;i++){const a=i*Math.PI*2/7,leaf=new THREE.Mesh(new THREE.ConeGeometry(.17,.95,5),leafMat);leaf.position.set(Math.cos(a)*.35,.55,Math.sin(a)*.35);leaf.rotation.z=Math.cos(a)*.48;leaf.rotation.x=Math.sin(a)*.35;g.add(leaf);}
+      sphere(g,0,.95,0,.16,rune,1);
+    }else{
+      const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),deepGrass);bush.position.y=.95;bush.scale.set(1.2,.9,1.05);g.add(bush);
+      for(let i=0;i<5;i++)sphere(g,Math.cos(i*1.256)*.85,1.2+(i%2)*.25,Math.sin(i*1.256)*.75,.23,fruitMat[i%3],1);
+    }
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.035,6,24),new THREE.MeshBasicMaterial({color:type==='herb'?0x7be0d5:0xe4d78c,transparent:true,opacity:.55}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
     root.add(g);harvestables.push({group:g,type,kind:'harvest',used:false});
   }
   for(let i=0;i<10;i++){
@@ -437,6 +443,10 @@ export function createOpenWorld(api){
   }
   for(let i=0;i<4;i++){const a=i*2.1,r=20+(i%6)*6;addHarvest(-230+Math.cos(a)*r,215+Math.sin(a)*r);}
   for(let i=0;i<4;i++){const a=i*2.3,r=26+(i%5)*5;addHarvest(165+Math.cos(a)*r,-145+Math.sin(a)*r);}
+  for(let i=0;i<24;i++){
+    const a=i*2.399,r=18+(i%8)*10,hubs=[[-390,-280],[-230,215],[220,275],[385,-350]],hub=hubs[i%hubs.length];
+    addHarvest(hub[0]+Math.cos(a)*r,hub[1]+Math.sin(a)*r,'herb');
+  }
   function addCampfire(x,z,name='Kamp Ateşi'){
     const group=new THREE.Group();group.position.set(x,0,z);
     for(let i=0;i<8;i++){const a=i*Math.PI/4,rock=sphere(group,Math.cos(a)*1.25,.2,Math.sin(a)*1.25,.32,stone,1);rock.scale.set(1,.72,1);}
@@ -453,6 +463,62 @@ export function createOpenWorld(api){
   for(const p of [[-65,220],[20,325],[320,100],[-305,-50],[420,-120]])addCampfire(p[0],p[1]);
   let currentTarget=null;
   let currentRoom=null;
+  // Ambient wildlife wanders around the valley; it is scenery for exploration.
+  const wildlife=[];
+  const faunaMats={deer:mat(0x987046),rabbit:mat(0xd5c9b4),bird:mat(0x577b89),dark:mat(0x493a30)};
+  function addWildlife(kind,x,z){
+    const g=new THREE.Group(),fur=faunaMats[kind]||faunaMats.deer;
+    if(kind==='deer'){
+      const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.75,4,7),fur);body.rotation.z=Math.PI/2;body.position.y=.92;g.add(body);
+      const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.19,.62,7),fur);neck.position.set(0,1.42,.42);neck.rotation.x=-.35;g.add(neck);
+      sphere(g,0,1.72,.67,.25,fur,1);
+      for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.72,6),faunaMats.dark);leg.position.set(side*.2,.38,side*.2);g.add(leg);}
+    }else if(kind==='rabbit'){
+      const body=sphere(g,0,.48,0,.42,fur,1);body.scale.set(1,.85,1.35);sphere(g,0,.75,.38,.23,fur,1);
+      for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.42,3,6),fur);ear.position.set(side*.12,1.13,.35);ear.rotation.z=side*.16;g.add(ear);}
+      for(const side of [-1,1]){const foot=sphere(g,side*.2,.12,.23,.14,faunaMats.dark,1);foot.scale.set(1,.5,1.4);}
+    }else{
+      sphere(g,0,.45,0,.33,fur,1).scale.set(1.3,.75,1);
+      for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(.7,.07,.24),faunaMats.dark);wing.position.set(side*.35,.52,0);g.add(wing);}
+      const beak=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,5),gold);beak.rotation.x=Math.PI/2;beak.position.set(0,.46,.32);g.add(beak);
+    }
+    g.position.set(x,0,z);root.add(g);wildlife.push({group:g,kind,home:new THREE.Vector3(x,0,z),phase:Math.random()*Math.PI*2,radius:kind==='bird'?18:8,speed:kind==='bird'?.7:.34});
+  }
+  const faunaSpots=[['deer',-48,85],['deer',32,132],['deer',-205,-12],['deer',260,40],['rabbit',-80,40],['rabbit',-340,-190],['rabbit',150,205],['rabbit',410,-270],['bird',-110,-35],['bird',60,-160],['bird',270,210],['bird',-260,245]];
+  faunaSpots.forEach(([kind,x,z])=>addWildlife(kind,x,z));
+  // Merchant carts travel along the road network between settlements.
+  const caravans=[];
+  function addCaravan(points,offset=0){
+    const group=new THREE.Group(),wood=mat(0x805638),cloth=mat(0x9c7950);
+    box(group,0,1.05,0,3.3,.42,2.2,wood);box(group,0,1.75,-.15,3.2,1.05,.14,cloth);
+    for(const side of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.54,.54,.18,12),faunaMats.dark);wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.7,.65,-.15);group.add(wheel);}
+    const sack=sphere(group,.65,1.48,.25,.48,mat(0xb49a70),1);sack.scale.set(1.2,.8,1);
+    const traveler=new THREE.Group(),torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.5,3,6),mat(0x5c7e7b));torso.position.set(0,1.08,1.4);traveler.add(torso);sphere(traveler,0,1.7,1.4,.2,mat(0xd6b99a),1);group.add(traveler);
+    root.add(group);caravans.push({group,points:points.map(p=>new THREE.Vector3(p[0],0,p[1])),distance:offset,speed:1.25});
+  }
+  addCaravan([[-155,-105],[0,10],[165,-145],[220,275]],0);
+  addCaravan([[220,275],[-230,215],[-155,-105]],80);
+  addCaravan([[-390,-280],[-155,-105],[385,-350]],155);
+  function updateAmbientLife(dt){
+    const now=performance.now()*.001;
+    for(const a of wildlife){
+      a.phase+=dt*a.speed;
+      a.group.position.x=a.home.x+Math.sin(a.phase)*a.radius;
+      a.group.position.z=a.home.z+Math.cos(a.phase*.81)*a.radius;
+      a.group.rotation.y=Math.atan2(Math.cos(a.phase),-Math.sin(a.phase*.81));
+      if(a.kind==='bird')a.group.position.y=5.6+Math.sin(now*2+a.phase)*1.2;
+      else a.group.position.y=a.kind==='rabbit'?Math.max(0,Math.sin(now*3+a.phase)*.13):0;
+    }
+    for(const cart of caravans){
+      let total=0;const lengths=[];
+      for(let i=0;i<cart.points.length-1;i++){const len=cart.points[i].distanceTo(cart.points[i+1]);lengths.push(len);total+=len;}
+      cart.distance=(cart.distance+cart.speed*dt)%total;
+      let remaining=cart.distance,seg=0;while(seg<lengths.length-1&&remaining>lengths[seg]){remaining-=lengths[seg];seg++;}
+      const a=cart.points[seg],b=cart.points[seg+1],t=remaining/lengths[seg];
+      cart.group.position.lerpVectors(a,b,t);cart.group.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);
+    }
+  }
+
   function enterDungeon(d){
     if(d.locked&&state.keys<3){toast(`Kapı kilitli · ${3-state.keys} anahtar daha gerekli`);return;}
     if(!returnPosition)returnPosition=player.position.clone();
@@ -465,7 +531,10 @@ export function createOpenWorld(api){
     if(!target)return;
     if(target.userData.npc){currentTarget=target;talk(target);return;}
     if(target.kind==='harvest'){
-      if(target.used)return;target.used=true;target.group.visible=false;state.fruit++;heal(18);questProgress('fruit',1);persist();toast('Meyve toplandı · +can ve erzak');return;
+      if(target.used)return;target.used=true;target.group.visible=false;
+      if(target.type==='herb'){state.herbs++;heal(8);toast('Şifalı ot toplandı · +8 can ve ot');}
+      else{state.fruit++;heal(18);questProgress('fruit',1);toast('Meyve toplandı · +18 can ve erzak');}
+      persist();return;
     }
     if(target.kind==='cook'){openCooking(target.station);return;}
     if(target.kind==='portal'){if(target.dungeon.id==='legend'&&state.keys<3){toast(`Efsanevi kapı için ${3-state.keys} kadim anahtar gerekli`);return;}enterDungeon(target.dungeon);return;}
@@ -532,6 +601,7 @@ export function createOpenWorld(api){
   }
   const hostileBolts=[];
   function update(dt){
+    updateAmbientLife(dt);
     for(const n of npcs){const d=n.userData.data;n.userData.halo.rotation.z+=dt*.65; if(n.userData.roaming){n.userData.roamPhase+=dt*.35;n.position.x=n.userData.home.x+Math.sin(n.userData.roamPhase)*3.2;n.position.z=n.userData.home.z+Math.cos(n.userData.roamPhase*.83)*2.6;} n.userData.halo.material.opacity=.45+Math.sin(performance.now()*.002+d.x)*.25;}
     const target=findTarget();currentTarget=target?target.object:null;
     for(const st of cookStations){st.flames.forEach((f,i)=>{f.scale.y=.85+Math.sin(performance.now()*.008+i)*.14;f.rotation.y+=dt*(i?1.3:.7);});st.light.intensity=1.0+Math.sin(performance.now()*.006)*.22;}
