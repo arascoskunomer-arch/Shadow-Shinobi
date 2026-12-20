@@ -718,8 +718,10 @@ function update(dt) {
     player.position.addScaledVector(move, 4.7 * dt);
     player.rotation.y = Math.atan2(move.x, move.z);
   }
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -520, 1320);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -520, 1220);
+  const inDungeon = openWorld?.isInsideDungeon() || false;
+  const room = inDungeon ? openWorld.getCurrentRoom() : null;
+  player.position.x = inDungeon ? THREE.MathUtils.clamp(player.position.x, room.x - 31, room.x + 31) : THREE.MathUtils.clamp(player.position.x, -520, 520);
+  player.position.z = inDungeon ? THREE.MathUtils.clamp(player.position.z, room.z - 28, room.z + 28) : THREE.MathUtils.clamp(player.position.z, -520, 520);
   player.userData.leap = Math.max(0, (player.userData.leap || 0) - dt);
   player.position.y = player.userData.leap > 0 ? Math.sin((1 - player.userData.leap / .38) * Math.PI) * .42 : 0;
 
@@ -762,7 +764,7 @@ function update(dt) {
     p.ring.rotation.z += dt * 7; p.life -= dt;
     let remove = p.life <= 0;
     for (const e of enemies) {
-      const u = e.userData; if (u.dead) continue;
+      const u = e.userData; if (u.dead || (u.boss && !bossUnlocked)) continue;
       const center = e.position.clone().add(new THREE.Vector3(0, 1.25, 0));
       const weakPosition = u.weakPoint ? u.weakPoint.getWorldPosition(new THREE.Vector3()) : null;
       const weakHit = !!weakPosition && p.core.position.distanceTo(weakPosition) < .92;
@@ -781,11 +783,15 @@ function update(dt) {
   // Gentle, readable fantasy daylight cycle; night remains moonlit rather than black.
   const cycle = (clock.elapsedTime / 300) * Math.PI * 2; const daylight = .55 + (Math.sin(cycle - Math.PI/2)+1)*.22;
   sun.intensity = .8 + daylight * 2.1; sun.position.set(Math.cos(cycle)*22, 9 + daylight*20, Math.sin(cycle)*18);
-  const night = 1 - daylight; const sky = new THREE.Color(0x9bd9f4).lerp(new THREE.Color(0x405b7b), night*.62); scene.background.copy(sky); scene.fog.color.copy(sky);
+  const night = 1 - daylight; const sky = new THREE.Color(0x9bd9f4).lerp(new THREE.Color(0x405b7b), night*.62); if (!openWorld?.isInsideDungeon()) { scene.background.copy(sky); scene.fog.color.copy(sky); }
   const target = new THREE.Vector3(player.position.x, 1.2, player.position.z);
   const distance = 7.8;
   const desired = new THREE.Vector3(target.x - Math.sin(yaw) * distance, target.y + 2.3 + pitch * 7, target.z - Math.cos(yaw) * distance);
-  camera.position.lerp(desired, 1 - Math.exp(-dt * 8)); camera.lookAt(target);
+  if (openWorld?.isInsideDungeon()) {
+    const room = openWorld.getCurrentRoom();
+    const interior = new THREE.Vector3(room.x + Math.sin(yaw) * 10, 5.5 + pitch * 5, room.z + 20 - Math.cos(yaw) * 10);
+    camera.position.lerp(interior, 1 - Math.exp(-dt * 6)); camera.lookAt(room.x, 1.2, room.z + 2);
+  } else { camera.position.lerp(desired, 1 - Math.exp(-dt * 8)); camera.lookAt(target); }
   hud();
 }
 
