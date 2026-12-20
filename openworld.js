@@ -385,6 +385,99 @@ export function createOpenWorld(api){
   const state={coins:420,fruit:0,herbs:0,meals:0,keys:0,crystals:0,materials:0,cosmetics:0,
     vehicles:[],vehicleCondition:100,spells:[],activeJob:'',jobProgress:0,jobCompletions:0,
     hairStyle:0,hairColor:0xe2bd8b,outfitStyle:0,eventDay:0};
+  const jobDefinitions={
+    courier:{title:'Şehirler Arası Kurye',kind:'visit',steps:[{x:165,z:-145,name:'Kristal Göl'},{x:445,z:105,name:'Güneşhisar'},{x:720,z:-155,name:'Dişliova'}],reward:220,xp:55},
+    market:{title:'Pazar Tezgâhı Yardımcısı',kind:'fruit',target:5,reward:100,xp:35},
+    stable:{title:'Ahır Yardımcısı',kind:'herb',target:4,reward:135,xp:40},
+    festival:{title:'Şenlik Hazırlığı',kind:'visit',steps:[{x:665,z:-625,name:'Gümüşpazar'},{x:-80,z:-790,name:'Taçliman'}],reward:175,xp:45},
+    garage:{title:'Tamirhane Çırağı',kind:'visit',steps:[{x:700,z:-155,name:'Dişliova garajı'},{x:665,z:-625,name:'Gümüşpazar teslimatı'}],reward:160,xp:45}
+  };
+  const vehicleInstances=[];
+  let drivingVehicle=null;
+  const vehicleAsset=name=>'assets/models/world-assets/kaykit-city-builder-bits/'+name+'.glb';
+  function createVehicle(modelName,x,z,owned=false){
+    const group=new THREE.Group();group.position.set(x,0,z);root.add(group);
+    const item={modelName,group,owned,speed:0,yaw:0,condition:100};
+    vehicleInstances.push(item);
+    fetchGLB(vehicleAsset(modelName)).then(gltf=>{
+      const clone=gltf.scene.clone(true),bounds=new THREE.Box3().setFromObject(gltf.scene),size=bounds.getSize(new THREE.Vector3()),scale=1.65/Math.max(.01,size.y);
+      clone.scale.setScalar(scale);clone.position.y=-bounds.min.y*scale;
+      clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+      group.add(clone);
+    }).catch(error=>console.warn('Vehicle model fallback:',modelName,error));
+    return item;
+  }
+  createVehicle('car_sedan',735,-205,false);
+  createVehicle('car_hatchback',765,-205,false);
+  createVehicle('car_stationwagon',795,-205,false);
+  createVehicle('car_taxi',825,-205,false);
+  function addJobProgress(kind,amount=1){
+    const def=jobDefinitions[state.activeJob];if(!def||def.kind!==kind||state.jobProgress>=def.target&&def.target)return;
+    state.jobProgress=Math.min(def.target||def.steps.length,state.jobProgress+amount);
+    persist();
+    const total=def.target||def.steps.length;
+    toast(def.title+' · '+state.jobProgress+'/'+total);
+  }
+  function beginJob(id){
+    const def=jobDefinitions[id];if(!def)return;
+    if(state.activeJob&&state.activeJob!==id){toast('Önce mevcut işini tamamla.');return;}
+    state.activeJob=id;state.jobProgress=0;persist();toast('İş başladı: '+def.title);
+  }
+  function collectJobReward(){
+    const def=jobDefinitions[state.activeJob];if(!def)return;
+    const total=def.target||def.steps.length;if(state.jobProgress<total){toast('İş henüz tamamlanmadı.');return;}
+    state.coins+=def.reward;state.jobCompletions=(state.jobCompletions||0)+1;
+    const xp=def.xp;state.activeJob='';state.jobProgress=0;persist();gainXP?.(xp);
+    toast('İş ücreti alındı · +'+def.reward+' altın');journalModal();
+  }
+  function getJobPanel(npc){
+    if(!npc.job)return '';
+    const def=jobDefinitions[npc.job];if(!def)return '';
+    if(state.activeJob===npc.job){
+      const total=def.target||def.steps.length,complete=state.jobProgress>=total;
+      return '<div class="ow-tile"><strong>'+def.title+'</strong><small>'+(complete?'Teslimata hazırsın.':'İlerleme: '+state.jobProgress+'/'+total)+'</small><div class="ow-actions">'+(complete?'<button class="primary" data-ow="job-claim">ÜCRETİ AL · '+def.reward+' ALTIN</button>':'<span class="muted">Görev sürüyor; işaretli durakları veya malzemeleri tamamla.</span>')+'</div></div>';
+    }
+    if(state.activeJob)return '<p class="muted">Önce açık işini tamamla: '+jobDefinitions[state.activeJob].title+'</p>';
+    return '<div class="ow-tile"><strong>Günlük İş: '+def.title+'</strong><small>Ödeme: '+def.reward+' altın · Deneyim: '+def.xp+' XP</small><div class="ow-actions"><button class="primary" data-ow="job-start" data-id="'+npc.job+'">İŞE BAŞLA</button></div></div>';
+  }
+  function createOwnedVehicle(modelName){
+    if(!state.vehicles.includes(modelName))state.vehicles.push(modelName);
+    const x=735+(state.vehicles.length-1)*14,z=-245;
+    const item=createVehicle(modelName,x,z,true);state.vehicleCondition=100;persist();
+    toast('Aracın hazır · Dişliova otoparkında');
+    return item;
+  }
+  function enterVehicle(item){
+    if(!item.owned){toast('Bu araç galeride sergileniyor. Satın almak için Duru ile konuş.');return;}
+    if(drivingVehicle){toast('Zaten bir araçtasın.');return;}
+    if(state.vehicleCondition<=0){toast('Aracın bakım istiyor; Koral’ın tamirhanesine git.');return;}
+    drivingVehicle=item;item.speed=0;item.yaw=item.group.rotation.y;
+    player.visible=false;player.position.set(item.group.position.x,item.group.position.y,item.group.position.z);
+    document.getElementById('ow-vehicle-exit')?.classList.add('show');
+    toast('Araca bindin · joystick ile sür');
+  }
+  function exitVehicle(){
+    if(!drivingVehicle)return;
+    const item=drivingVehicle;item.speed=0;player.visible=true;
+    const side=new THREE.Vector3(Math.cos(item.yaw),0,-Math.sin(item.yaw));
+    player.position.copy(item.group.position).addScaledVector(side,2.7);
+    drivingVehicle=null;document.getElementById('ow-vehicle-exit')?.classList.remove('show');
+    toast('Araçtan indin');
+  }
+  function updateVehicleMotion(dt,moveX,moveY){
+    if(!drivingVehicle)return false;
+    const v=drivingVehicle,throttle=clamp(moveY,-1,1),steer=clamp(moveX,-1,1);
+    v.speed=clamp(v.speed+throttle*dt*9,-5,18);
+    if(Math.abs(throttle)<.08)v.speed*=Math.max(0,1-dt*1.15);
+    if(Math.abs(v.speed)>.25)v.yaw-=steer*dt*1.05*Math.sign(v.speed)*(0.35+Math.abs(v.speed)/10);
+    const forward=new THREE.Vector3(Math.sin(v.yaw),0,Math.cos(v.yaw));
+    v.group.position.addScaledVector(forward,v.speed*dt);
+    v.group.position.x=clamp(v.group.position.x,-940,940);v.group.position.z=clamp(v.group.position.z,-940,940);
+    v.group.rotation.y=v.yaw;player.position.copy(v.group.position);player.rotation.y=v.yaw;
+    state.vehicleCondition=Math.max(0,state.vehicleCondition-Math.abs(v.speed)*dt*.0007);
+    return true;
+  }
+
   const questList=[
     {id:'lost-map',title:'Kayıp Haritacı',desc:'Başkentten kuzeydoğuya uzanan eski gözetleme noktasını bul.',type:'visit',target:1,reward:110,giver:'elden',progress:0,accepted:false,claimed:false,mark:{x:-35,z:185}},
     {id:'orchard',title:'Şifalı Bahçe',desc:'Dört farklı meyve topla; Mira onları yol erzağına dönüştürecek.',type:'fruit',target:4,reward:80,giver:'mira',progress:0,accepted:false,claimed:false},
