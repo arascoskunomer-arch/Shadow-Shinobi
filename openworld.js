@@ -410,6 +410,7 @@ export function createOpenWorld(api){
     for(const a of places){p=map(a.x,a.z);ctx.fillStyle='#f1d48e';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3d2';ctx.font='bold 15px sans-serif';ctx.fillText(a.name,p.x+12,p.y-8);}
     for(const d of dungeons){p=map(d.x,d.z);ctx.fillStyle=d.color.toString(16).padStart(6,'0').startsWith('')?'#'+d.color.toString(16).padStart(6,'0'):'#fff';ctx.beginPath();ctx.moveTo(p.x,p.y-10);ctx.lineTo(p.x+9,p.y);ctx.lineTo(p.x,p.y+10);ctx.lineTo(p.x-9,p.y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.fillText(d.name,p.x+12,p.y+5);}
     for(const b of miniBosses){p=map(b.x,b.z);ctx.fillStyle='#e76b66';ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();}
+    for(const camp of enemyCamps){p=map(camp.x,camp.z);ctx.fillStyle='#f28a55';ctx.fillRect(p.x-5,p.y-5,10,10);}
     for(const q of questList){if(q.accepted&&!q.claimed&&q.mark){p=map(q.mark.x,q.mark.z);ctx.strokeStyle='#fff2a4';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff2a4';ctx.font='bold 15px sans-serif';ctx.fillText('!',p.x-4,p.y+5);}}
     p=map(player.position.x,player.position.z);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#1e2632';ctx.lineWidth=3;ctx.stroke();
     ctx.fillStyle='#e8e3cf';ctx.font='bold 15px sans-serif';ctx.fillText('GÜNEY ↑',16,h-18);
@@ -495,6 +496,7 @@ export function createOpenWorld(api){
   }
   for(let i=0;i<4;i++){const a=i*2.1,r=20+(i%6)*6;addHarvest(-230+Math.cos(a)*r,215+Math.sin(a)*r);}
   for(let i=0;i<4;i++){const a=i*2.3,r=26+(i%5)*5;addHarvest(165+Math.cos(a)*r,-145+Math.sin(a)*r);}
+  for(const hub of [[-440,80],[20,-440],[445,105]])for(let i=0;i<12;i++){const a=i*2.399,r=22+(i%6)*8;addHarvest(hub[0]+Math.cos(a)*r,hub[1]+Math.sin(a)*r);}
   for(let i=0;i<24;i++){
     const a=i*2.399,r=18+(i%8)*10,hubs=[[-390,-280],[-230,215],[220,275],[385,-350]],hub=hubs[i%hubs.length];
     addHarvest(hub[0]+Math.cos(a)*r,hub[1]+Math.sin(a)*r,'herb');
