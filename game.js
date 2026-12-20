@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { createOpenWorld } from './openworld.js';
 
 // Lightweight mobile-first 3D prototype. All character/environment geometry is generated locally.
 const $ = (s) => document.querySelector(s);
@@ -8,7 +9,7 @@ const host = $('#view');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8fcbea);
 scene.fog = new THREE.Fog(0xb5ddec, 42, 145);
-const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 180);
+const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 3000);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
 renderer.setSize(innerWidth, innerHeight);
@@ -85,8 +86,8 @@ applyPBR(mats.ground, 'forest_ground', 18); applyPBR(mats.path, 'sand_path', 8);
 applyPBR(mats.bark, 'cedar_bark', 2); applyPBR(mats.leaf, 'moss', 2); applyPBR(mats.leaf2, 'moss', 2);
 applyPBR(mats.cloth, 'dark_cloth', 2); applyPBR(mats.dark, 'dark_cloth', 2); applyPBR(mats.black, 'dark_cloth', 2); applyPBR(mats.red, 'red_cloth', 2);
 const woodMat = material(0x785039, .72), waterMat = material(0x315d68, .22, .18); applyPBR(woodMat, 'temple_wood', 2); applyPBR(waterMat, 'water', 3);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(190, 350), mats.ground);
-floor.rotation.x = -Math.PI / 2; floor.position.set(0, -.09, 130); floor.receiveShadow = true; scene.add(floor);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), mats.ground);
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, -.09, 0); floor.receiveShadow = true; scene.add(floor);
 const path = new THREE.Mesh(new THREE.PlaneGeometry(9, 310), mats.path);
 path.rotation.x = -Math.PI / 2; path.position.set(0, -.015, 130); scene.add(path);
 
@@ -348,6 +349,7 @@ function makeActor(role = 'player', kind = 'guard') {
 const player = makeActor('player'); scene.add(player);
 player.position.set(0, 0, 0);
 const enemies = [];
+let openWorld = null;
 const glbCache = new Map();
 function fetchGLB(path) {
   if (!glbCache.has(path)) glbCache.set(path, new Promise((resolve, reject) => gltfLoader.load(path, resolve, undefined, reject)));
@@ -540,8 +542,9 @@ function hitEnemy(e, amount, direction) {
   if (u.hp <= 0) {
     u.dead = true; u.death = .72; u.respawn = 999999; u.barGroup.visible = false;
     sfx('defeat'); voiceMurmur('wowo'); kills++;
+    openWorld?.onEnemyDefeated(e);
     if (u.boss) completeChapter();
-    else {
+    else if (!u.miniBoss) {
       missionKills++; normalDefeats = missionKills;
       if (missionKills >= missionTarget && !bossUnlocked) {
         bossUnlocked = true;
@@ -551,7 +554,7 @@ function hitEnemy(e, amount, direction) {
       } else toast(`Düşman yenildi · ${missionKills}/${missionTarget}`);
       saveProgress(); hud();
     }
-    gainXP(u.kind === 'oni' ? 55 : 30);
+    gainXP(u.miniBoss ? 240 : u.kind === 'oni' ? 55 : 30);
   } else { sfx('hit'); toast(`İsabet · ${Math.round(amount)} hasar`); }
 }
 function startChapter(chapter) {
@@ -607,6 +610,20 @@ if (restoreCampaignOnLoad) {
     saveProgress(); hud();
   }
 }
+openWorld = createOpenWorld({
+  THREE, scene, player, fetchGLB, addEnemy, toast, gainXP, saveProgress,
+  heal(amount) { health = Math.min(maxHealth, health + amount); hud(); },
+  damagePlayer(amount) {
+    health = Math.max(0, health - amount); sfx('hurt');
+    if (health <= 0) {
+      health = maxHealth;
+      if (checkpointIndex >= 0 && shrinePoints[checkpointIndex]) player.position.copy(shrinePoints[checkpointIndex]);
+      else player.position.set(0, 0, 0);
+      toast('Dinlendin · son kayıt noktasında yeniden başladın');
+    }
+    hud();
+  }
+});
 function leap() {
   if (dodgeCd > 0) return;
   dodgeCd = 1.0; player.userData.leap = .38;
@@ -701,13 +718,14 @@ function update(dt) {
     player.position.addScaledVector(move, 4.7 * dt);
     player.rotation.y = Math.atan2(move.x, move.z);
   }
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -31, 31);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -16, 284);
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -520, 1320);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -520, 1220);
   player.userData.leap = Math.max(0, (player.userData.leap || 0) - dt);
   player.position.y = player.userData.leap > 0 ? Math.sin((1 - player.userData.leap / .38) * Math.PI) * .42 : 0;
 
   for (const e of enemies) {
     const u = e.userData; if (u.dead) { updateActor(e, dt, false); continue; }
+    if (u.miniBoss && openWorld) { const movingBoss = openWorld.updateBoss(e, dt); updateEnemyBar(e); updateActor(e, dt, movingBoss); u.barGroup.quaternion.copy(camera.quaternion); continue; }
     if(u.boss && !bossUnlocked){ u.lockShield.rotation.y+=dt*.35; updateActor(e,dt,false); continue; }
     const toPlayer = player.position.clone().sub(e.position); toPlayer.y = 0;
     const d = toPlayer.length(); u.aiClock -= dt;
@@ -746,14 +764,19 @@ function update(dt) {
     for (const e of enemies) {
       const u = e.userData; if (u.dead) continue;
       const center = e.position.clone().add(new THREE.Vector3(0, 1.25, 0));
-      if (p.core.position.distanceTo(center) < 1.15) {
+      const weakPosition = u.weakPoint ? u.weakPoint.getWorldPosition(new THREE.Vector3()) : null;
+      const weakHit = !!weakPosition && p.core.position.distanceTo(weakPosition) < .92;
+      if (weakHit || p.core.position.distanceTo(center) < 1.15) {
         const knockDir = e.position.clone().sub(player.position);
-        hitEnemy(e, p.power * (u.kind === 'oni' ? .88 : 1), knockDir);
+        hitEnemy(e, p.power * (u.kind === 'oni' ? .88 : 1) * (weakHit ? 1.8 : 1), knockDir);
+        if (weakHit) toast('Zayıf noktaya isabet!');
         remove = true; break;
       }
     }
     if (remove) { scene.remove(p.core, p.ring); p.core.geometry.dispose(); p.core.material.dispose(); p.ring.geometry.dispose(); p.ring.material.dispose(); projectiles.splice(i, 1); }
   }
+
+  openWorld?.update(dt);
 
   // Gentle, readable fantasy daylight cycle; night remains moonlit rather than black.
   const cycle = (clock.elapsedTime / 300) * Math.PI * 2; const daylight = .55 + (Math.sin(cycle - Math.PI/2)+1)*.22;
