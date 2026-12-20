@@ -44,7 +44,8 @@ jobs:
           cp node_modules/three/examples/jsm/loaders/GLTFLoader.js www/vendor/loaders/GLTFLoader.js
           cp node_modules/three/examples/jsm/utils/SkeletonUtils.js www/vendor/utils/SkeletonUtils.js
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#g; s#https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/#./vendor/#g' www/index.html
-          sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#' www/game.js
+          sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#g; s#three/addons/loaders/GLTFLoader.js#./vendor/loaders/GLTFLoader.js#g; s#three/addons/utils/SkeletonUtils.js#./vendor/utils/SkeletonUtils.js#g' www/game.js
+          sed -i 's#from '\''three'\''#from '\''./vendor/three.module.js'\''#g' www/openworld.js
 
       - name: Add Capacitor Android project
         run: npx cap add android
