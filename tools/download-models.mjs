@@ -1,0 +1,66 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+
+const ROOT = process.cwd();
+const headers = { 'User-Agent': 'ShadowShinobi/0.14 (CC0 game asset sync)' };
+async function download(url, output) {
+  const response = await fetch(url, { headers });
+  if (!response.ok) throw new Error(`Asset request ${response.status}: ${url}`);
+  const data = Buffer.from(await response.arrayBuffer());
+  if (data.length < 1024) throw new Error(`Asset unexpectedly small: ${url}`);
+  await mkdir(dirname(join(ROOT, output)), { recursive: true });
+  await writeFile(join(ROOT, output), data);
+  console.log(`Saved ${output}: ${(data.length / 1048576).toFixed(2)} MiB`);
+  return data.length;
+}
+const manifest = { license: 'CC0 1.0 unless noted', assets: [] };
+const models = [
+  {
+    id: 'char-02',
+    source: 'https://github.com/UranusMinh/char-viewer',
+    url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/models/CHAR-02.glb',
+    output: 'assets/models/characters/char-02.glb',
+    description: 'Rigged game character; idle and run clips. CC0 base mesh; Mixamo royalty-free motion.'
+  },
+  {
+    id: 'war-boar',
+    source: 'https://github.com/founden-bot/free-rigged-game-characters',
+    url: 'https://raw.githubusercontent.com/founden-bot/free-rigged-game-characters/main/war-boar/war-boar.glb',
+    output: 'assets/models/creatures/war-boar.glb',
+    description: '7,316 triangles; 37-bone rig; walk animation; PBR 2K maps. CC0.'
+  }
+];
+for (const model of models) {
+  const size = await download(model.url, model.output);
+  manifest.assets.push({ ...model, license: 'CC0 1.0 (including noted royalty-free animation)', bytes: size });
+}
+const licenses = [
+  {
+    url: 'https://raw.githubusercontent.com/founden-bot/free-rigged-game-characters/main/LICENSE',
+    output: 'assets/models/licenses/free-rigged-game-characters-LICENSE'
+  },
+  {
+    url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/README.md',
+    output: 'assets/models/licenses/char-02-source-README.md'
+  }
+];
+for (const item of licenses) await download(item.url, item.output);
+await writeFile(join(ROOT, 'assets/models/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+
+for (const id of ['tree_small_02', 'fern_02', 'shrub_03']) {
+  const response = await fetch('https://api.polyhaven.com/files/' + id, { headers });
+  if (!response.ok) throw new Error(`Poly Haven API ${response.status}: ${id}`);
+  const tree = await response.json();
+  const leaves = [];
+  function walk(value, path=[]) {
+    if (!value || typeof value !== 'object') return;
+    if (typeof value.url === 'string') {
+      leaves.push({ path: path.join('/'), size: value.size || null, url: value.url, md5: value.md5 || null });
+      return;
+    }
+    for (const [key, item] of Object.entries(value)) walk(item, [...path, key]);
+  }
+  walk(tree);
+  console.log('POLYHAVEN FILE MAP ' + id + ': ' + JSON.stringify(leaves));
+}
+console.log('Downloaded CC0 rigged character and creature models.');
