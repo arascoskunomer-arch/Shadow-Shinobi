@@ -926,3 +926,5 @@ renderer.setAnimationLoop(() => {
   if (!started) { started = true; const el = $('#loading'); el.style.opacity = '0'; setTimeout(() => el.remove(), 450); }
 });
 hud();
+window.__gameReady = true;
+
