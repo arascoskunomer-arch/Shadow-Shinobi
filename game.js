@@ -404,10 +404,9 @@ addRiggedModel(player, 'assets/models/characters/char-02.glb', 2.65);
 addNatureModels('assets/models/environment/pine-tree.glb', 14, 7.2);
 addNatureModels('assets/models/environment/old-oak-tree.glb', 10, 8.0);
 addNatureModels('assets/models/environment/green-grass-clump.glb', 18, .8);
+// The former chapter-one guardian is now an ordinary roaming enemy; world bosses live in the overworld. 
 enemies[5].userData.maxHp = enemies[5].userData.hp = 420;
-enemies[5].userData.boss = true; enemies[5].userData.chapter = 1; enemies[5].userData.respawn = 999999; enemies[5].userData.boss = true; enemies[5].scale.setScalar(1.42);
-const bossShield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 18, 14), new THREE.MeshBasicMaterial({color:0x71bfff,wireframe:true,transparent:true,opacity:.22,depthWrite:false}));
-bossShield.position.set(0,1.45,0); enemies[5].add(bossShield); enemies[5].userData.lockShield = bossShield;
+enemies[5].userData.boss = false; enemies[5].userData.respawn = 999999; enemies[5].scale.setScalar(1.2);
 
 let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
 let attackCd = 0, swordCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
@@ -442,6 +441,10 @@ try {
     }
   }
 } catch(_) {}
+// Legacy chapter saves are kept for XP and level, but no longer force the old five-stage loop.
+restoreCampaignOnLoad=false;
+campaignComplete=false;
+bossUnlocked=false;
 if (bossUnlocked && enemies[5].userData.lockShield) enemies[5].userData.lockShield.visible=false;
 if (campaignComplete) { enemies[5].userData.dead=true; enemies[5].userData.respawn=999999; enemies[5].visible=false; enemies[5].userData.barGroup.visible=false; }
 
@@ -485,13 +488,11 @@ function hud() {
   $('#hptext').textContent = `${Math.ceil(health)}/${maxHealth}`;
   $('#level').textContent = `SEV ${level}`;
   $('#xpbar').style.width = `${xp}%`;
-  const chapter = chapterStories[campaignChapter - 1];
-  if (campaignComplete) $('#quest').textContent = 'ANA HİKÂYE TAMAMLANDI · AÇIK DÜNYA';
-  else if (!bossUnlocked) $('#quest').textContent = `BÖLÜM ${campaignChapter} · ${chapter.name} · Muhafızları yen (${missionKills}/${missionTarget})`;
-  else {
-    const boss = enemies.find(e => e.userData.boss && e.userData.chapter === campaignChapter);
-    $('#quest').textContent = `BÖLÜM ${campaignChapter} · ${chapter.name} · Bölüm bekçisi ${boss && !boss.userData.dead ? Math.ceil(boss.userData.hp)+'/'+boss.userData.maxHp : 'yenildi'}`;
-  }
+  const places=openWorld?.places||[];
+  let closest=null,closestDistance=Infinity;
+  for(const place of places){const d=Math.hypot(player.position.x-place.x,player.position.z-place.z);if(d<closestDistance){closest=place;closestDistance=d;}}
+  const location=closest&&closestDistance<85?closest.name:'Keşif Yolları';
+  $('#quest').textContent = `AÇIK DÜNYA · ${location} · Şehirlerde görev al, haritayı keşfet`;
 }
 function gainXP(amount) {
   xp += amount;
@@ -543,15 +544,9 @@ function hitEnemy(e, amount, direction) {
     u.dead = true; u.death = .72; u.respawn = 999999; u.barGroup.visible = false;
     sfx('defeat'); voiceMurmur('wowo'); kills++;
     openWorld?.onEnemyDefeated(e);
-    if (u.boss) completeChapter();
+    if (u.boss && u.chapterGuardian) completeChapter();
     else if (!u.miniBoss) {
-      missionKills++; normalDefeats = missionKills;
-      if (missionKills >= missionTarget && !bossUnlocked) {
-        bossUnlocked = true;
-        const boss = enemies.find(x => x.userData.boss && x.userData.chapter === campaignChapter);
-        if (boss && boss.userData.lockShield) boss.userData.lockShield.visible = false;
-        toast('Mühür kırıldı · bölüm bekçisi uyandı!');
-      } else toast(`Düşman yenildi · ${missionKills}/${missionTarget}`);
+      toast('Düşman yenildi · keşfe devam et');
       saveProgress(); hud();
     }
     gainXP(u.miniBoss ? 240 : u.kind === 'oni' ? 55 : 30);
@@ -624,6 +619,11 @@ openWorld = createOpenWorld({
     hud();
   }
 });
+if (checkpointIndex < 0) {
+  // New and legacy saves enter the actual overworld at the capital plaza.
+  player.position.set(-155,0,-150);
+  lastFacing.set(0,0,1);
+}
 function leap() {
   if (dodgeCd > 0) return;
   dodgeCd = 1.0; player.userData.leap = .38;
@@ -720,8 +720,8 @@ function update(dt) {
   }
   const inDungeon = openWorld?.isInsideDungeon() || false;
   const room = inDungeon ? openWorld.getCurrentRoom() : null;
-  player.position.x = inDungeon ? THREE.MathUtils.clamp(player.position.x, room.x - 31, room.x + 31) : THREE.MathUtils.clamp(player.position.x, -520, 520);
-  player.position.z = inDungeon ? THREE.MathUtils.clamp(player.position.z, room.z - 28, room.z + 28) : THREE.MathUtils.clamp(player.position.z, -520, 520);
+  player.position.x = inDungeon ? THREE.MathUtils.clamp(player.position.x, room.x - 31, room.x + 31) : THREE.MathUtils.clamp(player.position.x, -525, 525);
+  player.position.z = inDungeon ? THREE.MathUtils.clamp(player.position.z, room.z - 28, room.z + 28) : THREE.MathUtils.clamp(player.position.z, -525, 525);
   player.userData.leap = Math.max(0, (player.userData.leap || 0) - dt);
   player.position.y = player.userData.leap > 0 ? Math.sin((1 - player.userData.leap / .38) * Math.PI) * .42 : 0;
 
@@ -730,7 +730,9 @@ function update(dt) {
     if (u.miniBoss && openWorld) { const movingBoss = openWorld.updateBoss(e, dt); updateEnemyBar(e); updateActor(e, dt, movingBoss); u.barGroup.quaternion.copy(camera.quaternion); continue; }
     if(u.boss && !bossUnlocked){ u.lockShield.rotation.y+=dt*.35; updateActor(e,dt,false); continue; }
     const toPlayer = player.position.clone().sub(e.position); toPlayer.y = 0;
-    const d = toPlayer.length(); u.aiClock -= dt;
+    const d = toPlayer.length();
+    if (d > 42) { updateActor(e,dt,false); updateEnemyBar(e); u.barGroup.quaternion.copy(camera.quaternion); continue; }
+    u.aiClock -= dt;
     if (u.kind === 'archer' || u.kind === 'mystic') {
       if (d > 8) e.position.addScaledVector(toPlayer.clone().normalize(), (u.kind === 'mystic' ? 1.25 : 1.05) * dt);
       if (d < 5) e.position.addScaledVector(toPlayer.clone().normalize(), -1.1 * dt);

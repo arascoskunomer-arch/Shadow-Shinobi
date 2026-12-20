@@ -49,7 +49,10 @@ export function createOpenWorld(api){
     {id:'harbor',name:'Yelkovan Limanı',x:-230,z:215,kind:'harbor',color:0xd99f74,desc:'Uçurum kıyısında rıhtım, fener kulesi, depolar ve ticaret meydanı.'},
     {id:'frost',name:'Buzdişi Köyü',x:220,z:275,kind:'frost',color:0xb6e2eb,desc:'Karlı dağ eteğinde küçük yerleşim, sıcak han ve dağ geçidi.'},
     {id:'mist-hamlet',name:'Sis Tepe Köyü',x:-390,z:-280,kind:'forest',color:0x8ba58b,desc:'Sisli orman yamacında gözlem kulesi, mantar bahçeleri ve taş çember.'},
-    {id:'ember-hamlet',name:'Kor Vadisi',x:385,z:-350,kind:'ember',color:0xd68b68,desc:'Kızıl kayalıkların arasında sıcak su kaynakları, taş evler ve jeotermal teraslar.'}
+    {id:'ember-hamlet',name:'Kor Vadisi',x:385,z:-350,kind:'ember',color:0xd68b68,desc:'Kızıl kayalıkların arasında sıcak su kaynakları, taş evler ve jeotermal teraslar.'},
+    {id:'silver-grove',name:'Gümüşorman Şehri',x:-440,z:80,kind:'forest-city',color:0x9ac78f,desc:'Kadim ağaçların çevresinde yükselen büyük orman şehri; ahşap köprüler, pazar meydanı ve şifacı bahçeleri.'},
+    {id:'moon-harbor',name:'Ayışığı Limanı',x:20,z:-440,kind:'moon',color:0x8c9ed8,desc:'Kıyı fenerleri, taş rıhtımlar, gözlemevi ve gece pazarıyla ünlü liman şehri.'},
+    {id:'sunforge-city',name:'Güneşhisar',x:445,z:105,kind:'sun',color:0xe0a765,desc:'Geniş surlar, güneş meydanı, büyük han ve yüksek kulelerle dolu ticaret şehri.'}
   ];
   const biomes=[
     {name:'Sis Ormanı',x:0,z:55,r:150,c:0x4d8c62},
@@ -60,7 +63,10 @@ export function createOpenWorld(api){
     {name:'Kül Dağları',x:-255,z:-260,r:125,c:0x666367},
     {name:'Zümrüt Kıyıları',x:-235,z:215,r:116,c:0x71977c},
     {name:'Sisli Sırtlar',x:-390,z:-280,r:105,c:0x607b69},
-    {name:'Kızıl Kül Havzası',x:385,z:-350,r:110,c:0x956b5b}
+    {name:'Kızıl Kül Havzası',x:385,z:-350,r:110,c:0x956b5b},
+    {name:'Gümüşorman',x:-440,z:80,r:108,c:0x66916a},
+    {name:'Ay Işığı Kıyısı',x:20,z:-440,r:112,c:0x5e709f},
+    {name:'Güneş Ovası',x:445,z:105,r:112,c:0xc39a61}
   ];
   for(const b of biomes)floor(b.x,b.z,b.r,b.c);
   // A wide river valley and a looping lake shoreline, all traversable except for the decorative water.
@@ -91,6 +97,8 @@ export function createOpenWorld(api){
   }
   const roadPoints=[[-155,-105],[-95,-45],[0,10],[85,-85],[165,-145],[200,-25],[120,115],[0,180],[-100,205],[-230,215],[-210,60],[-155,-105],[235,-240],[220,275],[-270,-190],[-390,-280],[0,-250],[210,-280],[385,-350]];
   for(let i=0;i<roadPoints.length-1;i++)road(roadPoints[i],roadPoints[i+1],i===10?4:2.8);
+  const cityRoads=[[[-390,-280],[-440,80]],[[-440,80],[-230,215]],[[-230,215],[-155,-105]],[[-155,-105],[20,-440]],[[20,-440],[165,-145]],[[165,-145],[445,105]],[[445,105],[385,-350]],[[385,-350],[220,275]]];
+  for(const segment of cityRoads)road(segment[0],segment[1],3.6);
   // Asset loader with a procedural fallback to avoid a blank world when a file is unavailable.
   const modelCache=new Map();
   function worldScene(path,x,z,desiredFootprint=128,yaw=0){
@@ -120,13 +128,17 @@ export function createOpenWorld(api){
   }
   function buildTown(place,index){
     const {x,z}=place,colors=[0x9e7655,0xb3875c,0x8a6555,0x9ca9a8];
-    for(let i=0;i<(index>=4?10:16);i++){
-      const a=i*Math.PI/8,rad=i<10?22:34,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
-      const type=i%7;
-      model(type===0?'assets/models/architecture/hall.glb':type===1?'assets/models/architecture/tower.glb':'assets/models/architecture/house.glb',px,pz,type===0?18:type===1?22:13,a+Math.PI/2,.86+(i%3)*.12);
-      if(i%4===2)model('assets/models/architecture/tree.glb',px+8,pz+4,7,a,.9);
+    const houseVariants=[1,2,3,4].map(n=>'assets/models/architecture/quaternius-house-'+n+'.glb');
+    const houseCount=index>=5?24:index>=4?14:20;
+    const wallCount=index>=5?28:index>=4?16:22;
+    for(let i=0;i<houseCount;i++){
+      const a=i*Math.PI/10,rad=i<12?25:42,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
+      const type=i%9;
+      const housePath=index>=5?houseVariants[(i+index)%houseVariants.length]:'assets/models/architecture/house.glb';
+      model(type===0?'assets/models/architecture/hall.glb':type===1?'assets/models/architecture/tower.glb':housePath,px,pz,type===0?19:type===1?24:14,a+Math.PI/2,.9+(i%3)*.1);
+      if(i%3===2)model('assets/models/architecture/tree.glb',px+8,pz+4,7,a,.9);
     }
-    for(let i=0;i<(index>=4?12:20);i++){
+    for(let i=0;i<wallCount;i++){
       const a=i*Math.PI/10,rad=index>=4?37:46;
       model('assets/models/architecture/wall.glb',x+Math.cos(a)*rad,z+Math.sin(a)*rad,5,a+Math.PI/2,1);
     }
@@ -221,7 +233,13 @@ export function createOpenWorld(api){
     {id:'kael',name:'Kael',role:'Dağ rehberi',place:3,x:216,z:287,variant:5,greeting:'Buz mahzeninin kapısı yalnızca üç eski rün doğru sırayla etkinleşirse açılır.',quest:'ice-crypt'},
     {id:'sera',name:'Sera',role:'Gözlemci',place:4,x:-390,z:-260,variant:2,greeting:'Sisli sırtlardaki eski gözlemevini yeniden açmak istiyorum. Kuleye kadar giden patikayı keşfet.',quest:'mist-observatory'},
     {id:'eren',name:'Eren',role:'Kaplıca bekçisi',place:5,x:385,z:-330,variant:3,greeting:'Kor Vadisi çevresindeki sıcak kaynakları haritaya işaretlememiz gerekiyor. Vadinin kuzey çıkıntısına git.',quest:'ember-springs'},
-    {id:'yuki',name:'Yuki',role:'Kâşif',place:3,x:242,z:256,variant:3,greeting:'Kızıl geçitteki gölge bekçisi, efsanevi mahzenin anahtarlarından birini taşıyor.',quest:'keys'}
+    {id:'yuki',name:'Yuki',role:'Kâşif',place:3,x:242,z:256,variant:3,greeting:'Kızıl geçitteki gölge bekçisi, efsanevi mahzenin anahtarlarından birini taşıyor.',quest:'keys'},
+    {id:'rhea',name:'Rhea',role:'Gümüşorman kütüphanecisi',place:6,x:-448,z:100,variant:4,greeting:'Kökaltı Mabedi’nin eski haritasını buldum. Beş yaşam çekirdeğinin sırasını çözebilir misin?',quest:'rootbound'},
+    {id:'miran',name:'Miran',role:'Ayışığı fener bekçisi',place:7,x:10,z:-420,variant:5,greeting:'Fırtına Kasası yalnızca rüzgâr işaretleri doğru sırayla izlenirse açılır.',quest:'stormvault'},
+    {id:'solen',name:'Solen',role:'Güneşhisar keşifçisi',place:8,x:430,z:118,variant:1,greeting:'Kristal Kule’deki ışık düğümleri eski bir gökyüzü haritasını saklıyor.',quest:'crystalspire'},
+    {id:'toma',name:'Toma',role:'Seyyah ve aşçı',place:6,x:-420,z:58,variant:2,greeting:'Gümüşorman çevresindeki meyve ve otlar uzun yolculuklar için çok değerli.',quest:'silver-provisions'},
+    {id:'vela',name:'Vela',role:'Liman haritacısı',place:7,x:42,z:-458,variant:3,greeting:'Kıyıdaki eski seyir noktasını ziyaret edersen sana yeni rotalar gösterebilirim.',quest:'moon-route'},
+    {id:'orhan',name:'Orhan',role:'Güneşhisar bahçıvanı',place:8,x:462,z:80,variant:2,greeting:'Ovanın meyve bahçelerinde bolca erzak var. Topladıklarını han mutfağında pişirebilirsin.',quest:'sun-orchard'}
   ];
   npcData.forEach(addNPC);
   // Wandering civilians and guards make town squares feel occupied.
@@ -231,22 +249,28 @@ export function createOpenWorld(api){
   }
   // Mini-bosses use separate AI styles and carry one ancient key each.
   const miniBosses=[
-    {id:'stone',name:'Taş Nöbetçi',kind:'oni',x:-315,z:115,style:'slam',hp:980,color:0x9ab7a9},
-    {id:'ice',name:'Buz Hayaleti',kind:'mystic',x:305,z:155,style:'caster',hp:860,color:0x81e7ff},
-    {id:'ember',name:'Kül Muhafızı',kind:'oni',x:305,z:-290,style:'charger',hp:1120,color:0xff9258}
+    {id:'stone',name:'Taş Nöbetçi',kind:'oni',x:-315,z:115,style:'slam',hp:980,color:0x9ab7a9,keyRequired:true},
+    {id:'ice',name:'Buz Hayaleti',kind:'mystic',x:305,z:155,style:'caster',hp:860,color:0x81e7ff,keyRequired:true},
+    {id:'ember',name:'Kül Muhafızı',kind:'oni',x:305,z:-290,style:'charger',hp:1120,color:0xff9258,keyRequired:true},
+    {id:'verdant',name:'Köklerin Bekçisi',kind:'shade',x:-465,z:125,style:'caster',hp:920,color:0x75d58d,keyRequired:false},
+    {id:'moon',name:'Ay Feneri Muhafızı',kind:'mystic',x:20,z:-485,style:'charger',hp:1040,color:0x9b8cff,keyRequired:false},
+    {id:'sun',name:'Güneşhisar Muhafızı',kind:'oni',x:465,z:155,style:'slam',hp:1320,color:0xffc15e,keyRequired:false}
   ];
   for(const b of miniBosses){
     const e=addEnemy(b.kind,b.x,b.z);const u=e.userData;
-    u.miniBoss=true;u.miniBossId=b.id;u.aiStyle=b.style;u.maxHp=u.hp=b.hp;u.specialTimer=2.2;u.phase=1;u.keyDropped=false;e.scale.setScalar(1.75);
+    u.miniBoss=true;u.miniBossId=b.id;u.aiStyle=b.style;u.keyRequired=b.keyRequired!==false;u.maxHp=u.hp=b.hp;u.specialTimer=2.2;u.phase=1;u.keyDropped=false;e.scale.setScalar(1.75);
     const aura=new THREE.Mesh(new THREE.TorusGeometry(1.7,.08,8,32),new THREE.MeshBasicMaterial({color:b.color,transparent:true,opacity:.72}));aura.rotation.x=Math.PI/2;aura.position.y=.12;e.add(aura);u.bossAura=aura;
     const weak=sphere(e,0,1.85,.32,.32,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:1.8}),2);weak.userData.weakPoint=true;u.weakPoint=weak;
     const crown=sphere(e,0,3.0,0,.38,new THREE.MeshStandardMaterial({color:b.color,emissive:b.color,emissiveIntensity:.8}),1);u.crown=crown;
   }
-  // Four distinct dungeon entrances; the last one is gated by keys dropped by the three guardians.
+  // Seven separately themed dungeon entrances; the final vault still requires all three guardian keys.
   const dungeons=[
     {id:'sunken',name:'Batık Tapınak',x:72,z:170,color:0x44d5de,seq:[1,0,2],kind:'water',hint:'Yankı aynalarının ışık sırasını çöz.'},
-    {id:'ice',name:'Buz Mahzeni',x:345,z:250,color:0x8edfff,seq:[2,1,0],kind:'ice',hint:'Buz levhalarındaki rünleri doğru sıraya bas.'},
+    {id:'ice',name:'Buz Mahzeni',x:345,z:250,color:0x8edfff,seq:[0,1,2],kind:'ice',puzzle:'reverse',hint:'Buz levhalarındaki işaretleri sondan başa izle.'},
     {id:'ember',name:'Kızıl Ocak',x:-340,z:-220,color:0xff9b51,seq:[0,2,3,1],kind:'fire',hint:'Dört ocak mührünü sırayla uyandır.'},
+    {id:'rootbound',name:'Kökaltı Mabedi',x:-475,z:-115,color:0x77d18b,seq:[0,1,2,3,4],kind:'forest',puzzle:'outside-in',hint:'Dış köklerden merkeze doğru ilerle.'},
+    {id:'stormvault',name:'Fırtına Kasası',x:35,z:-485,color:0xa0aaff,seq:[0,1,2,3,4],kind:'storm',puzzle:'wind-skip',hint:'Rüzgârın her ikinci sütununa basarak ilerle.'},
+    {id:'crystalspire',name:'Kristal Kule',x:470,z:245,color:0xc49cff,seq:[0,1,2,3,4],kind:'crystal',puzzle:'spiral',hint:'Kristalleri ışık halkasının spiral sırasıyla eşleştir.'},
     {id:'legend',name:'Efsanevi Zindan',x:0,z:410,color:0xb28aff,seq:[2,0,3,1],kind:'void',hint:'Üç kadim anahtar olmadan son kapı açılmaz.',locked:true}
   ];
   const rooms=[];
@@ -257,16 +281,24 @@ export function createOpenWorld(api){
     for(let i=0;i<5;i++){const runeStone=sphere(g,Math.cos(i*1.256)*2.8,1.1+Math.sin(i*1.256)*.45,.35,.22,new THREE.MeshStandardMaterial({color:d.color,emissive:d.color,emissiveIntensity:.8}),1);runeStone.scale.set(.55,1.3,.55);}
     g.position.set(d.x,0,d.z);root.add(g);d.group=g;
   }
-  dungeons.forEach(buildPortal);
+  dungeons.forEach((d,i)=>{
+    buildPortal(d);
+    const side=i%2?1:-1;
+    model('assets/models/dungeon/wall-arched.glb',d.x,d.z-4,10,Math.PI,1.15);
+    model('assets/models/dungeon/pillar-decorated.glb',d.x+side*5.8,d.z-1,8,0,1.05);
+    model('assets/models/dungeon/torch-lit.glb',d.x-side*5.8,d.z-1,3,0,1);
+    if(i%2===0)model('assets/models/dungeon/chest-gold.glb',d.x+side*8,d.z+5,2,0,.85);
+  });
   // Key temples are self-contained 3D spaces with different materials, architecture and mechanics.
   const ROOM_ORIGIN=[780,760];
   let currentDungeon=null, returnPosition=null;
   const runeTargets=[];
   function createRoom(d,index){
     const room=new THREE.Group(),x=ROOM_ORIGIN[0]+index*170,z=ROOM_ORIGIN[1];
-    const floorColors={water:0x355f67,ice:0x7899ad,fire:0x67433b,void:0x292b4f};
+    const floorColors={water:0x355f67,ice:0x7899ad,fire:0x67433b,void:0x292b4f,forest:0x315b43,storm:0x333f65,crystal:0x3d386d};
     const floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(74,62),mat(floorColors[d.kind],.8,.15));floorMesh.rotation.x=-Math.PI/2;floorMesh.position.set(x,-.04,z);room.add(floorMesh);
-    const wallColor=mat(d.kind==='ice'?0x7295a8:d.kind==='fire'?0x684c42:d.kind==='void'?0x464067:0x566d70,.72,.2);
+    const wallTones={ice:0x7295a8,fire:0x684c42,void:0x464067,forest:0x486b4f,storm:0x4e5878,crystal:0x6e6298};
+    const wallColor=mat(wallTones[d.kind]||0x566d70,.72,.2);
     for(let side of [-1,1])for(let k=0;k<6;k++){const col=new THREE.Mesh(new THREE.BoxGeometry(1.8,8,1.8),wallColor);col.position.set(x+side*35,4,z-25+k*10);room.add(col);}
     for(let k=0;k<8;k++){const col=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.3,8,8),wallColor);col.position.set(x-28+k*8,4,z+29);room.add(col);}
     const dais=new THREE.Mesh(new THREE.CylinderGeometry(8,9,1.1,12),stone);dais.position.set(x,0.45,z+6);room.add(dais);
@@ -289,6 +321,18 @@ export function createOpenWorld(api){
       for(let i=0;i<16;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.2+(i%3),5+(i%4),6),snowMat);c.position.set(x-30+(i%8)*9,2,z-25+Math.floor(i/8)*47);room.add(c);}
     } else if(d.kind==='fire'){
       for(let i=0;i<8;i++){const flame=sphere(room,x-27+(i%4)*18,2,z-15+Math.floor(i/4)*30,1.15,new THREE.MeshStandardMaterial({color:0xff8b44,emissive:0xe54c19,emissiveIntensity:1.4}),1);flame.scale.y=1.8;}
+    } else if(d.kind==='forest'){
+      for(let i=0;i<7;i++){
+        const a=i*Math.PI*2/7,rootBeam=new THREE.Mesh(new THREE.CylinderGeometry(.28,.8,10,7),mat(0x72543a));
+        rootBeam.position.set(x+Math.cos(a)*21,3.8,z+Math.sin(a)*18);rootBeam.rotation.z=Math.cos(a)*.32;rootBeam.rotation.x=Math.sin(a)*.3;room.add(rootBeam);
+        sphere(room,x+Math.cos(a)*18,1.3,z+Math.sin(a)*16,1.1,rune,1);
+      }
+      for(let i=0;i<10;i++){const mushroom=sphere(room,x-27+(i%5)*13,.8,z-20+Math.floor(i/5)*38,.85,mat(i%2?0x9b6bbd:0x6d9b72),1);mushroom.scale.y=1.5;}
+    } else if(d.kind==='storm'){
+      for(let i=0;i<5;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(7+i*3,.13,8,48),new THREE.MeshStandardMaterial({color:d.color,emissive:d.color,emissiveIntensity:.7,transparent:true,opacity:.72}));ring.position.set(x,2+i*2,z+4);ring.rotation.x=Math.PI/2;room.add(ring);}
+      for(let i=0;i<6;i++){const p=sphere(room,x+Math.cos(i*Math.PI/3)*23,2+(i%3)*2,z+Math.sin(i*Math.PI/3)*20,1.1,portalMat,1);p.scale.y=2.4;}
+    } else if(d.kind==='crystal'){
+      for(let i=0;i<18;i++){const shard=new THREE.Mesh(new THREE.OctahedronGeometry(1.1+(i%4)*.35,1),new THREE.MeshStandardMaterial({color:i%2?d.color:0x75d9ef,emissive:i%2?d.color:0x75d9ef,emissiveIntensity:.85,metalness:.35,roughness:.2}));shard.position.set(x-29+(i%6)*11,1.6+(i%4),z-22+Math.floor(i/6)*22);shard.scale.y=2.1;room.add(shard);}
     } else {
       const orbit=new THREE.Mesh(new THREE.TorusGeometry(14,.18,8,64),portalMat);orbit.position.set(x,9,z+6);orbit.rotation.x=Math.PI/2;room.add(orbit);
       for(let i=0;i<10;i++){const star=sphere(room,x+Math.cos(i*.628)*23,4+(i%3)*3,z+6+Math.sin(i*.628)*23,.65,gold,1);}
@@ -309,7 +353,16 @@ export function createOpenWorld(api){
     {id:'ice-crypt',title:'Buz Mahzeninin Mührü',desc:'Buz Mahzenindeki üç rünü doğru sıraya diz.',type:'puzzle',target:1,reward:200,giver:'kael',progress:0,accepted:false,claimed:false,dungeon:'ice'},
     {id:'keys',title:'Üç Kadim Anahtar',desc:'Üç bölgenin mini-bosslarını yenerek anahtarları topla.',type:'keys',target:3,reward:400,giver:'yuki',progress:0,accepted:false,claimed:false},
     {id:'mist-observatory',title:'Sis Gözlemevi',desc:'Sis Tepe Köyü üzerindeki taş gözlemevini bul ve ışık küresini incele.',type:'visit',target:1,reward:120,giver:'sera',progress:0,accepted:false,claimed:false,mark:{x:-435,z:-340}},
-    {id:'ember-springs',title:'Kor Vadisinin Kaynakları',desc:'Kor Vadisi kuzeyindeki sıcak su terasını keşfet.',type:'visit',target:1,reward:120,giver:'eren',progress:0,accepted:false,claimed:false,mark:{x:460,z:-430}}
+    {id:'ember-springs',title:'Kor Vadisinin Kaynakları',desc:'Kor Vadisi kuzeyindeki sıcak su terasını keşfet.',type:'visit',target:1,reward:120,giver:'eren',progress:0,accepted:false,claimed:false,mark:{x:460,z:-430}},
+    {id:'rootbound',title:'Kökaltı Mabedi',desc:'Gümüşorman’ın altındaki mabede gir ve beş yaşam çekirdeğini doğru sırayla uyandır.',type:'puzzle',target:1,reward:260,giver:'rhea',progress:0,accepted:false,claimed:false,dungeon:'rootbound'},
+    {id:'stormvault',title:'Fırtına Kasası',desc:'Ayışığı kıyısındaki rüzgâr sütunlarının sırasını çöz.',type:'puzzle',target:1,reward:280,giver:'miran',progress:0,accepted:false,claimed:false,dungeon:'stormvault'},
+    {id:'crystalspire',title:'Kristal Kule',desc:'Güneş Ovası’ndaki beş kristal düğümünü etkinleştir.',type:'puzzle',target:1,reward:300,giver:'solen',progress:0,accepted:false,claimed:false,dungeon:'crystalspire'},
+    {id:'verdant-guardian',title:'Gümüşorman’ın Sükûneti',desc:'Orman sınırındaki Köklerin Bekçisi’ni alt et.',type:'boss',target:1,reward:210,giver:'rhea',progress:0,accepted:false,claimed:false,boss:'verdant'},
+    {id:'moon-guardian',title:'Fenerin Muhafızı',desc:'Ayışığı Limanı’nın dışındaki fener muhafızını durdur.',type:'boss',target:1,reward:230,giver:'miran',progress:0,accepted:false,claimed:false,boss:'moon'},
+    {id:'sun-guardian',title:'Güneşhisar Nöbeti',desc:'Güneş Ovası’ndaki taş muhafızı yen.',type:'boss',target:1,reward:250,giver:'solen',progress:0,accepted:false,claimed:false,boss:'sun'},
+    {id:'silver-provisions',title:'Orman Erzakları',desc:'Gümüşorman çevresinden altı meyve topla.',type:'fruit',target:6,reward:130,giver:'toma',progress:0,accepted:false,claimed:false},
+    {id:'moon-route',title:'Ayışığı Seyir Rotası',desc:'Limanın çevresindeki eski gözetleme noktasına ulaş.',type:'visit',target:1,reward:145,giver:'vela',progress:0,accepted:false,claimed:false,mark:{x:95,z:-470}},
+    {id:'sun-orchard',title:'Güneş Ovası Bahçeleri',desc:'Güneşhisar çevresinden sekiz meyve topla.',type:'fruit',target:8,reward:160,giver:'orhan',progress:0,accepted:false,claimed:false}
   ];
   const solved=new Set();
   try{
@@ -359,12 +412,13 @@ export function createOpenWorld(api){
     for(const a of places){p=map(a.x,a.z);ctx.fillStyle='#f1d48e';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff3d2';ctx.font='bold 15px sans-serif';ctx.fillText(a.name,p.x+12,p.y-8);}
     for(const d of dungeons){p=map(d.x,d.z);ctx.fillStyle=d.color.toString(16).padStart(6,'0').startsWith('')?'#'+d.color.toString(16).padStart(6,'0'):'#fff';ctx.beginPath();ctx.moveTo(p.x,p.y-10);ctx.lineTo(p.x+9,p.y);ctx.lineTo(p.x,p.y+10);ctx.lineTo(p.x-9,p.y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.fillText(d.name,p.x+12,p.y+5);}
     for(const b of miniBosses){p=map(b.x,b.z);ctx.fillStyle='#e76b66';ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();}
+    for(const camp of enemyCamps){p=map(camp.x,camp.z);ctx.fillStyle='#f28a55';ctx.fillRect(p.x-5,p.y-5,10,10);}
     for(const q of questList){if(q.accepted&&!q.claimed&&q.mark){p=map(q.mark.x,q.mark.z);ctx.strokeStyle='#fff2a4';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff2a4';ctx.font='bold 15px sans-serif';ctx.fillText('!',p.x-4,p.y+5);}}
     p=map(player.position.x,player.position.z);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(p.x,p.y,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#1e2632';ctx.lineWidth=3;ctx.stroke();
     ctx.fillStyle='#e8e3cf';ctx.font='bold 15px sans-serif';ctx.fillText('GÜNEY ↑',16,h-18);
   }
   function mapModal(){
-    openModal('<h2>Keşif Haritası</h2><p class="muted">Açık bölge · dört şehir · yedi biyom · dört özel zindan · üç mini-boss.</p><canvas id="ow-map-canvas" width="1040" height="730"></canvas><div class="ow-map-legend"><span style="--dot:#f1d48e">Şehir</span><span style="--dot:#a98ae8">Zindan</span><span style="--dot:#e76b66">Mini-boss</span><span style="--dot:#fff">Sen</span></div><p class="ow-notice">Mor işaretli son zindanın kapısı üç kadim anahtar ister. Anahtarları üç bölge bekçisinden bulabilirsin.</p>');drawMap();
+    openModal('<h2>Keşif Haritası</h2><p class="muted">Açık dünya · '+places.length+' yerleşim · '+biomes.length+' biyom · '+dungeons.length+' zindan · '+miniBosses.length+' bölge bekçisi.</p><canvas id="ow-map-canvas" width="1040" height="730"></canvas><div class="ow-map-legend"><span style="--dot:#f1d48e">Şehir</span><span style="--dot:#a98ae8">Zindan</span><span style="--dot:#e76b66">Mini-boss</span><span style="--dot:#fff">Sen</span></div><p class="ow-notice">Mor işaretli son zindanın kapısı üç kadim anahtar ister. Anahtarları üç bölge bekçisinden bulabilirsin.</p>');drawMap();
   }
   function journalModal(){
     const html=questList.map(q=>`<div class="ow-tile"><strong>${q.title}</strong><small>${q.desc}</small><div class="ow-meter"><i style="width:${(q.progress/q.target)*100}%"></i></div><small>${q.claimed?'Tamamlandı':q.accepted?objectiveText(q):'Henüz alınmadı'} · Ödül ${q.reward} altın</small></div>`).join('');
@@ -391,7 +445,7 @@ export function createOpenWorld(api){
   function talk(npc){
     const d=npc.userData.data;let shop='';
     if(d.shop){
-      const items=d.shop==='smith'?[['Gezgin zırhı görünümü',65,'cosmetics'],['Sağlam kamp seti',40,'gear']]:[['Meyveli erzak',18,'food'],['Şifalı ot paketi',25,'herb']];
+      const items=d.shop==='smith'?[['Gezgin zırhı görünümü',65,'cosmetics'],['Sağlam kamp seti',40,'gear'],['Kamp malzemesi paketi',55,'materials']]:[['Meyveli erzak',18,'food'],['Şifalı ot paketi',25,'herb']];
       shop='<h3>Hizmetler</h3><div class="ow-actions">'+items.map(it=>`<button data-ow="buy" data-id="${it[2]}" data-cost="${it[1]}">${it[0]} · ${it[1]} altın</button>`).join('')+'</div>';
     }
     openModal(`<p class="muted">${d.role}</p><h2>${d.name}</h2><p>${d.greeting}</p>${offerQuest(d)}${shop}<p class="muted">Altın: <b>${state.coins}</b></p>`);
@@ -406,6 +460,7 @@ export function createOpenWorld(api){
       else if(id==='herb'){state.coins-=cost;state.herbs+=2;heal(35);toast('Şifalı ot paketi alındı');}
       else if(id==='cosmetics'){state.coins-=cost;state.cosmetics++;toast('Yeni gezgin kıyafeti görünümü açıldı');}
       else if(id==='gear'){state.coins-=cost;state.materials+=3;toast('Kamp seti çantana eklendi');}
+      else if(id==='materials'){state.coins-=cost;state.materials+=5;toast('Beş geliştirme malzemesi alındı');}
       persist();talk(npcs.find(n=>n.userData.data.shop===currentTarget?.userData?.data.shop)||currentTarget);
     }
     if(action==='cook'){
@@ -443,6 +498,7 @@ export function createOpenWorld(api){
   }
   for(let i=0;i<4;i++){const a=i*2.1,r=20+(i%6)*6;addHarvest(-230+Math.cos(a)*r,215+Math.sin(a)*r);}
   for(let i=0;i<4;i++){const a=i*2.3,r=26+(i%5)*5;addHarvest(165+Math.cos(a)*r,-145+Math.sin(a)*r);}
+  for(const hub of [[-440,80],[20,-440],[445,105]])for(let i=0;i<12;i++){const a=i*2.399,r=22+(i%6)*8;addHarvest(hub[0]+Math.cos(a)*r,hub[1]+Math.sin(a)*r);}
   for(let i=0;i<24;i++){
     const a=i*2.399,r=18+(i%8)*10,hubs=[[-390,-280],[-230,215],[220,275],[385,-350]],hub=hubs[i%hubs.length];
     addHarvest(hub[0]+Math.cos(a)*r,hub[1]+Math.sin(a)*r,'herb');
@@ -477,14 +533,24 @@ export function createOpenWorld(api){
       const body=sphere(g,0,.48,0,.42,fur,1);body.scale.set(1,.85,1.35);sphere(g,0,.75,.38,.23,fur,1);
       for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.42,3,6),fur);ear.position.set(side*.12,1.13,.35);ear.rotation.z=side*.16;g.add(ear);}
       for(const side of [-1,1]){const foot=sphere(g,side*.2,.12,.23,.14,faunaMats.dark,1);foot.scale.set(1,.5,1.4);}
-    }else{
+    }else if(kind==='bird'){
       sphere(g,0,.45,0,.33,fur,1).scale.set(1.3,.75,1);
       for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(.7,.07,.24),faunaMats.dark);wing.position.set(side*.35,.52,0);g.add(wing);}
       const beak=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,5),gold);beak.rotation.x=Math.PI/2;beak.position.set(0,.46,.32);g.add(beak);
     }
     g.position.set(x,0,z);root.add(g);wildlife.push({group:g,kind,home:new THREE.Vector3(x,0,z),phase:Math.random()*Math.PI*2,radius:kind==='bird'?18:8,speed:kind==='bird'?.7:.34});
+    if(kind==='deer'||kind==='wolf'||kind==='fox'){
+      const assetPath=kind==='deer'?'assets/models/creatures/quaternius-deer.glb':kind==='wolf'?'assets/models/creatures/quaternius-wolf.glb':'assets/models/creatures/quaternius-fox.glb';
+      fetchGLB(assetPath).then(gltf=>{
+        const clone=gltf.scene.clone(true);const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3());
+        const targetHeight=kind==='deer'?2.4:kind==='wolf'?1.55:1.35,scale=targetHeight/Math.max(.01,size.y);
+        clone.scale.setScalar(scale);clone.position.y=-bounds.min.y*scale;
+        clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+        g.add(clone);
+      }).catch(()=>{});
+    }
   }
-  const faunaSpots=[['deer',-48,85],['deer',32,132],['deer',-205,-12],['deer',260,40],['rabbit',-80,40],['rabbit',-340,-190],['rabbit',150,205],['rabbit',410,-270],['bird',-110,-35],['bird',60,-160],['bird',270,210],['bird',-260,245]];
+  const faunaSpots=[['deer',-48,85],['deer',32,132],['deer',-205,-12],['deer',260,40],['rabbit',-80,40],['rabbit',-340,-190],['rabbit',150,205],['rabbit',410,-270],['bird',-110,-35],['bird',60,-160],['bird',270,210],['bird',-260,245],['wolf',-430,150],['wolf',-285,-330],['wolf',280,-350],['fox',-470,30],['fox',90,-430],['fox',420,210]];
   faunaSpots.forEach(([kind,x,z])=>addWildlife(kind,x,z));
   // Merchant carts travel along the road network between settlements.
   const caravans=[];
@@ -499,6 +565,26 @@ export function createOpenWorld(api){
   addCaravan([[-155,-105],[0,10],[165,-145],[220,275]],0);
   addCaravan([[220,275],[-230,215],[-155,-105]],80);
   addCaravan([[-390,-280],[-155,-105],[385,-350]],155);
+  addCaravan([[-440,80],[-230,215],[20,-440],[445,105]],220);
+  // Enemy camps create populated wilderness pockets rather than one empty corridor.
+  const enemyCamps=[
+    {name:'Kurt Geçidi',x:-90,z:310,types:['shade','archer']},
+    {name:'Kızıl Kanyon Kampı',x:280,z:-365,types:['oni','shade']},
+    {name:'Gümüşorman Dış Karakolu',x:-490,z:220,types:['archer','mystic']},
+    {name:'Ayışığı Harabeleri',x:135,z:-470,types:['mystic','shade']},
+    {name:'Güneş Ovası Gözcüleri',x:485,z:5,types:['guard','archer']},
+    {name:'Kül Dağı Patikası',x:-300,z:-380,types:['oni','mystic']},
+    {name:'Kristal Kıyı Kampı',x:390,z:330,types:['shade','archer']},
+    {name:'Eski Taş Köprü',x:-45,z:250,types:['guard','shade']}
+  ];
+  for(const camp of enemyCamps){
+    const marker=new THREE.Group();marker.position.set(camp.x,0,camp.z);
+    box(marker,-2,.9,0,3.6,1.8,2.8,mat(0x6d4b36));
+    box(marker,1.5,1.25,-2.1,2.4,2.5,.18,mat(0x7a5239),-.18);
+    const flame=sphere(marker,0,1.2,2.3,.55,mat(0xf08740,.4,0,{emissive:0x9b3516,emissiveIntensity:.8}),1);flame.scale.y=1.6;
+    root.add(marker);
+    camp.types.forEach((type,i)=>{const enemy=addEnemy(type,camp.x+(i?3:-3),camp.z+4+(i*2));enemy.userData.campName=camp.name;enemy.userData.campId=camp.name;});
+  }
   function updateAmbientLife(dt){
     const now=performance.now()*.001;
     for(const a of wildlife){
@@ -522,7 +608,7 @@ export function createOpenWorld(api){
   function enterDungeon(d){
     if(d.locked&&state.keys<3){toast(`Kapı kilitli · ${3-state.keys} anahtar daha gerekli`);return;}
     if(!returnPosition)returnPosition=player.position.clone();
-    currentDungeon=d;currentRoom={x:d.roomX,z:d.roomZ};player.position.set(d.roomX,0,d.roomZ+18);toast(d.name+' keşfi başladı');closeModal();
+    currentDungeon=d;currentRoom={x:d.roomX,z:d.roomZ};player.position.set(d.roomX,0,d.roomZ+18);toast(d.name+' · '+d.hint);closeModal();
   }
   function exitDungeon(){
     if(!currentDungeon)return;player.position.copy(returnPosition||new THREE.Vector3(0,0,0));returnPosition=null;toast('Dış dünyaya döndün');currentDungeon=null;currentRoom=null;closeModal();
@@ -541,8 +627,13 @@ export function createOpenWorld(api){
     if(target.kind==='rune'){
       const r=target.rune,d=dungeons.find(v=>v.id===r.dungeonId),order=d.seq;
       if(solved.has(d.id)){toast('Bu zindan mührü zaten tamamlandı');return;}
-      const progress=d.progress||0,expected=order[progress];
-      if(r.index===expected){r.lit=true;r.crystal.material.emissiveIntensity=2.8;r.group.scale.setScalar(1.18);d.progress=progress+1;toast(`Rün doğru · ${d.progress}/${order.length}`);if(d.progress>=order.length)completeDungeon(d);}
+      const progress=d.progress||0;
+      let expected=order[progress];
+      if(d.puzzle==='reverse')expected=order[order.length-1-progress];
+      else if(d.puzzle==='outside-in')expected=order[progress%2===0?Math.floor(progress/2):order.length-1-Math.floor(progress/2)];
+      else if(d.puzzle==='wind-skip')expected=order[(progress*2)%order.length];
+      else if(d.puzzle==='spiral')expected=order[(progress*2+1)%order.length];
+      if(r.index===expected){r.lit=true;r.crystal.material.emissiveIntensity=2.8;r.group.scale.setScalar(1.18);d.progress=progress+1;toast(`Mühür doğru · ${d.progress}/${order.length}`);if(d.progress>=order.length)completeDungeon(d);}
       else{d.progress=0;for(const rr of runeObjects.filter(v=>v.dungeonId===d.id)){rr.lit=false;rr.crystal.material.emissiveIntensity=.5;rr.group.scale.setScalar(1);}toast('Sıra yanlış · mühürler sıfırlandı');}
       return;
     }
@@ -577,23 +668,35 @@ export function createOpenWorld(api){
   document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&currentTarget)interactTarget(currentTarget.object);});
   function updateBoss(e,dt){
     const u=e.userData,to=player.position.clone().sub(e.position);to.y=0;const d=to.length();
+    if(d>68){u.bossAura.rotation.z+=dt*.22;return false;}
     const phase=u.hp<u.maxHp*.28?3:u.hp<u.maxHp*.65?2:1;
     if(phase!==u.phase){u.phase=phase;u.specialTimer=Math.max(.8,u.specialTimer*.65);u.bossAura.material.opacity=.9;u.crown.material.emissiveIntensity=phase+0.6;toast(e.userData.miniBossId==='ice'?'Buz Hayaleti yeni faza geçti':phase===3?'Bekçi son fazda!':'Mini-boss güçlendi');}
     u.bossAura.rotation.z+=dt*(phase===3?2.2:1.1);u.crown.rotation.y+=dt*1.4;
     if(u.aiStyle==='charger'){
       u.specialTimer-=dt;
-      if(u.chargeTime>0){u.chargeTime-=dt;e.position.addScaledVector(u.chargeDir,dt*(phase===3?14:10));if(d<3.3&&u.attackHit!==true){damagePlayer(phase===3?21:15);u.attackHit=true;}}
-      else if(u.specialTimer<=0&&d<19){u.chargeTime=.85;u.chargeDir=to.clone().normalize();u.attackHit=false;u.specialTimer=phase===3?1.9:3.1;toast('Kül Muhafızı hücuma hazırlanıyor!');}
-      else if(d>3)e.position.addScaledVector(to.normalize(),dt*1.0);
+      const dashSpeed=u.miniBossId==='moon'?(phase===3?17:13):(phase===3?14:10);
+      if(u.chargeTime>0){u.chargeTime-=dt;e.position.addScaledVector(u.chargeDir,dt*dashSpeed);if(d<3.3&&u.attackHit!==true){damagePlayer(phase===3?21:15);u.attackHit=true;}}
+      else if(u.specialTimer<=0&&d<19){u.chargeTime=u.miniBossId==='moon'?.62:.85;u.chargeDir=to.clone().normalize();u.attackHit=false;u.specialTimer=phase===3?1.9:3.1;toast(u.miniBossId==='moon'?'Ay muhafızı ışık çizgisinde hızla ilerliyor!':'Kül Muhafızı hücuma hazırlanıyor!');}
+      else if(d>3)e.position.addScaledVector(to.normalize(),dt*(u.miniBossId==='moon'?1.25:1.0));
     } else if(u.aiStyle==='caster'){
       u.specialTimer-=dt;
       if(d<8)e.position.addScaledVector(to.clone().normalize(),-dt*1.2);else if(d>15)e.position.addScaledVector(to.clone().normalize(),dt*.8);
-      if(u.specialTimer<=0){const dir=to.clone().normalize();const bolt=sphere(root,e.position.x,e.position.y+1.6,e.position.z,.34,mat(0x7bdcf5,.25,.25,{emissive:0x2e8db0,emissiveIntensity:1.8}),1);hostileBolts.push({mesh:bolt,dir,speed:phase===3?16:12,life:3,damage:phase===3?18:12});u.specialTimer=phase===3?1.35:2.4;toast('Buz Hayaleti ruh atışı gönderiyor');}
+      if(u.specialTimer<=0){
+        const count=u.miniBossId==='verdant'?3:1;
+        for(let k=0;k<count;k++){
+          const angle=(k-(count-1)/2)*.24,dir=to.clone().normalize().applyAxisAngle(new THREE.Vector3(0,1,0),angle);
+          const green=u.miniBossId==='verdant',colour=green?0x8ee59a:0x7bdcf5;
+          const bolt=sphere(root,e.position.x,e.position.y+1.6,e.position.z,.34,mat(colour,.25,.25,{emissive:green?0x2e9b48:0x2e8db0,emissiveIntensity:1.8}),1);
+          hostileBolts.push({mesh:bolt,dir,speed:phase===3?16:12,life:3,damage:phase===3?18:12});
+        }
+        u.specialTimer=phase===3?1.35:2.4;
+        toast(u.miniBossId==='verdant'?'Köklerin Bekçisi üçlü filiz dalgası gönderiyor!':'Buz Hayaleti ruh atışı gönderiyor');
+      }
     } else {
       u.specialTimer-=dt;
       if(d>4.5)e.position.addScaledVector(to.clone().normalize(),dt*.55);
-      if(u.specialTimer<=0&&d<13){u.slamWindup=.75;u.specialTimer=phase===3?2.1:3.3;const warning=new THREE.Mesh(new THREE.RingGeometry(3.7,4.1,40),new THREE.MeshBasicMaterial({color:0xffc36b,transparent:true,opacity:.8,side:THREE.DoubleSide}));warning.rotation.x=-Math.PI/2;warning.position.set(e.position.x,.08,e.position.z);root.add(warning);u.warning=warning;}
-      if(u.slamWindup>0){u.slamWindup-=dt;if(u.warning){u.warning.scale.setScalar(1+(1-u.slamWindup/.75)*.45);}if(u.slamWindup<=0){if(d<5.5)damagePlayer(phase===3?24:17);if(u.warning){root.remove(u.warning);u.warning.geometry.dispose();u.warning.material.dispose();u.warning=null;}toast('Taş Nöbetçi yer sarsıntısı oluşturdu');}}
+      if(u.specialTimer<=0&&d<13){u.slamWindup=u.miniBossId==='sun'?1.0:.75;u.specialTimer=phase===3?2.1:3.3;const radius=u.miniBossId==='sun'?5.3:3.7;const warning=new THREE.Mesh(new THREE.RingGeometry(radius,radius+.4,40),new THREE.MeshBasicMaterial({color:u.miniBossId==='sun'?0xffe18b:0xffc36b,transparent:true,opacity:.8,side:THREE.DoubleSide}));warning.rotation.x=-Math.PI/2;warning.position.set(e.position.x,.08,e.position.z);root.add(warning);u.warning=warning;}
+      if(u.slamWindup>0){u.slamWindup-=dt;if(u.warning){u.warning.scale.setScalar(1+(1-u.slamWindup/(u.miniBossId==='sun'?1.0:.75))*.45);}if(u.slamWindup<=0){if(d<(u.miniBossId==='sun'?7.2:5.5))damagePlayer(phase===3?24:17);if(u.warning){root.remove(u.warning);u.warning.geometry.dispose();u.warning.material.dispose();u.warning=null;}toast(u.miniBossId==='sun'?'Güneşhisar Muhafızı büyük alan sarsıntısı oluşturdu':'Taş Nöbetçi yer sarsıntısı oluşturdu');}}
     }
     e.lookAt(player.position.x,e.position.y,player.position.z);
     if(d<2.8&&u.contactCd<=0){damagePlayer(phase===3?14:10);u.contactCd=1.15;}u.contactCd=Math.max(0,(u.contactCd||0)-dt);
@@ -620,12 +723,19 @@ export function createOpenWorld(api){
   function onEnemyDefeated(e){
     const u=e.userData;
     if(u.miniBoss&&!u.keyDropped){
-      u.keyDropped=true;state.keys=Math.min(3,state.keys+1);state.coins+=125;questProgress('boss',1,u.miniBossId);questProgress('keys',1);
-      const key=sphere(root,e.position.x,1.5,e.position.z,.65,gold,2);key.scale.y=1.5;setTimeout(()=>{root.remove(key);key.geometry.dispose();key.material.dispose();},8000);
-      toast('Kadim anahtar bulundu · '+state.keys+'/3 · +125 altın');persist();
+      u.keyDropped=true;
+      const grantsKey=u.keyRequired!==false;
+      if(grantsKey)state.keys=Math.min(3,state.keys+1);
+      state.coins+=grantsKey?125:75;
+      questProgress('boss',1,u.miniBossId);
+      if(grantsKey)questProgress('keys',1);
+      const reward=sphere(root,e.position.x,1.5,e.position.z,.65,gold,2);reward.scale.y=1.5;
+      setTimeout(()=>{root.remove(reward);reward.geometry.dispose();reward.material.dispose();},8000);
+      toast(grantsKey?'Kadim anahtar bulundu · '+state.keys+'/3 · +125 altın':'Bölge bekçisi yenildi · +75 altın');
+      persist();
     }else questProgress('kill',1);
   }
   function onCrystal(){state.crystals++;questProgress('crystal',1);persist();}
   refreshQuestHud();
-  return {update,updateBoss,onEnemyDefeated,onCrystal,state,questList,dungeons,places,enterDungeon,closeModal,isInsideDungeon:()=>!!currentDungeon,getCurrentRoom:()=>currentRoom};
+  return {update,updateBoss,onEnemyDefeated,onCrystal,state,questList,dungeons,places,miniBosses,enterDungeon,closeModal,isInsideDungeon:()=>!!currentDungeon,getCurrentRoom:()=>currentRoom};
 }
