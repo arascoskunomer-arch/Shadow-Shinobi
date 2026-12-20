@@ -71,6 +71,10 @@ const models = [
   { id:'town-rock', source:'https://github.com/kikoncuo/jevfire', url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rock.glb', output:'assets/models/architecture/rock.glb', description:'KayKit Medieval Hexagon decorative rock; CC0 1.0.', minBytes:10000 },
   { id:'medieval-mmo-starter-realm', source:'https://3dassets.dev/packs/medieval-mmo-starter-realm', url:'https://cdn.3dassets.dev/assets/28840/v1/model.glb', output:'assets/models/regions/medieval-mmo-starter-realm.glb', description:'116 CC0 modular medieval village pieces packed as a 4.8 MB ready-placed scene; 219,108 triangles, metre units.', minBytes:1000000 },
 ];
+for (const model of models) {
+  const size = await download(model.url, model.output, model.minBytes || 1);
+  manifest.assets.push({ ...model, license: 'CC0 1.0', bytes: size });
+}
 const licenses = [
   {
     url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/README.md',
@@ -79,25 +83,12 @@ const licenses = [
   {
     url: 'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Village.txt',
     output: 'assets/models/licenses/LICENSE-KayKit-Village.txt'
+  },
+  {
+    url: 'https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt',
+    output: 'assets/models/licenses/CC0-1.0.txt'
   }
 ];
 for (const item of licenses) await download(item.url, item.output);
 await writeFile(join(ROOT, 'assets/models/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-
-for (const id of ['tree_small_02', 'fern_02', 'shrub_03']) {
-  const response = await fetch('https://api.polyhaven.com/files/' + id, { headers });
-  if (!response.ok) throw new Error(`Poly Haven API ${response.status}: ${id}`);
-  const tree = await response.json();
-  const leaves = [];
-  function walk(value, path=[]) {
-    if (!value || typeof value !== 'object') return;
-    if (typeof value.url === 'string') {
-      leaves.push({ path: path.join('/'), size: value.size || null, url: value.url, md5: value.md5 || null });
-      return;
-    }
-    for (const [key, item] of Object.entries(value)) walk(item, [...path, key]);
-  }
-  walk(tree);
-  console.log('POLYHAVEN FILE MAP ' + id + ': ' + JSON.stringify(leaves));
-}
-console.log('Downloaded CC0 rigged character and creature models.');
+console.log(`Downloaded ${manifest.assets.length} CC0 models and saved a license manifest.`);
