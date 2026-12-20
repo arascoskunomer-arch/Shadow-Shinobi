@@ -52,7 +52,11 @@ export function createOpenWorld(api){
     {id:'ember-hamlet',name:'Kor Vadisi',x:385,z:-350,kind:'ember',color:0xd68b68,desc:'Kızıl kayalıkların arasında sıcak su kaynakları, taş evler ve jeotermal teraslar.'},
     {id:'silver-grove',name:'Gümüşorman Şehri',x:-440,z:80,kind:'forest-city',color:0x9ac78f,desc:'Kadim ağaçların çevresinde yükselen büyük orman şehri; ahşap köprüler, pazar meydanı ve şifacı bahçeleri.'},
     {id:'moon-harbor',name:'Ayışığı Limanı',x:20,z:-440,kind:'moon',color:0x8c9ed8,desc:'Kıyı fenerleri, taş rıhtımlar, gözlemevi ve gece pazarıyla ünlü liman şehri.'},
-    {id:'sunforge-city',name:'Güneşhisar',x:445,z:105,kind:'sun',color:0xe0a765,desc:'Geniş surlar, güneş meydanı, büyük han ve yüksek kulelerle dolu ticaret şehri.'}
+    {id:'sunforge-city',name:'Güneşhisar',x:445,z:105,kind:'sun',color:0xe0a765,desc:'Geniş surlar, güneş meydanı, büyük han ve yüksek kulelerle dolu ticaret şehri.'},
+    {id:'gearcity',name:'Dişliova',x:720,z:-155,kind:'industrial',color:0xb58a63,desc:'Buharlı atölyeleri, otomobil galerisi, tamirhaneleri, tramvay hattı ve geniş işçi meydanlarıyla büyük sanayi şehri.'},
+    {id:'silvermarket',name:'Gümüşpazar',x:665,z:-625,kind:'market',color:0x9d8ac2,desc:'Kapalı çarşı, büyü kitapçıları, müzik salonu, terziler ve gece panayırıyla hareketli ticaret merkezi.'},
+    {id:'windhaven',name:'Rüzgârtepe',x:-720,z:430,kind:'highland',color:0x8fae9d,desc:'Yüksek yayla kasabası; değirmenler, at çiftlikleri, kervansaray ve dağ gölleri.'},
+    {id:'crownport',name:'Taçliman',x:-80,z:-790,kind:'port',color:0x84a9b5,desc:'Büyük liman, vapur iskelesi, deniz feneri, balık pazarı ve kıyı festivalleri.'}
   ];
   const biomes=[
     {name:'Sis Ormanı',x:0,z:55,r:150,c:0x4d8c62},
@@ -66,26 +70,35 @@ export function createOpenWorld(api){
     {name:'Kızıl Kül Havzası',x:385,z:-350,r:110,c:0x956b5b},
     {name:'Gümüşorman',x:-440,z:80,r:108,c:0x66916a},
     {name:'Ay Işığı Kıyısı',x:20,z:-440,r:112,c:0x5e709f},
-    {name:'Güneş Ovası',x:445,z:105,r:112,c:0xc39a61}
+    {name:'Güneş Ovası',x:445,z:105,r:112,c:0xc39a61},
+    {name:'Buharlı Sanayi Kuşağı',x:720,z:-155,r:150,c:0x817a70},
+    {name:'Gümüşpazar Bahçeleri',x:665,z:-625,r:135,c:0x80779b},
+    {name:'Kuzey Rüzgâr Yaylası',x:-720,z:430,r:150,c:0x8ba69a},
+    {name:'Taçliman Körfezi',x:-80,z:-790,r:155,c:0x577e94},
+    {name:'Eski Kraliyet Ovası',x:-80,z:-545,r:120,c:0x9d9c68},
+    {name:'Sisli Bataklık',x:480,z:650,r:145,c:0x586f5d}
   ];
   for(const b of biomes)floor(b.x,b.z,b.r,b.c);
   // A wide river valley and a looping lake shoreline, all traversable except for the decorative water.
-  const riverPoints=[[-350,-12],[-270,15],[-205,48],[-125,18],[-60,-18],[10,-45],[90,-10],[150,20],[215,80],[270,145],[325,195],[390,235]];
+  const riverPoints=[[-350,-12],[-270,15],[-205,48],[-125,18],[-60,-18],[10,-45],[90,-10],[150,20],[215,80],[270,145],[325,195],[390,235],[500,285],[610,300],[690,250],[730,120],[700,-30]];
   const riverCurve=new THREE.CatmullRomCurve3(riverPoints.map(p=>new THREE.Vector3(p[0],-.025,p[1])));
   const riverMesh=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,150,5.5,8,false),water);root.add(riverMesh);
   const lake=new THREE.Mesh(new THREE.CircleGeometry(45,64),water);lake.rotation.x=-Math.PI/2;lake.position.set(85,-.02,-85);root.add(lake);
-  // Large mountain ridges form a readable horizon and different natural regions.
+  // A distant ocean and bay make the outer harbor feel like a coastal region.
+  const sea=new THREE.Mesh(new THREE.PlaneGeometry(2600,1700),water);sea.rotation.x=-Math.PI/2;sea.position.set(-80,-.16,-1110);root.add(sea);
+  const seaBay=new THREE.Mesh(new THREE.CircleGeometry(175,64),water);seaBay.rotation.x=-Math.PI/2;seaBay.position.set(-80,-.14,-790);root.add(seaBay);
+  // Larger mountain ridges frame the expanded world while leaving the road corridors open.
   const mountainMat=mat(0x667d83,1), snowMat=mat(0xe5eff0,1), lavaMat=mat(0x4e4141,1);
-  for(let i=0;i<36;i++){
-    const angle=i/36*Math.PI*2, radius=480+(i%4)*26, x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+  for(let i=0;i<54;i++){
+    const angle=i/54*Math.PI*2, radius=770+(i%5)*32, x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
     const h=32+(i%6)*10,r=32+(i%5)*7;
     const peak=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),i%7===0?lavaMat:mountainMat);peak.position.set(x,h/2-3,z);peak.rotation.z=(i%3-1)*.08;peak.castShadow=true;root.add(peak);
     if(i%3===0){const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.56,h*.32,7),snowMat);cap.position.set(x,h*.78-3,z);root.add(cap);}
   }
   // Hills, boulders, ancient pillars and roads keep the wilderness from becoming empty.
   const hillMat=mat(0x6d9d69,1), rockMat=mat(0x69787a,.98);
-  for(let i=0;i<40;i++){
-    const a=i*2.399,rad=245+(i%9)*19,x=Math.cos(a)*rad,z=Math.sin(a)*rad;
+  for(let i=0;i<76;i++){
+    const a=i*2.399,rad=280+(i%13)*39,x=Math.cos(a)*rad,z=Math.sin(a)*rad;
     const h=8+(i%7)*2.2, hill=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),hillMat);
     hill.position.set(x,h*.18,z);hill.scale.set(14+(i%5)*2,h,12+(i%4)*3);hill.rotation.y=a;root.add(hill);
     for(let k=0;k<2;k++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2+(i%3),1),rockMat);rock.position.set(x+(k?1:-1)*8,.8,z+7*k);rock.scale.y=.65;root.add(rock);}
@@ -95,9 +108,9 @@ export function createOpenWorld(api){
     const A=new THREE.Vector3(a[0],.015,a[1]),B=new THREE.Vector3(b[0],.015,b[1]),d=B.clone().sub(A),len=d.length();
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,.05,len),pathMat);m.position.copy(A).add(B).multiplyScalar(.5);m.rotation.y=Math.atan2(d.x,d.z);root.add(m);
   }
-  const roadPoints=[[-155,-105],[-95,-45],[0,10],[85,-85],[165,-145],[200,-25],[120,115],[0,180],[-100,205],[-230,215],[-210,60],[-155,-105],[235,-240],[220,275],[-270,-190],[-390,-280],[0,-250],[210,-280],[385,-350]];
+  const roadPoints=[[-155,-105],[-95,-45],[0,10],[85,-85],[165,-145],[200,-25],[120,115],[0,180],[-100,205],[-230,215],[-210,60],[-155,-105],[235,-240],[220,275],[-270,-190],[-390,-280],[0,-250],[210,-280],[385,-350],[540,-255],[720,-155],[665,-625],[240,-690],[-80,-790],[-430,-380],[-720,430],[-450,360],[-230,215],[80,540],[480,650]];
   for(let i=0;i<roadPoints.length-1;i++)road(roadPoints[i],roadPoints[i+1],i===10?4:2.8);
-  const cityRoads=[[[-390,-280],[-440,80]],[[-440,80],[-230,215]],[[-230,215],[-155,-105]],[[-155,-105],[20,-440]],[[20,-440],[165,-145]],[[165,-145],[445,105]],[[445,105],[385,-350]],[[385,-350],[220,275]]];
+  const cityRoads=[[[-390,-280],[-440,80]],[[-440,80],[-230,215]],[[-230,215],[-155,-105]],[[-155,-105],[20,-440]],[[20,-440],[165,-145]],[[165,-145],[445,105]],[[445,105],[385,-350]],[[385,-350],[220,275]],[[445,105],[720,-155]],[[720,-155],[665,-625]],[[665,-625],[-80,-790]],[[-80,-790],[-390,-280]],[[-720,430],[-440,80]],[[-720,430],[-230,215]],[[665,-625],[480,650]]];
   for(const segment of cityRoads)road(segment[0],segment[1],3.6);
   // Asset loader with a procedural fallback to avoid a blank world when a file is unavailable.
   const modelCache=new Map();
@@ -129,13 +142,16 @@ export function createOpenWorld(api){
   function buildTown(place,index){
     const {x,z}=place,colors=[0x9e7655,0xb3875c,0x8a6555,0x9ca9a8];
     const houseVariants=[1,2,3,4].map(n=>'assets/models/architecture/quaternius-house-'+n+'.glb');
-    const houseCount=index>=5?24:index>=4?14:20;
-    const wallCount=index>=5?28:index>=4?16:22;
+    const houseCount=index>=10?38:index>=8?30:index>=5?24:index>=4?14:20;
+    const wallCount=index>=10?40:index>=8?32:index>=5?28:index>=4?16:22;
     for(let i=0;i<houseCount;i++){
       const a=i*Math.PI/10,rad=i<12?25:42,px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;
       const type=i%9;
       const housePath=index>=5?houseVariants[(i+index)%houseVariants.length]:'assets/models/architecture/house.glb';
-      model(type===0?'assets/models/architecture/hall.glb':type===1?'assets/models/architecture/tower.glb':housePath,px,pz,type===0?19:type===1?24:14,a+Math.PI/2,.9+(i%3)*.1);
+      const urban=['2Story_Balcony_Mat','2Story_Columns_Mat','3Story_Balcony_Mat','3Story_Small_Mat','4Story_Center_Mat','4Story_Mat'];
+      const urbanPath='assets/models/world-assets/buildings_pack_3/'+urban[(i+index)%urban.length]+'.glb';
+      const buildingPath=index>=8&&type>=2?urbanPath:housePath;
+      model(type===0?'assets/models/architecture/hall.glb':type===1?'assets/models/architecture/tower.glb':buildingPath,px,pz,type===0?19:type===1?24:index>=8?18:14,a+Math.PI/2,.9+(i%3)*.1);
       if(i%3===2)model('assets/models/architecture/tree.glb',px+8,pz+4,7,a,.9);
     }
     for(let i=0;i<wallCount;i++){
@@ -167,7 +183,19 @@ export function createOpenWorld(api){
       const crop=sphere(root,x+50+col*2,.38,z+22+row*3,.32,mat(index%2?0x8bc15a:0x6cae50),1);crop.scale.set(.6,1.8,.6);
     }
   }
-  places.slice(1).forEach(buildTown);
+  places.slice(1).forEach((place,index)=>buildTown(place,index));
+  // Distinct industrial and coastal skylines use the new city kit instead of repeating village houses.
+  const cityAsset=(name,x,z,h=18,yaw=0)=>model('assets/models/world-assets/kaykit-city-builder-bits/'+name+'.glb',x,z,h,yaw,1);
+  for(let i=0;i<9;i++){
+    const a=i*Math.PI/4.5,r=38+(i%3)*18;
+    cityAsset('building_'+String.fromCharCode(97+(i%8)),720+Math.cos(a)*r,-155+Math.sin(a)*r,22+(i%3)*4,a+Math.PI/2);
+  }
+  cityAsset('watertower',770,-90,17,0);
+  cityAsset('building_a',665,-625,25,.2);cityAsset('building_b',690,-610,22,1.1);
+  cityAsset('building_c',640,-640,21,2.1);cityAsset('building_d',680,-670,24,2.8);
+  cityAsset('building_e',-80,-790,26,.1);cityAsset('building_f',-45,-805,24,1.3);
+  cityAsset('building_g',-115,-815,22,2.2);cityAsset('building_h',-55,-760,23,3.1);
+  for(const p of [[-90,-805],[10,-790],[720,-180],[710,-130],[670,-650]])model('assets/models/world-assets/real_time_strategy_pack/Market_FirstAge_Level1.glb',p[0],p[1],15,0,.9);
   worldScene('assets/models/regions/medieval-mmo-starter-realm.glb',places[0].x,places[0].z,142,Math.PI*.08);
   // Each smaller settlement gets a recognizable landmark rather than another copy of the capital.
   function buildMistObservatory(x,z){
