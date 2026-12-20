@@ -36,7 +36,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p www/vendor
-          cp index.html style.css game.js www/
+          cp index.html style.css game.js openworld.js www/
           mkdir -p www/assets
           if [ -d assets ]; then cp -R assets/. www/assets/; fi
           cp node_modules/three/build/three.module.js www/vendor/three.module.js
