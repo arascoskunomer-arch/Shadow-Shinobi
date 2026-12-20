@@ -60,6 +60,106 @@
       "minBytes": 1000000,
       "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
       "bytes": 3389096
+    },
+    {
+      "id": "town-hall",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/hall.glb",
+      "output": "assets/models/architecture/hall.glb",
+      "description": "KayKit Medieval Hexagon tavern/hall model; CC0 1.0.",
+      "minBytes": 10000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 188056
+    },
+    {
+      "id": "town-house",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/house.glb",
+      "output": "assets/models/architecture/house.glb",
+      "description": "KayKit Medieval Hexagon house model; CC0 1.0.",
+      "minBytes": 10000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 72552
+    },
+    {
+      "id": "town-tower",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/tower.glb",
+      "output": "assets/models/architecture/tower.glb",
+      "description": "KayKit Medieval Hexagon tower model; CC0 1.0.",
+      "minBytes": 10000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 130876
+    },
+    {
+      "id": "town-wall",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/wall.glb",
+      "output": "assets/models/architecture/wall.glb",
+      "description": "KayKit Medieval Hexagon wall segment; CC0 1.0.",
+      "minBytes": 10000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 48220
+    },
+    {
+      "id": "town-tree",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/tree.glb",
+      "output": "assets/models/architecture/tree.glb",
+      "description": "KayKit Medieval Hexagon decorative tree; CC0 1.0.",
+      "minBytes": 10000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 20516
+    },
+    {
+      "id": "town-rock",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rock.glb",
+      "output": "assets/models/architecture/rock.glb",
+      "description": "KayKit Medieval Hexagon decorative rock; CC0 1.0.",
+      "minBytes": 10000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 18800
+    },
+    {
+      "id": "townsfolk-knight",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/knight.glb",
+      "output": "assets/models/people/knight.glb",
+      "description": "KayKit Character Pack Adventurers knight with original animation clips; CC0 1.0.",
+      "minBytes": 100000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 798212
+    },
+    {
+      "id": "townsfolk-rogue",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/rogue.glb",
+      "output": "assets/models/people/rogue.glb",
+      "description": "KayKit Character Pack Adventurers rogue with original animation clips; CC0 1.0.",
+      "minBytes": 100000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 755268
+    },
+    {
+      "id": "townsfolk-barbarian",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/barbarian.glb",
+      "output": "assets/models/people/barbarian.glb",
+      "description": "KayKit Character Pack Adventurers barbarian with original animation clips; CC0 1.0.",
+      "minBytes": 100000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 752280
+    },
+    {
+      "id": "mini-boss-orc",
+      "source": "https://github.com/kikoncuo/jevfire",
+      "url": "https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/orc.glb",
+      "output": "assets/models/creatures/guardian-orc.glb",
+      "description": "Quaternius Ultimate Monsters orc with original animations; CC0 1.0.",
+      "minBytes": 100000,
+      "license": "CC0 1.0 (including noted royalty-free animation where applicable)",
+      "bytes": 671652
     }
   ]
 }
