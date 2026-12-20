@@ -2,7 +2,7 @@ name: Build Shadow Shinobi Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, world-expansion-0-20]
   workflow_dispatch:
 
 permissions:
@@ -43,9 +43,11 @@ jobs:
           mkdir -p www/vendor/loaders www/vendor/utils
           cp node_modules/three/examples/jsm/loaders/GLTFLoader.js www/vendor/loaders/GLTFLoader.js
           cp node_modules/three/examples/jsm/utils/SkeletonUtils.js www/vendor/utils/SkeletonUtils.js
+          cp node_modules/three/examples/jsm/utils/BufferGeometryUtils.js www/vendor/utils/BufferGeometryUtils.js
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#g; s#https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/#./vendor/#g' www/index.html
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#g; s#three/addons/loaders/GLTFLoader.js#./vendor/loaders/GLTFLoader.js#g; s#three/addons/utils/SkeletonUtils.js#./vendor/utils/SkeletonUtils.js#g' www/game.js
           sed -i 's#from '\''three'\''#from '\''./vendor/three.module.js'\''#g' www/openworld.js
+          node --input-type=module -e "import('./www/vendor/loaders/GLTFLoader.js').then(({ GLTFLoader }) => { if (typeof GLTFLoader !== 'function') process.exit(1); console.log('GLTFLoader dependency graph OK'); })"
 
       - name: Add Capacitor Android project
         run: npx cap add android
