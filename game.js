@@ -402,18 +402,47 @@ addRiggedModel(player, 'assets/models/characters/char-02.glb', 2.65);
 addNatureModels('assets/models/environment/pine-tree.glb', 58, 7.2);
 addNatureModels('assets/models/environment/old-oak-tree.glb', 32, 8.0);
 addNatureModels('assets/models/environment/green-grass-clump.glb', 120, .8);
-enemies[5].userData.maxHp = enemies[5].userData.hp = 420; enemies[5].userData.boss = true; enemies[5].scale.setScalar(1.42);
+enemies[5].userData.maxHp = enemies[5].userData.hp = 420;
+enemies[5].userData.boss = true; enemies[5].userData.chapter = 1; enemies[5].userData.respawn = 999999; enemies[5].userData.boss = true; enemies[5].scale.setScalar(1.42);
 const bossShield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 18, 14), new THREE.MeshBasicMaterial({color:0x71bfff,wireframe:true,transparent:true,opacity:.22,depthWrite:false}));
 bossShield.position.set(0,1.45,0); enemies[5].add(bossShield); enemies[5].userData.lockShield = bossShield;
 
 let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
 let attackCd = 0, swordCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
 let normalDefeats = 0, bossUnlocked = false, campaignComplete = false;
+let campaignChapter = 1, missionKills = 0, missionTarget = 5;
+const chapterStories = [
+  {name:'Gölge Ormanı', intro:'Sisli ormanın muhafızları kadim mührü koruyor. Beş muhafızı bul ve ardından bölüm bekçisiyle yüzleş.', color:0x9bd9f4, fog:0xb5ddec},
+  {name:'Batık Tapınak', intro:'Ormanın ardındaki su tapınağı çökmeye başladı. Yedi yozlaşmış nöbetçiyi bul; tapınağın bekçisi seni bekliyor.', color:0x76c8cf, fog:0x719ca6},
+  {name:'Kızıl Sonbahar Geçidi', intro:'Kızıl yaprakların altında eski bir geçit açıldı. Sekiz gölge avcısını yen ve geçidin efendisini durdur.', color:0xe2a07e, fog:0x9b766b},
+  {name:'Ayışığı Yaylası', intro:'Yaylanın ruh ışıkları sönüyor. On karanlık yaratığı alt ederek ay mührünü koru.', color:0x9eaddf, fog:0x68769a},
+  {name:'Gökyüzü Kalesi', intro:'Son kale bulutların üzerinde yükseliyor. On iki muhafızı aş ve Gölge Hükümdarı ile yüzleş.', color:0x9e8acb, fog:0x51466d}
+];
 let pulseDamage = 44, pulseCooldownBonus = 0;
 function saveProgress(){
-  try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({level,xp,points,kills,normalDefeats,bossUnlocked,campaignComplete,maxHealth,pulseDamage,pulseCooldownBonus,collectedShards:[...collectedShards],checkpointIndex})); } catch(_) {}
+  try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({version:2,level,xp,points,kills,normalDefeats,bossUnlocked,campaignComplete,campaignChapter,missionKills,missionTarget,maxHealth,pulseDamage,pulseCooldownBonus,collectedShards:[...collectedShards],checkpointIndex})); } catch(_) {}
 }
-try { const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null'); if(save){ level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0; normalDefeats=save.normalDefeats||0; bossUnlocked=!!save.bossUnlocked || normalDefeats>=5; campaignComplete=!!save.campaignComplete; maxHealth=save.maxHealth||100+(level-1)*8; pulseDamage=save.pulseDamage||44; pulseCooldownBonus=save.pulseCooldownBonus||0; health=maxHealth; for(const n of save.collectedShards||[]){const i=Number(n);if(Number.isInteger(i)&&shards[i]){collectedShards.add(i);shards[i].visible=false;}} checkpointIndex=Number.isInteger(save.checkpointIndex)?save.checkpointIndex:-1; if(shrinePoints[checkpointIndex]) player.position.copy(shrinePoints[checkpointIndex]); if(bossUnlocked && enemies[5].userData.lockShield) enemies[5].userData.lockShield.visible=false; if(campaignComplete){enemies[5].userData.dead=true; enemies[5].userData.respawn=999999; enemies[5].visible=false; enemies[5].userData.barGroup.visible=false;} } } catch(_) {}
+try {
+  const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null');
+  if (save) {
+    level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0;
+    maxHealth=save.maxHealth||100+(level-1)*8; pulseDamage=save.pulseDamage||44; pulseCooldownBonus=save.pulseCooldownBonus||0;
+    health=maxHealth;
+    for(const n of save.collectedShards||[]){const i=Number(n);if(Number.isInteger(i)&&shards[i]){collectedShards.add(i);shards[i].visible=false;}}
+    checkpointIndex=Number.isInteger(save.checkpointIndex)?save.checkpointIndex:-1;
+    if(shrinePoints[checkpointIndex]) player.position.copy(shrinePoints[checkpointIndex]);
+    if(save.version===2){
+      campaignChapter=THREE.MathUtils.clamp(save.campaignChapter||1,1,5);
+      missionKills=save.missionKills||0; missionTarget=save.missionTarget||[5,7,8,10,12][campaignChapter-1];
+      normalDefeats=missionKills; bossUnlocked=!!save.bossUnlocked; campaignComplete=!!save.campaignComplete;
+    } else {
+      campaignChapter=1; missionKills=0; missionTarget=5; normalDefeats=0; bossUnlocked=false; campaignComplete=false;
+    }
+  }
+} catch(_) {}
+if (bossUnlocked && enemies[5].userData.lockShield) enemies[5].userData.lockShield.visible=false;
+if (campaignComplete) { enemies[5].userData.dead=true; enemies[5].userData.respawn=999999; enemies[5].visible=false; enemies[5].userData.barGroup.visible=false; }
+
 let lastFacing = new THREE.Vector3(0, 0, 1);
 const projectiles = [], waveEffects = [];
 const clock = new THREE.Clock();
@@ -454,12 +483,13 @@ function hud() {
   $('#hptext').textContent = `${Math.ceil(health)}/${maxHealth}`;
   $('#level').textContent = `SEV ${level}`;
   $('#xpbar').style.width = `${xp}%`;
-  const active = enemies.filter(e => !e.userData.dead && !e.userData.boss).length;
-  const boss = enemies.find(e => e.userData.boss);
-  if (campaignComplete) $('#quest').textContent = 'BÖLÜM 1 TAMAMLANDI · GÖLGE MÜHRÜ KIRILDI';
-  else if (!bossUnlocked) $('#quest').textContent = `BÖLÜM 1 · Orman muhafızlarını yen (${Math.min(normalDefeats,5)}/5)`;
-  else $('#quest').textContent = `BÖLÜM 2 · Gölge Beyi ${boss && !boss.userData.dead ? `${Math.ceil(boss.userData.hp)}/${boss.userData.maxHp}` : 'yenildi'}`;
-  $('#quest').dataset.active = String(active);
+  const chapter = chapterStories[campaignChapter - 1];
+  if (campaignComplete) $('#quest').textContent = 'ANA HİKÂYE TAMAMLANDI · AÇIK DÜNYA';
+  else if (!bossUnlocked) $('#quest').textContent = `BÖLÜM ${campaignChapter} · ${chapter.name} · Muhafızları yen (${missionKills}/${missionTarget})`;
+  else {
+    const boss = enemies.find(e => e.userData.boss && e.userData.chapter === campaignChapter);
+    $('#quest').textContent = `BÖLÜM ${campaignChapter} · ${chapter.name} · Bölüm bekçisi ${boss && !boss.userData.dead ? Math.ceil(boss.userData.hp)+'/'+boss.userData.maxHp : 'yenildi'}`;
+  }
 }
 function gainXP(amount) {
   xp += amount;
@@ -503,21 +533,66 @@ function castPulse() {
   toast(target ? 'Enerji odağı hedefe yöneldi' : 'Enerji atımı');
 }
 function hitEnemy(e, amount, direction) {
-  const u = e.userData; if (u.dead) return;
+  const u = e.userData; if (u.dead || (u.boss && !bossUnlocked)) return;
   u.hp = Math.max(0, u.hp - amount); u.hit = .24;
   u.knock.add(direction.clone().setY(0).normalize().multiplyScalar(u.kind === 'oni' ? .5 : .85));
   updateEnemyBar(e);
   if (u.hp <= 0) {
-    u.dead = true; u.death = .72; u.respawn = u.boss ? 999999 : 4.5; u.barGroup.visible = false;
-    sfx('defeat'); voiceMurmur('wowo');
-    kills++;
-    if(u.boss){campaignComplete=true; for(const other of enemies){if(other===e)continue;other.userData.dead=true;other.userData.respawn=999999;other.userData.barGroup.visible=false;other.visible=false;} toast('Bölüm 1 tamamlandı · Gölge Mührü kırıldı!');}
-    else {normalDefeats++; if(normalDefeats>=5 && !bossUnlocked){bossUnlocked=true; const boss=enemies.find(x=>x.userData.boss); if(boss && boss.userData.lockShield) boss.userData.lockShield.visible=false; toast('Mühür kırıldı · Gölge Beyi uyandı!');} else toast('Varlık dağıldı · deneyim kazandın');}
+    u.dead = true; u.death = .72; u.respawn = 999999; u.barGroup.visible = false;
+    sfx('defeat'); voiceMurmur('wowo'); kills++;
+    if (u.boss) completeChapter();
+    else {
+      missionKills++; normalDefeats = missionKills;
+      if (missionKills >= missionTarget && !bossUnlocked) {
+        bossUnlocked = true;
+        const boss = enemies.find(x => x.userData.boss && x.userData.chapter === campaignChapter);
+        if (boss && boss.userData.lockShield) boss.userData.lockShield.visible = false;
+        toast('Mühür kırıldı · bölüm bekçisi uyandı!');
+      } else toast(`Düşman yenildi · ${missionKills}/${missionTarget}`);
+      saveProgress(); hud();
+    }
     gainXP(u.kind === 'oni' ? 55 : 30);
-  } else {
-    sfx('hit');
-    toast(`İsabet · ${Math.round(amount)} hasar`);
+  } else { sfx('hit'); toast(`İsabet · ${Math.round(amount)} hasar`); }
+}
+function startChapter(chapter) {
+  for (const old of enemies) {
+    old.userData.dead=true; old.userData.respawn=999999; old.userData.barGroup.visible=false; old.visible=false;
   }
+  campaignChapter=chapter; missionKills=0; normalDefeats=0;
+  missionTarget=[5,7,8,10,12][chapter-1]; bossUnlocked=false; campaignComplete=false;
+  const zone=(chapter-1)*54, story=chapterStories[chapter-1];
+  player.position.set(0,0,zone+2); lastFacing.set(0,0,1);
+  scene.background.setHex(story.color); scene.fog.color.setHex(story.fog);
+  const formations=[
+    ['guard','shade','archer','guard','mystic','shade','guard','archer','oni','guard','shade','mystic'],
+    ['shade','archer','mystic','oni','guard','shade','archer','mystic','guard','oni','shade','archer'],
+    ['oni','shade','archer','mystic','guard','oni','shade','archer','mystic','guard','shade','oni'],
+    ['mystic','archer','shade','oni','mystic','guard','archer','shade','oni','mystic','guard','archer'],
+    ['oni','mystic','shade','archer','oni','guard','mystic','shade','archer','oni','guard','mystic']
+  ][chapter-1];
+  for(let i=0;i<missionTarget;i++){
+    const angle=(i/missionTarget)*Math.PI*2, radius=8+(i%3)*2;
+    addEnemy(formations[i%formations.length],Math.sin(angle)*radius,zone+14+Math.cos(angle)*radius);
+  }
+  const boss=addEnemy('oni',0,zone+31);
+  boss.userData.boss=true; boss.userData.chapter=chapter;
+  boss.userData.maxHp=boss.userData.hp=420+chapter*180; boss.scale.setScalar(1.35+chapter*.10);
+  const shield=new THREE.Mesh(new THREE.SphereGeometry(1.9,24,18),new THREE.MeshBasicMaterial({color:0x71bfff,wireframe:true,transparent:true,opacity:.2,depthWrite:false}));
+  shield.position.set(0,1.5,0); boss.add(shield); boss.userData.lockShield=shield;
+  toast(`BÖLÜM ${chapter}: ${story.name}`);
+  $('#detail').textContent=story.intro;
+  saveProgress(); hud();
+}
+function completeChapter() {
+  if(campaignChapter>=chapterStories.length){
+    campaignComplete=true;
+    for(const other of enemies){other.userData.dead=true;other.userData.respawn=999999;other.userData.barGroup.visible=false;other.visible=false;}
+    toast('ANA HİKÂYE TAMAMLANDI · GÖLGE MÜHRÜ KIRILDI');
+    $('#detail').textContent='Gölge Shinobi yolculuğunun son mührü de kapandı. Açık dünyada keşif devam ediyor.';
+    saveProgress(); hud(); return;
+  }
+  toast(`BÖLÜM ${campaignChapter} TAMAMLANDI · YENİ BÖLGE AÇILIYOR`);
+  startChapter(campaignChapter+1);
 }
 function leap() {
   if (dodgeCd > 0) return;
