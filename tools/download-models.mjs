@@ -72,8 +72,7 @@ const models = [
   {
     url: 'https://raw.githubusercontent.com/UranusMinh/char-viewer/main/README.md',
     output: 'assets/models/licenses/char-02-source-README.md'
-  }
-
+  },
   { url:'https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/LICENSE-KayKit-Village.txt', output:'assets/models/licenses/LICENSE-KayKit-Village.txt' }
 
 ];
