@@ -18,4 +18,5 @@ jobs:
           node --check game.js
           node --check openworld.js
           node --check tools/download-models.mjs
+          npm install
           node --input-type=module -e "import('./openworld.js').then(m => { if(typeof m.createOpenWorld !== 'function') process.exit(1) })"
