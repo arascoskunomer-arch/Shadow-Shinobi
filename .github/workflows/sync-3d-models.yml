@@ -1,7 +1,7 @@
 name: Sync CC0 3D Character and Creature Models
 on:
   push:
-    branches: [main]
+    branches: [main, world-expansion-0-20]
     paths:
       - 'tools/download-models.mjs'
       - '.github/workflows/sync-3d-models.yml'
@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
