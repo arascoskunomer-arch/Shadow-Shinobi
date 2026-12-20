@@ -410,7 +410,7 @@ enemies[5].userData.maxHp = enemies[5].userData.hp = 420;
 enemies[5].userData.boss = false; enemies[5].userData.respawn = 999999; enemies[5].scale.setScalar(1.2);
 
 let yaw = 0, pitch = .17, moveX = 0, moveY = 0;
-let attackCd = 0, swordCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;
+let attackCd = 0, swordCd = 0, dodgeCd = 0, waveCd = 0, health = 100, maxHealth = 100, xp = 0, level = 1, points = 0, kills = 0;\nlet playerMoveSpeed = 4.7, xpMultiplier = 1;
 let normalDefeats = 0, bossUnlocked = false, campaignComplete = false;
 let campaignChapter = 1, missionKills = 0, missionTarget = 5, restoreCampaignOnLoad = false;
 const chapterStories = [
@@ -422,12 +422,12 @@ const chapterStories = [
 ];
 let pulseDamage = 44, pulseCooldownBonus = 0;
 function saveProgress(){
-  try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({version:2,level,xp,points,kills,normalDefeats,bossUnlocked,campaignComplete,campaignChapter,missionKills,missionTarget,maxHealth,pulseDamage,pulseCooldownBonus,collectedShards:[...collectedShards],checkpointIndex})); } catch(_) {}
+  try { localStorage.setItem('shadow-shinobi-save', JSON.stringify({version:2,level,xp,points,kills,playerMoveSpeed,xpMultiplier,normalDefeats,bossUnlocked,campaignComplete,campaignChapter,missionKills,missionTarget,maxHealth,pulseDamage,pulseCooldownBonus,collectedShards:[...collectedShards],checkpointIndex})); } catch(_) {}
 }
 try {
   const save = JSON.parse(localStorage.getItem('shadow-shinobi-save') || 'null');
   if (save) {
-    level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0;
+    level=Math.max(1,save.level||1); xp=save.xp||0; points=save.points||0; kills=save.kills||0; playerMoveSpeed=save.playerMoveSpeed||4.7; xpMultiplier=save.xpMultiplier||1;
     maxHealth=save.maxHealth||100+(level-1)*8; pulseDamage=save.pulseDamage||44; pulseCooldownBonus=save.pulseCooldownBonus||0;
     health=maxHealth;
     for(const n of save.collectedShards||[]){const i=Number(n);if(Number.isInteger(i)&&shards[i]){collectedShards.add(i);shards[i].visible=false;}}
@@ -496,7 +496,7 @@ function hud() {
   $('#quest').textContent = `AÇIK DÜNYA · ${location} · Şehirlerde görev al, haritayı keşfet`;
 }
 function gainXP(amount) {
-  xp += amount;
+  xp += amount * xpMultiplier;
   while (xp >= 100) { xp -= 100; level++; points++; maxHealth += 8; health = maxHealth; toast('Seviye atladın · +1 yetenek puanı'); }
   saveProgress(); hud(); renderSkills();
 }
@@ -726,7 +726,7 @@ function update(dt) {
   const driving = openWorld?.updateVehicleMotion(dt, moveX, moveY) || false;
   if (moving && !driving) {
     move.normalize(); lastFacing.copy(move);
-    player.position.addScaledVector(move, 4.7 * dt);
+    player.position.addScaledVector(move, playerMoveSpeed * dt);
     player.rotation.y = Math.atan2(move.x, move.z);
   }
   if (driving) {
@@ -817,7 +817,9 @@ function renderSkills() {
   const skills = [
     ['Enerji odağı', 'Enerji atımının gücünü artırır.', () => { pulseDamage += 10; }],
     ['Dayanıklılık', 'Maksimum canı artırır.', () => { maxHealth += 15; health = Math.min(maxHealth, health + 15); }],
-    ['Hızlı toparlanma', 'Enerji atımının bekleme süresini azaltır.', () => { pulseCooldownBonus = Math.min(.24, pulseCooldownBonus + .04); }]
+    ['Hızlı toparlanma', 'Enerji atımının bekleme süresini azaltır.', () => { pulseCooldownBonus = Math.min(.24, pulseCooldownBonus + .04); }],
+    ['Gezgin adımı', 'Açık dünyada hareket hızını artırır.', () => { playerMoveSpeed = Math.min(6.2, playerMoveSpeed + .25); }],
+    ['Hızlı öğrenme', 'Görevlerden ve keşiften kazanılan deneyimi artırır.', () => { xpMultiplier = Math.min(1.5, xpMultiplier + .1); }]
   ];
   for (const [name, desc, apply] of skills) {
     const b = document.createElement('button'); b.disabled = points < 1;
