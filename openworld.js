@@ -89,6 +89,20 @@ export function createOpenWorld(api){
   for(let i=0;i<roadPoints.length-1;i++)road(roadPoints[i],roadPoints[i+1],i===10?4:2.8);
   // Asset loader with a procedural fallback to avoid a blank world when a file is unavailable.
   const modelCache=new Map();
+  function worldScene(path,x,z,desiredFootprint=128,yaw=0){
+    if(!modelCache.has(path))modelCache.set(path,fetchGLB(path));
+    modelCache.get(path).then(gltf=>{
+      const clone=gltf.scene.clone(true);
+      clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+      const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+      const scale=desiredFootprint/Math.max(.01,size.x,size.z);
+      const offset=new THREE.Vector3(center.x,0,center.z).multiplyScalar(scale).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+      clone.scale.setScalar(scale);clone.rotation.y=yaw;
+      clone.position.set(x-offset.x,-bounds.min.y*scale,z-offset.z);
+      root.add(clone);
+      toast('Aydınlık Krallık · yeni kasaba yapıları yüklendi');
+    }).catch(error=>console.warn('World scene asset fallback:',path,error));
+  }
   function model(path,x,z,targetHeight=10,yaw=0,scaleExtra=1){
     if(!modelCache.has(path))modelCache.set(path,fetchGLB(path));
     modelCache.get(path).then(gltf=>{
@@ -137,7 +151,8 @@ export function createOpenWorld(api){
       const crop=sphere(root,x+50+col*2,.38,z+22+row*3,.32,mat(index%2?0x8bc15a:0x6cae50),1);crop.scale.set(.6,1.8,.6);
     }
   }
-  places.forEach(buildTown);
+  places.slice(1).forEach(buildTown);
+  worldScene('assets/models/regions/medieval-mmo-starter-realm.glb',places[0].x,places[0].z,142,Math.PI*.08);
   // Forest groves, orchards, crystal clusters, abandoned ruins and lookout posts.
   const forestTree='assets/models/architecture/tree.glb';
   for(let i=0;i<28;i++){
