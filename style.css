@@ -28,3 +28,10 @@
 #actions #sword{width:66px;height:66px;background:radial-gradient(circle at 35% 25%,#b68b59,#67452d 62%,#2b1b16);border:1px solid #f2d5a0;color:#fff1cf;font-size:27px;box-shadow:0 0 18px #d6a35a55}#actions #sword:active{transform:scale(.94)}
 
 #startup-error{display:none;position:absolute;z-index:40;left:5%;right:5%;top:50%;transform:translateY(-50%);padding:18px;border:1px solid #ff9a9a;background:#180f16f5;color:#fff;border-radius:12px;box-shadow:0 12px 40px #000b;font-size:13px;line-height:1.5}#startup-error.show{display:grid;gap:10px}#startup-error strong{color:#ff9aa8;letter-spacing:1px}#startup-error span{overflow-wrap:anywhere}#startup-error button{justify-self:end;padding:9px 14px;border:1px solid #ffffff66;border-radius:8px;background:#293b4c;color:#fff;font-weight:800}
+
+/* Diagnostic startup panel */
+#startup-error{display:none;position:absolute;z-index:40;left:5%;right:5%;top:50%;transform:translateY(-50%);padding:18px;border:1px solid #ff9a9a;background:#180f16f5;color:#fff;border-radius:12px;box-shadow:0 12px 40px #000b;font-size:13px;line-height:1.5}
+#startup-error.show{display:grid;gap:10px}
+#startup-error strong{color:#ff9aa8;letter-spacing:1px}
+#startup-error span{overflow-wrap:anywhere;white-space:pre-wrap;max-height:35vh;overflow:auto}
+#startup-error button{justify-self:end;padding:9px 14px;border:1px solid #ffffff66;border-radius:8px;background:#293b4c;color:#fff;font-weight:800}

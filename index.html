@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a1018">
-<title>Shadow Shinobi · Open World Fantasy RPG 0.20</title>
-<link rel="stylesheet" href="style.css?v=20">
+<title>Shadow Shinobi · Diagnostic Build 0.21</title>
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <main id="game">
   <div id="view"></div>
   <header>
-    <div class="brand">SHADOW <b>SHINOBI</b><small>OPEN WORLD FANTASY RPG · BUILD 0.20</small></div>
+    <div class="brand">SHADOW <b>SHINOBI</b><small>OPEN WORLD FANTASY RPG · BUILD 0.21 DIAGNOSTIC</small></div>
     <div class="stats">
       <strong id="level">SEV 1</strong>
       <label>CAN <i><b id="hpbar"></b></i><small id="hptext">100/100</small></label>
@@ -41,9 +41,9 @@
     <div class="menu-content">
       <div class="eyebrow">A SHADOW RISES</div>
       <h1>SHADOW <span>SHINOBI</span></h1>
-      <p>Dokuz yerleşim · on iki biyom · yedi farklı zindan · özgür keşif.</p>
-      <button id="startgame" type="button" onclick="if(window.__gameReady){document.getElementById('mainmenu').classList.add('off')}else{window.showStartupError(window.__startupError||'3D oyun motoru henüz başlatılamadı. Hata ayrıntısı bekleniyor.')}">OYUNA BAŞLA</button>
-      <div class="menu-foot">MOBİL AÇIK DÜNYA · SÜRÜM 0.20</div>
+      <p>18 yerleşim · 23 biyom · şehir işleri · zindanlar · özgür keşif.</p>
+      <button id="startgame" type="button" onclick="if(window.__gameReady){document.getElementById('mainmenu').classList.add('off')}else{window.showStartupError(window.__startupError||'3D sahne ilk kareyi henüz çizmedi. Ekrandaki tanılama mesajını kontrol et.')}">OYUNA BAŞLA</button>
+      <div class="menu-foot">MOBİL AÇIK DÜNYA · 0.21 TANILAMA</div>
     </div>
   </section>
   <div id="startup-error" role="alert" aria-live="assertive"><strong>OYUN BAŞLATILAMADI</strong><span id="startup-error-detail">3D motor yüklenemedi.</span><button type="button" onclick="document.getElementById('startup-error').classList.remove('show')">KAPAT</button></div>
@@ -69,12 +69,17 @@ window.addEventListener('unhandledrejection', function(e) {
   window.__startupError = 'Modül hatası: ' + (msg || 'Bilinmeyen Promise hatası');
   window.showStartupError(window.__startupError);
 });
+window.addEventListener('securitypolicyviolation', function(e) {
+  window.__startupError = 'Güvenlik politikası kaynak yüklemesini engelledi: ' + (e.blockedURI || e.violatedDirective || 'bilinmeyen kaynak');
+  window.showStartupError(window.__startupError);
+});
 setTimeout(function() {
   if (!window.__gameReady && !window.__startupError) {
-    window.__startupError = '3D motor 5 saniye içinde hazır olmadı. WebGL veya oyun modülü yüklenemedi.';
+    window.__startupError = '3D motor 8 saniyede ilk görüntüyü oluşturamadı. WebGL veya oyun modülü başlatılamadı.';
   }
-}, 5000);
+  if (!window.__gameReady) window.showStartupError(window.__startupError);
+}, 8000);
 </script>
-<script type="module" src="game.js?v=21"></script>
+<script type="module" src="game.js?v=22"></script>
 </body>
 </html>

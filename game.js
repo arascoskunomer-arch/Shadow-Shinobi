@@ -19,6 +19,16 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.16;
 host.appendChild(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  window.__gameReady = false;
+  window.__startupError = 'WebGL görüntü bağlamı kayboldu. Uygulamayı kapatıp yeniden aç.';
+  if (window.showStartupError) window.showStartupError(window.__startupError);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  window.__startupError = 'WebGL bağlantısı geri geldi. Oyunu yeniden başlat.';
+  if (window.showStartupError) window.showStartupError(window.__startupError);
+});
 
 scene.add(new THREE.HemisphereLight(0xe8f7ff, 0x617e52, 2.25));
 const sun = new THREE.DirectionalLight(0xffefcf, 3.15);
@@ -921,10 +931,25 @@ function resize() {
 addEventListener('resize', resize);
 let started = false;
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), .04);
-  update(dt); renderer.render(scene, camera);
-  if (!started) { started = true; const el = $('#loading'); el.style.opacity = '0'; setTimeout(() => el.remove(), 450); }
+  try {
+    const dt = Math.min(clock.getDelta(), .04);
+    update(dt);
+    renderer.render(scene, camera);
+    if (!started) {
+      started = true;
+      window.__gameReady = true;
+      window.__startupError = '';
+      const el = $('#loading');
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 450);
+    }
+  } catch (error) {
+    renderer.setAnimationLoop(null);
+    window.__gameReady = false;
+    window.__startupError = 'Sahne çizim hatası: ' + (error && (error.stack || error.message) || String(error));
+    if (window.showStartupError) window.showStartupError(window.__startupError);
+    else console.error(window.__startupError);
+  }
 });
 hud();
-window.__gameReady = true;
 
