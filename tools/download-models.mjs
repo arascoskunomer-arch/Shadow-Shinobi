@@ -4,8 +4,25 @@ import { dirname, join } from 'node:path';
 const ROOT = process.cwd();
 const headers = { 'User-Agent': 'ShadowShinobi/0.14 (CC0 game asset sync)' };
 async function download(url, output, minBytes = 1) {
-  const response = await fetch(url, { headers });
-  if (!response.ok) throw new Error(`Asset request ${response.status}: ${url}`);
+  let response;
+  let lastError;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      response = await fetch(url, { headers, signal: AbortSignal.timeout(60000) });
+      if (response.ok) break;
+      lastError = new Error(`Asset request ${response.status}: ${url}`);
+      if (![408, 425, 429, 500, 502, 503, 504].includes(response.status)) throw lastError;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 5) throw error;
+    }
+    if (attempt < 5) {
+      const delay = Math.min(15000, 1000 * (2 ** (attempt - 1)));
+      console.warn(`Retrying asset ${output} in ${delay}ms (attempt ${attempt + 1}/5): ${lastError.message}`);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  if (!response?.ok) throw lastError || new Error(`Asset download failed: ${url}`);
   const data = Buffer.from(await response.arrayBuffer());
   if (data.length < minBytes) throw new Error(`Asset unexpectedly small: ${url}`);
   await mkdir(dirname(join(ROOT, output)), { recursive: true });
