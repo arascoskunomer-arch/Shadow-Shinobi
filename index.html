@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a1018">
-<title>Shadow Shinobi · Diagnostic Build 0.21</title>
+<title>Shadow Shinobi · Diagnostic Build 0.22</title>
 <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <main id="game">
   <div id="view"></div>
   <header>
-    <div class="brand">SHADOW <b>SHINOBI</b><small>OPEN WORLD FANTASY RPG · BUILD 0.21 DIAGNOSTIC</small></div>
+    <div class="brand">SHADOW <b>SHINOBI</b><small>OPEN WORLD FANTASY RPG · BUILD 0.22 DIAGNOSTIC</small></div>
     <div class="stats">
       <strong id="level">SEV 1</strong>
       <label>CAN <i><b id="hpbar"></b></i><small id="hptext">100/100</small></label>
@@ -43,7 +43,7 @@
       <h1>SHADOW <span>SHINOBI</span></h1>
       <p>18 yerleşim · 23 biyom · şehir işleri · zindanlar · özgür keşif.</p>
       <button id="startgame" type="button" onclick="if(window.__gameReady){document.getElementById('mainmenu').classList.add('off')}else{window.showStartupError(window.__startupError||'3D sahne ilk kareyi henüz çizmedi. Ekrandaki tanılama mesajını kontrol et.')}">OYUNA BAŞLA</button>
-      <div class="menu-foot">MOBİL AÇIK DÜNYA · 0.21 TANILAMA</div>
+      <div class="menu-foot">MOBİL AÇIK DÜNYA · 0.22 MODÜL DÜZELTME</div>
     </div>
   </section>
   <div id="startup-error" role="alert" aria-live="assertive"><strong>OYUN BAŞLATILAMADI</strong><span id="startup-error-detail">3D motor yüklenemedi.</span><button type="button" onclick="document.getElementById('startup-error').classList.remove('show')">KAPAT</button></div>
@@ -80,6 +80,6 @@ setTimeout(function() {
   if (!window.__gameReady) window.showStartupError(window.__startupError);
 }, 8000);
 </script>
-<script type="module" src="game.js?v=22"></script>
+<script type="module" src="./game.js?v=23"></script>
 </body>
 </html>
