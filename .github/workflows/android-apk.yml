@@ -42,7 +42,7 @@ jobs:
           cp index.html style.css game.js openworld.js www/
           mkdir -p www/assets
           if [ -d assets ]; then cp -R assets/. www/assets/; fi
-          cp node_modules/three/build/three.module.js www/vendor/three.module.js
+          cp -R node_modules/three/build/. www/vendor/
           mkdir -p www/vendor/loaders www/vendor/utils
           cp node_modules/three/examples/jsm/loaders/GLTFLoader.js www/vendor/loaders/GLTFLoader.js
           cp node_modules/three/examples/jsm/utils/SkeletonUtils.js www/vendor/utils/SkeletonUtils.js
