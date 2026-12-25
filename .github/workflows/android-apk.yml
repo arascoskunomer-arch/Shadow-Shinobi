@@ -50,6 +50,7 @@ jobs:
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#g; s#https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/#./vendor/#g' www/index.html
           sed -i 's#https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js#./vendor/three.module.js#g; s#three/addons/loaders/GLTFLoader.js#./vendor/loaders/GLTFLoader.js#g; s#three/addons/utils/SkeletonUtils.js#./vendor/utils/SkeletonUtils.js#g' www/game.js
           sed -i 's#from '\''three'\''#from '\''./vendor/three.module.js'\''#g' www/game.js
+          sed -i 's#from '\''three'\''#from '\''./vendor/three.module.js'\''#g' www/openworld.js
           sed -i 's#from '\''three'\''#from '\''../three.module.js'\''#g' www/vendor/loaders/GLTFLoader.js www/vendor/utils/SkeletonUtils.js www/vendor/utils/BufferGeometryUtils.js
           sed -i '/<script type="importmap">/d' www/index.html
           node --input-type=module -e "import('./www/vendor/three.module.js').then(async()=>{await import('./www/vendor/loaders/GLTFLoader.js');await import('./www/vendor/utils/SkeletonUtils.js');await import('./www/vendor/utils/BufferGeometryUtils.js');await import('./www/game.js').catch(e=>{if(!String(e).includes('document')) throw e});console.log('Local ES module graph checked')})"
