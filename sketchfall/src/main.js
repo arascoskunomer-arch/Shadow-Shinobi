@@ -201,7 +201,8 @@ function createReflectionFeatures(){
   const waterGeo=new THREE.PlaneGeometry(7.5,7.5);
   reflector=new Reflector(waterGeo,{clipBias:.003,textureWidth:256,textureHeight:256,color:0x718d94,multisample:0});
   reflector.rotation.x=-Math.PI/2;reflector.position.set(29.5,7.08,9.5);scene.add(reflector);
-  const waterRim=new THREE.Mesh(new THREE.TorusGeometry(5.2,.16,8,48),pbrMaterial(0x8ca9a4,.34,.22,{clearcoat:.75,clearcoatRoughness:.18}));
+  const waterRimGeometry=new THREE.TorusGeometry(5.2,.16,8,48);waterRimGeometry.setAttribute('uv2',waterRimGeometry.attributes.uv);
+  const waterRim=new THREE.Mesh(waterRimGeometry,pbrMaterial(0x8ca9a4,.34,.22,{clearcoat:.75,clearcoatRoughness:.18}));
   waterRim.rotation.x=Math.PI/2;waterRim.position.set(29.5,7.02,9.5);scene.add(waterRim);
   const orbGeo=new THREE.IcosahedronGeometry(.7,2);
   cubeTarget=new THREE.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
