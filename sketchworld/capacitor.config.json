@@ -1,0 +1,12 @@
+{
+  "appId": "com.synexium.sketchworld",
+  "appName": "Sketch World",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0,
+      "launchAutoHide": true
+    }
+  }
+}
