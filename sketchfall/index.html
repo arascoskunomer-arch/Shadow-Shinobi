@@ -13,18 +13,19 @@
 <main id="app">
   <div id="world"></div>
   <header class="hud-top">
-    <div class="brand"><span class="brand-mark">S</span><span><b>SKETCHFALL</b><small>THE LIVING CANVAS · BUILD 0.1</small></span></div>
+    <div class="brand"><span class="brand-mark">S</span><span><b>SKETCHFALL</b><small>THE LIVING CANVAS · BUILD 0.2</small></span></div>
     <div class="quest-card">
       <div class="quest-kicker">İLK IŞIK</div><strong id="quest-title">İlk köprüyü canlandır</strong>
       <div class="quest-line"><span id="quest-progress"></span></div>
       <small id="quest-count">Renkleri uyandır: 0 / 7</small>
     </div>
+    <button id="settings-button" class="icon-button" aria-label="Ayarlar">⚙</button>
     <button id="pause-button" class="icon-button" aria-label="Duraklat">Ⅱ</button>
   </header>
-  <div id="hint" class="hint">Dünyaya dokun. Çizimler canlansın.</div>
+  <div id="hint" class="hint">SOL EKRAN: SÜRÜKLE VE HAREKET ET · SAĞ EKRAN: KAMERAYI ÇEVİR</div>
   <div id="toast" role="status" aria-live="polite"></div>
+  <div class="gesture-guide"><span>← SOL ALAN: HAREKET</span><span>SAĞ ALAN: KAMERA →</span></div>
   <div id="touch-ui" class="touch-ui">
-    <div id="joystick" class="joystick" aria-label="Hareket kontrolü"><div class="joy-ring"></div><div id="joy-knob" class="joy-knob"></div></div>
     <div class="action-stack">
       <button id="jump-button" class="action-button jump-button"><span class="action-symbol">↑</span><small>ZIPLA</small></button>
       <button id="tether-button" class="action-button tether-button"><span class="action-symbol">↗</span><small>YANKI</small></button>
@@ -37,19 +38,33 @@
       <h1>SKETCH<span>FALL</span></h1>
       <p>Her şey bir çizim olarak başlar.<br>Dokunduğun her şey gerçek olur.</p>
       <button id="play-button" class="primary-button">MACERAYA BAŞLA <span>→</span></button>
+      <button id="menu-settings-button" class="secondary-button">AYARLAR</button>
       <div class="start-foot">3D PARKUR · KEŞİF · CANLANAN DÜNYA</div>
     </div>
-    <div class="build-tag">ANDROID PROTOTYPE 0.1</div>
+    <div class="build-tag">ANDROID · BUILD 0.2 · LANDSCAPE</div>
   </section>
   <section id="pause-screen" class="screen hidden">
     <div class="pause-panel"><div class="eyebrow">YOLCULUK</div><h2>Bir nefes al.</h2><p>Uyandırdığın renkler seni bekliyor.</p>
-      <button id="resume-button" class="primary-button">DEVAM ET</button><button id="restart-button" class="secondary-button">BAŞLANGICA DÖN</button>
+      <button id="resume-button" class="primary-button">DEVAM ET</button>
+      <button id="pause-settings-button" class="secondary-button">AYARLAR</button>
+      <button id="restart-button" class="secondary-button">BAŞLANGICA DÖN</button>
+    </div>
+  </section>
+  <section id="settings-screen" class="screen hidden">
+    <div class="pause-panel settings-panel">
+      <div class="settings-head"><div><div class="eyebrow">KONTROLLER VE SES</div><h2>Ayarlar</h2></div><button id="close-settings-button" class="icon-button" aria-label="Kapat">×</button></div>
+      <div class="settings-row"><label for="move-sensitivity">Hareket hassasiyeti <output id="move-sensitivity-value">1.0×</output></label><input id="move-sensitivity" type="range" min="0.5" max="2.0" step="0.1" value="1.0"></div>
+      <div class="settings-row"><label for="camera-sensitivity">Kamera hassasiyeti <output id="camera-sensitivity-value">1.0×</output></label><input id="camera-sensitivity" type="range" min="0.4" max="2.0" step="0.1" value="1.0"></div>
+      <div class="settings-row"><label for="music-volume">Arka plan müziği <output id="music-volume-value">35%</output></label><input id="music-volume" type="range" min="0" max="1" step="0.05" value="0.35"></div>
+      <div class="settings-row"><label for="sfx-volume">Ses efektleri <output id="sfx-volume-value">70%</output></label><input id="sfx-volume" type="range" min="0" max="1" step="0.05" value="0.7"></div>
+      <div class="settings-note">Hareket için sol yarıda sürükle. Sağ yarıda sürükleyerek kamerayı döndür.</div>
+      <button id="reset-settings-button" class="secondary-button">VARSAYILAN AYARLAR</button>
     </div>
   </section>
   <section id="error-screen" class="screen hidden">
     <div class="pause-panel error-panel"><div class="eyebrow">GÖRÜNTÜ MOTORU</div><h2>Dünya yüklenemedi.</h2><p id="error-detail">Bilinmeyen başlatma hatası.</p><button id="reload-button" class="primary-button">YENİDEN DENE</button></div>
   </section>
-  <div id="loading" class="loading-screen"><div class="loading-logo">SKETCHFALL</div><div class="loading-track"><span></span></div><small>İLK ÇİZGİLER ÇİZİLİYOR…</small></div>
+  <div id="loading" class="loading-screen"><div class="loading-logo">SKETCHFALL</div><div class="loading-track"><span></span></div><small>3D MODELLER HAZIRLANIYOR…</small></div>
 </main>
 <script type="module" src="./src/main.js"></script>
 </body>
