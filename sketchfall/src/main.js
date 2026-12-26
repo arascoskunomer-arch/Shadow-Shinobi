@@ -182,7 +182,7 @@ function addSoftVolumetricFog(){
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
       return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}
       void main(){vec2 uv=vUv;float n=noise(uv*5.0+vec2(uTime*.012,-uTime*.006));n+=.45*noise(uv*11.0-vec2(uTime*.018,uTime*.009));
-      float edge=smoothstep(0.0,.18,uv.y)*smoothstep(1.0,.72,uv.y);
+      float edge=smoothstep(0.0,.18,uv.y)*(1.0-smoothstep(.72,1.0,uv.y));
       float a=clamp((n-.42)*uOpacity*2.2*edge,0.0,.13);if(a<.004)discard;gl_FragColor=vec4(uTint,a);}`});
   for(let i=0;i<3;i++){const plane=new THREE.Mesh(new THREE.PlaneGeometry(125,78),fogMaterial);plane.rotation.x=-Math.PI/2;
     plane.position.set(42+i*9,-4+i*3,-2-i*8);plane.renderOrder=2+i;scene.add(plane);}
@@ -214,7 +214,7 @@ function updateDynamicReflections(){
   if(!cubeCamera||!reflectionOrb)return;
   reflectionFrame=(reflectionFrame+1)%24;if(reflectionFrame!==0)return;
   const distance=camera.position.distanceTo(reflectionOrb.position);if(distance>45)return;
-  reflectionOrb.visible=false;cubeCamera.position.copy(reflectionOrb.position);cubeCamera.update(renderer,scene);reflectionOrb.visible=true;
+  reflectionOrb.visible=false;if(reflector)reflector.visible=false;cubeCamera.position.copy(reflectionOrb.position);cubeCamera.update(renderer,scene);if(reflector)reflector.visible=true;reflectionOrb.visible=true;
 }
 function createRenderer(){
   renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance',depth:true,stencil:false});
