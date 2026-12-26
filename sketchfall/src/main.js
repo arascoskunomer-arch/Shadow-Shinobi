@@ -531,6 +531,7 @@ function fireTether(){
   if(!target){toast('Yakındaki ışıklı halkaya bak ve tekrar dene.');return;}
   const origin=player.position.clone().add(new THREE.Vector3(0,1.15,0));
   state.hookTarget=target;state.hookLength=origin.distanceTo(target.group.position);
+  if(state.grounded){velocity.y=4.1;state.grounded=false;}
   $('#tether-button').querySelector('small').textContent='BIRAK';
   sound(760,.2,'triangle');toast('İp bağlandı · salınmak için hareket et, bırakmak için tekrar dokun.');
 }
@@ -570,19 +571,77 @@ function collide(previousY){
     if(landing.beacon&&state.restored>=state.questGoal&&!state.questComplete){state.questComplete=true;toast('Bölge uyandı! Uzak adalar görünür oldu.');sound(880,.48,'sine');updateQuest();saveProgress();}
   }else state.grounded=false;
 }
+function animateHeroRig(amount){
+  const rig=playerParts.rig;if(!rig)return;
+  const step=Math.sin(state.time*(amount>.12?10.5:2.3));
+  const active=!!state.hookTarget,airborne=!state.grounded;
+  const q=new THREE.Quaternion(),axis=new THREE.Vector3(1,0,0);
+  const rotate=(name,angle)=>{
+    const entry=rig[name];if(!entry)return;
+    q.setFromAxisAngle(axis,angle);entry.bone.quaternion.copy(entry.rest).multiply(q);
+  };
+  const legSwing=state.grounded&&amount>.08?step*.42:airborne?-.12:step*.025;
+  rotate('UpperLeg.L',legSwing);rotate('UpperLeg.R',-legSwing);
+  rotate('LowerLeg.L',Math.max(0,-legSwing)*.55);rotate('LowerLeg.R',Math.max(0,legSwing)*.55);
+  const armSwing=state.grounded&&amount>.08?step*.28:step*.035;
+  rotate('UpperArm.L',active?-.98:airborne?-.48:armSwing);
+  rotate('UpperArm.R',active?-1.15:airborne?-.62:-armSwing);
+  rotate('LowerArm.L',active?-.22:airborne?-.18:0);
+  rotate('LowerArm.R',active?-.28:airborne?-.18:0);
+  rotate('Torso',state.grounded&&amount>.12?-.045:active?-.08:0);
+  const hips=rig.Hips;
+  if(hips)hips.bone.position.y=hips.position.y+(state.grounded&&amount>.1?Math.abs(step)*.00010:Math.sin(state.time*2.2)*.000025);
+}
 function updateCharacter(dt){
   const amount=Math.hypot(state.moveX,state.moveY);
-  const forward=new THREE.Vector3(Math.sin(state.cameraYaw),0,-Math.cos(state.cameraYaw)),right=new THREE.Vector3(Math.cos(state.cameraYaw),0,Math.sin(state.cameraYaw));
-  const move=new THREE.Vector3().addScaledVector(right,state.moveX).addScaledVector(forward,-state.moveY);if(move.lengthSq()>1)move.normalize();
-  const speed=6.4,accel=amount>.05?9:7;velocity.x+=(move.x*speed-velocity.x)*Math.min(1,dt*accel);velocity.z+=(move.z*speed-velocity.z)*Math.min(1,dt*accel);
-  if(amount<.04){velocity.x*=Math.pow(.04,dt);velocity.z*=Math.pow(.04,dt);}
-  const before=player.position.y;velocity.y-=21.5*dt;player.position.addScaledVector(velocity,dt);collide(before);
+  const forward=new THREE.Vector3(Math.sin(state.cameraYaw),0,-Math.cos(state.cameraYaw));
+  const right=new THREE.Vector3(Math.cos(state.cameraYaw),0,Math.sin(state.cameraYaw));
+  const move=new THREE.Vector3().addScaledVector(right,state.moveX).addScaledVector(forward,-state.moveY);
+  if(move.lengthSq()>1)move.normalize();
+  const before=player.position.y;
+  if(state.hookTarget){
+    const anchor=state.hookTarget.group.position;
+    const origin=player.position.clone().add(new THREE.Vector3(0,1.15,0));
+    const radial=origin.sub(anchor),length=Math.max(.001,radial.length());radial.multiplyScalar(1/length);
+    const gravity=new THREE.Vector3(0,-14.5,0);
+    const tangentGravity=gravity.clone().addScaledVector(radial,-gravity.dot(radial));
+    velocity.addScaledVector(tangentGravity,dt);
+    velocity.addScaledVector(move,dt*(amount>.05?8.5:0));
+    velocity.multiplyScalar(Math.pow(.998,dt*60));
+    player.position.addScaledVector(velocity,dt);
+    const nextOrigin=player.position.clone().add(new THREE.Vector3(0,1.15,0));
+    const nextRadial=nextOrigin.sub(anchor),nextLength=Math.max(.001,nextRadial.length());
+    nextRadial.multiplyScalar(1/nextLength);
+    player.position.addScaledVector(nextRadial,state.hookLength-nextLength);
+    velocity.addScaledVector(nextRadial,-velocity.dot(nextRadial));
+    state.grounded=false;
+    collide(before);
+    if(state.grounded){
+      state.hookTarget=null;state.hookLength=0;
+      $('#tether-button').querySelector('small').textContent='AĞ AT';
+    }
+  }else{
+    const speed=5.2,accel=amount>.05?10.5:9;
+    velocity.x+=(move.x*speed-velocity.x)*Math.min(1,dt*accel);
+    velocity.z+=(move.z*speed-velocity.z)*Math.min(1,dt*accel);
+    if(amount<.04){velocity.x*=Math.pow(.035,dt);velocity.z*=Math.pow(.035,dt);}
+    velocity.y-=18.5*dt;
+    player.position.addScaledVector(velocity,dt);
+    collide(before);
+  }
   if(amount>.05)player.rotation.y=Math.atan2(move.x,move.z);
-  if(player.position.y<-18){player.position.copy(state.lastCheckpoint);player.position.y+=.02;velocity.set(0,0,0);state.grounded=true;toast('Yankı noktasına döndün.');}
+  if(player.position.y<-18){
+    player.position.copy(state.lastCheckpoint);player.position.y+=.02;velocity.set(0,0,0);
+    state.grounded=true;state.hookTarget=null;state.hookLength=0;
+    $('#tether-button').querySelector('small').textContent='AĞ AT';
+    toast('Kontrol noktasına döndün.');
+  }
   if(playerParts.mixer){
     const desired=!state.grounded?(playerParts.actions.jump||playerParts.actions.land):(amount>.12?(playerParts.actions.run||playerParts.actions.idle):playerParts.actions.idle);
     if(desired&&desired!==playerParts.activeAction){if(playerParts.activeAction)playerParts.activeAction.fadeOut(.16);desired.reset().fadeIn(.16).play();playerParts.activeAction=desired;}
     playerParts.mixer.update(dt);
+  }else if(playerParts.rig){
+    animateHeroRig(amount);
   }else{
     const stride=Math.sin(state.time*(amount>.1?11:2.2));
     playerParts.body.rotation.z=amount>.08?-.05:0;playerParts.scarf.rotation.x=-.22+Math.sin(state.time*7)*.18+Math.max(0,velocity.y)*.025;
@@ -590,7 +649,6 @@ function updateCharacter(dt){
     for(const limb of playerParts.limbs){limb.pivot.rotation.x=state.grounded?stride*(limb.isArm ? 0.55 : 0.72)*Math.min(1,amount):(limb.isArm?-.65:.45);limb.pivot.rotation.z=limb.side*(limb.isArm ? 0.06 : 0.025);}
   }
 }
-const cameraRaycaster=new THREE.Raycaster();
 function updateCamera(dt){
   const focus=player.position.clone().add(new THREE.Vector3(0,1.08,0)),distance=6.4;
   const offset=new THREE.Vector3(-Math.sin(state.cameraYaw)*distance,2.5+state.cameraPitch*2.8,Math.cos(state.cameraYaw)*distance);
@@ -613,7 +671,7 @@ function beginGame(){
 }
 function pauseGame(){if(!state.started)return;state.paused=true;$('#pause-screen').classList.remove('hidden');}
 function resumeGame(){state.paused=false;$('#pause-screen').classList.add('hidden');ensureAudio();}
-function restartGame(){player.position.copy(state.lastCheckpoint);velocity.set(0,0,0);state.grounded=true;state.paused=false;state.started=true;$('#pause-screen').classList.add('hidden');toast('Yolculuk yeniden başladı.');}
+function restartGame(){player.position.copy(state.lastCheckpoint);velocity.set(0,0,0);state.grounded=true;state.hookTarget=null;state.hookLength=0;$('#tether-button').querySelector('small').textContent='AĞ AT';state.paused=false;state.started=true;$('#pause-screen').classList.add('hidden');toast('Yolculuk yeniden başladı.');}
 function bindControls(){
   const pointers=new Map(),canvas=renderer.domElement;
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
