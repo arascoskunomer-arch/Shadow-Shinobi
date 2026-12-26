@@ -50,6 +50,8 @@ jobs:
           mkdir -p sketchworld/public/assets/environment
           cp -a "$SRC/environment/." sketchworld/public/assets/environment/
           cp "$SRC/README.md" sketchworld/public/assets/environment/SOURCE-LICENSES-README.md
+          # Keep only engine/runtime assets. Drop editor projects, duplicate DirectX normals and previews.
+          find sketchworld/public/assets/environment -type f \\( -name '*.blend' -o -name '*.usdc' -o -name '*.mtlx' -o -name '*.tres' -o -name '*.png' -o -name '*NormalDX.jpg' \\) -delete
           du -sh sketchworld/public/assets/environment
           BYTES=$(du -sb sketchworld/public/assets/environment | cut -f1)
           echo "Environment asset payload: $BYTES bytes"
@@ -135,7 +137,9 @@ jobs:
           test -s "$APK"
           ls -lh "$APK"
           unzip -l "$APK" | grep -E 'assets/public/assets/quaternius/(modular_men/Casual.glb|modular_dungeon_1/Statue_Horse.glb|modular_dungeon_1/Arch.glb|asset-manifest.json)'
-          test "$(stat -c%s "$APK")" -ge 6000000
+          APK_BYTES=$(stat -c%s "$APK")
+          echo "Final APK size: $APK_BYTES bytes"
+          test "$APK_BYTES" -ge 100000000
 
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
