@@ -46,7 +46,7 @@ async function fetchBuffer(url,attempts=10){
   throw lastError||new Error('Asset download failed');
 }
 
-// Fetch the explicit allowlist directly from raw.githubusercontent.com.
+// Fetch the explicit allowlist directly from raw.githubusercontent.com; never call the GitHub tree API.
  // This avoids the GitHub tree API, which may return rate-limit/403 responses in CI.
 const entries=SELECTED.map(relative=>({
   relative,
