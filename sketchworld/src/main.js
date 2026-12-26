@@ -196,7 +196,7 @@ async function getAsset(pack,file){
   return assetCache.get(key);
 }
 async function getEnvironmentAsset(file){
-  const key='environment/'+file;
+  const key=file;
   if(!assetCache.has(key))assetCache.set(key,loader.loadAsync('./assets/'+key));
   return assetCache.get(key);
 }
