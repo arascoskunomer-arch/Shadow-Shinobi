@@ -1,81 +1,164 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = (selector) => document.querySelector(selector);
 const worldHost = $('#world');
 const state = {
-  started: false, paused: false, grounded: true, moveX: 0, moveY: 0,
-  cameraYaw: Math.PI * 0.5, cameraPitch: 0.30, restored: 0, questGoal: 7,
-  questComplete: false, hookTarget: null, hookTime: 0,
-  lastCheckpoint: new THREE.Vector3(0, 0, 0), time: 0
+  started:false, paused:false, grounded:true, moveX:0, moveY:0,
+  cameraYaw:Math.PI*0.5, cameraPitch:0.30, restored:0, questGoal:7,
+  questComplete:false, hookTarget:null, hookTime:0,
+  lastCheckpoint:new THREE.Vector3(0,0,0), time:0,
+  settingsWasPaused:false
 };
-let renderer, scene, camera, player, playerParts, ropeLine, clock;
-let platforms = [], anchors = [], worldObjects = [];
-let toastTimer = 0, audioContext = null;
+const settings = { moveSensitivity:1, cameraSensitivity:1, musicVolume:0.35, sfxVolume:0.7 };
+let renderer,scene,camera,player,playerParts,ropeLine,clock;
+let platforms=[],anchors=[],worldObjects=[],ambientActors=[];
+let toastTimer=0,audioContext=null,musicBus=null,musicTimer=null,musicStep=0;
+const loader = new GLTFLoader();
+const assetCache = new Map();
 const velocity = new THREE.Vector3();
-const palette = [0x7fc7b0,0xe6b66c,0x9c9de0,0xd78379,0x75b7d6,0xd8a6c8];
+const palette=[0x7fc7b0,0xe6b66c,0x9c9de0,0xd78379,0x75b7d6,0xd8a6c8];
 
-function showError(error) {
-  if ($('#loading')) $('#loading').style.display = 'none';
-  $('#error-detail').textContent = String(error && (error.message || error.stack) || error).slice(0,500);
+function showError(error){
+  if($('#loading'))$('#loading').style.display='none';
+  $('#error-detail').textContent=String(error&&(error.message||error.stack)||error).slice(0,500);
   $('#error-screen').classList.remove('hidden');
 }
-function toast(message) {
-  const el=$('#toast'); el.textContent=message; el.classList.add('show'); toastTimer=2.2;
+function toast(message){
+  const el=$('#toast');el.textContent=message;el.classList.add('show');toastTimer=2.2;
 }
-function sound(frequency,length,type) {
-  try {
-    if(!audioContext) audioContext=new (window.AudioContext||window.webkitAudioContext)();
-    if(audioContext.state==='suspended') audioContext.resume();
+function ensureAudio(){
+  try{
+    if(!audioContext)audioContext=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioContext.state==='suspended')audioContext.resume();
+    if(!musicBus){musicBus=audioContext.createGain();musicBus.gain.value=settings.musicVolume;musicBus.connect(audioContext.destination);}
+    return true;
+  }catch(_){return false;}
+}
+function sound(frequency,length,type){
+  try{
+    if(!ensureAudio()||settings.sfxVolume<=0)return;
     const o=audioContext.createOscillator(),g=audioContext.createGain();
-    o.type=type||'sine'; o.frequency.setValueAtTime(frequency,audioContext.currentTime);
+    o.type=type||'sine';o.frequency.setValueAtTime(frequency,audioContext.currentTime);
     o.frequency.exponentialRampToValueAtTime(Math.max(45,frequency*.66),audioContext.currentTime+length);
     g.gain.setValueAtTime(.0001,audioContext.currentTime);
-    g.gain.exponentialRampToValueAtTime(.08,audioContext.currentTime+.025);
+    g.gain.exponentialRampToValueAtTime(.08*settings.sfxVolume,audioContext.currentTime+.025);
     g.gain.exponentialRampToValueAtTime(.0001,audioContext.currentTime+length);
     o.connect(g);g.connect(audioContext.destination);o.start();o.stop(audioContext.currentTime+length+.03);
-  } catch(_) {}
+  }catch(_){}
 }
-function createRenderer() {
+function playMusicPhrase(){
+  if(!ensureAudio()||settings.musicVolume<=0)return;
+  const notes=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,523.25,587.33,698.46,587.33,493.88,587.33,783.99,659.25];
+  const base=audioContext.currentTime+.08;
+  notes.forEach((frequency,index)=>{
+    const start=base+index*0.82;
+    const osc=audioContext.createOscillator(),gain=audioContext.createGain(),filter=audioContext.createBiquadFilter();
+    osc.type='sine';osc.frequency.setValueAtTime(frequency,start);
+    filter.type='lowpass';filter.frequency.setValueAtTime(1250,start);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(.026*settings.musicVolume,start+.11);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+.76);
+    osc.connect(filter);filter.connect(gain);gain.connect(musicBus);
+    osc.start(start);osc.stop(start+.8);
+    if(index%4===0){
+      const pad=audioContext.createOscillator(),pg=audioContext.createGain();
+      pad.type='triangle';pad.frequency.setValueAtTime(frequency/2,start);
+      pg.gain.setValueAtTime(.0001,start);pg.gain.exponentialRampToValueAtTime(.008*settings.musicVolume,start+.45);
+      pg.gain.exponentialRampToValueAtTime(.0001,start+3.1);
+      pad.connect(pg);pg.connect(musicBus);pad.start(start);pad.stop(start+3.2);
+    }
+  });
+  musicTimer=window.setTimeout(playMusicPhrase,notes.length*820);
+}
+function startMusic(){
+  if(!ensureAudio())return;
+  if(musicTimer)window.clearTimeout(musicTimer);
+  musicTimer=window.setTimeout(playMusicPhrase,140);
+}
+function applyAudioSettings(){
+  if(ensureAudio()&&musicBus)musicBus.gain.setTargetAtTime(settings.musicVolume,audioContext.currentTime,.08);
+  if(settings.musicVolume>0&&state.started&&!musicTimer)startMusic();
+  if(settings.musicVolume===0&&musicTimer){window.clearTimeout(musicTimer);musicTimer=null;}
+}
+function saveSettings(){
+  try{localStorage.setItem('sketchfall-settings-v2',JSON.stringify(settings));}catch(_){}
+}
+function loadSettings(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('sketchfall-settings-v2')||'null');
+    if(saved)for(const key of Object.keys(settings))if(Number.isFinite(Number(saved[key])))settings[key]=THREE.MathUtils.clamp(Number(saved[key]),key.includes('Sensitivity')?.4:0,key.includes('Sensitivity')?2:1);
+  }catch(_){}
+  refreshSettingsUI();
+}
+function refreshSettingsUI(){
+  const pairs=[
+    ['move-sensitivity','move-sensitivity-value','moveSensitivity',v=>v.toFixed(1)+'×'],
+    ['camera-sensitivity','camera-sensitivity-value','cameraSensitivity',v=>v.toFixed(1)+'×'],
+    ['music-volume','music-volume-value','musicVolume',v=>Math.round(v*100)+'%'],
+    ['sfx-volume','sfx-volume-value','sfxVolume',v=>Math.round(v*100)+'%']
+  ];
+  for(const [inputId,outputId,key,format] of pairs){
+    const input=$('#'+inputId),output=$('#'+outputId);
+    if(input)input.value=String(settings[key]);
+    if(output)output.textContent=format(settings[key]);
+  }
+}
+function bindSettings(){
+  const pairs=[
+    ['move-sensitivity','moveSensitivity'],['camera-sensitivity','cameraSensitivity'],
+    ['music-volume','musicVolume'],['sfx-volume','sfxVolume']
+  ];
+  for(const [id,key] of pairs){
+    $('#'+id).addEventListener('input',event=>{
+      settings[key]=Number(event.target.value);
+      refreshSettingsUI();saveSettings();applyAudioSettings();
+      if(key==='sfxVolume'&&settings.sfxVolume>0)sound(640,.08,'sine');
+    });
+  }
+  const open=()=>{state.settingsWasPaused=state.paused;state.paused=true;$('#pause-screen').classList.add('hidden');$('#settings-screen').classList.remove('hidden');refreshSettingsUI();};
+  const close=()=>{$('#settings-screen').classList.add('hidden');state.paused=state.settingsWasPaused;};
+  $('#settings-button').addEventListener('click',open);
+  $('#menu-settings-button').addEventListener('click',open);
+  $('#pause-settings-button').addEventListener('click',open);
+  $('#close-settings-button').addEventListener('click',close);
+  $('#reset-settings-button').addEventListener('click',()=>{
+    Object.assign(settings,{moveSensitivity:1,cameraSensitivity:1,musicVolume:.35,sfxVolume:.7});
+    refreshSettingsUI();saveSettings();applyAudioSettings();toast('Ayarlar sıfırlandı.');
+  });
+}
+function createRenderer(){
   renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance',depth:true,stencil:false});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   renderer.setSize(window.innerWidth,window.innerHeight);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.10;
-  renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','Sketchfall 3D oyun alanı');
+  renderer.domElement.style.touchAction='none';
   worldHost.appendChild(renderer.domElement);
-  renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();showError('Grafik bağlantısı kesildi. Oyunu yeniden başlat.');});
+  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();showError('Grafik bağlantısı kesildi. Oyunu yeniden başlat.');});
 }
-function createLighting() {
-  scene.background=new THREE.Color(0xb9c9d0);
-  scene.fog=new THREE.FogExp2(0xc7d3d0,.012);
-  scene.add(new THREE.HemisphereLight(0xeaf4f4,0x6c7884,2.0));
-  const sun=new THREE.DirectionalLight(0xffe2b8,3.0);
-  sun.position.set(-18,32,24);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-  sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
+function createLighting(){
+  scene.background=new THREE.Color(0xb9c9d0);scene.fog=new THREE.FogExp2(0xc7d3d0,.012);
+  scene.add(new THREE.HemisphereLight(0xeaf4f4,0x6c7884,2));
+  const sun=new THREE.DirectionalLight(0xffe2b8,3);sun.position.set(-18,32,24);sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;scene.add(sun);
   const fill=new THREE.DirectionalLight(0x8bc7da,.65);fill.position.set(25,12,-18);scene.add(fill);
 }
-function mat(color,roughness,metalness,extra) {
-  return new THREE.MeshStandardMaterial({color,roughness:roughness === undefined ? 0.78 : roughness,metalness:metalness === undefined ? 0.02 : metalness,...(extra||{})});
+function mat(color,roughness,metalness,extra){
+  return new THREE.MeshStandardMaterial({color,roughness:roughness===undefined?.78:roughness,metalness:metalness===undefined?.02:metalness,...(extra||{})});
 }
-function pencilStrokes(parent,width,depth,count,seed) {
-  const pts=[];let s=seed||17;
-  const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967295;};
-  for(let i=0;i<count;i++){
-    const x=(rnd()-.5)*width*.92,z=(rnd()-.5)*depth*.92;
-    const dx=(rnd()-.5)*width*.32,dz=(rnd()-.5)*depth*.32;
-    pts.push(x,.008,z,x+dx,.009,z+dz);
-  }
+function pencilStrokes(parent,width,depth,count,seed){
+  const pts=[];let s=seed||17;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967295;};
+  for(let i=0;i<count;i++){const x=(rnd()-.5)*width*.92,z=(rnd()-.5)*depth*.92,dx=(rnd()-.5)*width*.32,dz=(rnd()-.5)*depth*.32;pts.push(x,.008,z,x+dx,.009,z+dz);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-  const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x313945,transparent:true,opacity:.35}));
-  parent.add(lines);return lines;
+  const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x313945,transparent:true,opacity:.35}));parent.add(lines);return lines;
 }
-function createPlatform(spec,index) {
+function createPlatform(spec,index){
   const group=new THREE.Group();group.position.set(spec.x,spec.y,spec.z);scene.add(group);
-  const color=new THREE.Color(spec.color||palette[index%palette.length]);
-  const sketchColor=new THREE.Color(0xc7c7c0);
+  const color=new THREE.Color(spec.color||palette[index%palette.length]),sketchColor=new THREE.Color(0xc7c7c0);
   const topMaterial=mat(sketchColor,.95,0),sideMaterial=mat(0x7d858c,.9,0);
   const box=new THREE.Mesh(new THREE.BoxGeometry(spec.w,.62,spec.d),[sideMaterial,sideMaterial,topMaterial,sideMaterial,sideMaterial,sideMaterial]);
   box.position.y=-.31;box.castShadow=true;box.receiveShadow=true;group.add(box);
@@ -91,15 +174,14 @@ function createPlatform(spec,index) {
   const p={group,x:spec.x,y:spec.y,z:spec.z,w:spec.w,d:spec.d,color,sketchColor,topMaterial,sideMaterial,edgeMaterial:edges.material,top,sketch,under,crystal,reveal:0,restored:false,checkpoint:!!spec.checkpoint,beacon:!!spec.beacon};
   platforms.push(p);return p;
 }
-function createAnchor(x,y,z,index) {
-  const group=new THREE.Group();group.position.set(x,y,z);scene.add(group);
-  const color=new THREE.Color(0xf3d28d);
+function createAnchor(x,y,z,index){
+  const group=new THREE.Group();group.position.set(x,y,z);scene.add(group);const color=new THREE.Color(0xf3d28d);
   const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),mat(0xffefc0,.2,.2,{emissive:color,emissiveIntensity:1.5}));group.add(core);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.027,8,32),new THREE.MeshBasicMaterial({color:0xf3d28d}));ring.rotation.x=Math.PI/2;group.add(ring);
   const ring2=new THREE.Mesh(new THREE.TorusGeometry(.65,.012,6,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55}));ring2.rotation.y=index*.7;group.add(ring2);
-  anchors.push({group,core,ring,ring2,used:false});return group;
+  anchors.push({group,core,ring,ring2,used:false});
 }
-function createMonument(x,y,z,height,index) {
+function createMonument(x,y,z,height,index){
   const group=new THREE.Group();group.position.set(x,y,z);scene.add(group);
   const stone=mat(0xc7c8c1,.93,0),dark=mat(0x59616a,.9,0);
   const pillar=new THREE.Mesh(new THREE.BoxGeometry(.82,height,.82),stone);pillar.position.y=height/2;pillar.castShadow=true;pillar.receiveShadow=true;group.add(pillar);
@@ -108,21 +190,18 @@ function createMonument(x,y,z,height,index) {
   const rune=new THREE.Mesh(new THREE.TorusGeometry(.3,.035,7,24),mat(palette[index%palette.length],.4,.1,{emissive:palette[index%palette.length],emissiveIntensity:.2}));
   rune.position.y=height+.2;rune.rotation.x=Math.PI/2;group.add(rune);worldObjects.push({group,rune});
 }
-function createClouds() {
+function createClouds(){
   const cm=new THREE.MeshStandardMaterial({color:0xf1eee8,roughness:1,transparent:true,opacity:.24,depthWrite:false});
-  for(let i=0;i<34;i++){
-    const g=new THREE.Group();g.position.set((i*17%150)-55,-7-(i%4)*1.7,(i*29%100)-45);
-    for(let j=0;j<3;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.2+((i+j)%3)*.6,8,6),cm);puff.position.set((j-1)*1.6,(j%2)*.35,(j-1)*.7);puff.scale.y=.45;g.add(puff);}
-    scene.add(g);
-  }
+  for(let i=0;i<34;i++){const g=new THREE.Group();g.position.set((i*17%150)-55,-7-(i%4)*1.7,(i*29%100)-45);
+    for(let j=0;j<3;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(2.2+((i+j)%3)*.6,8,6),cm);puff.position.set((j-1)*1.6,(j%2)*.35,(j-1)*.7);puff.scale.y=.45;g.add(puff);}scene.add(g);}
 }
-function createParticles() {
+function createParticles(){
   const count=180,pos=new Float32Array(count*3);
   for(let i=0;i<count;i++){pos[i*3]=(Math.random()-.5)*90;pos[i*3+1]=Math.random()*24-3;pos[i*3+2]=(Math.random()-.5)*60;}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
   scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xffe7b1,size:.075,transparent:true,opacity:.72,sizeAttenuation:true})));
 }
-function createCharacter() {
+function createCharacter(){
   const root=new THREE.Group();
   const darkCloth=mat(0x202934,.82,.04),redCloth=mat(0xb9414e,.7,.02),leather=mat(0x634537,.88,.02),metal=mat(0xe7b86d,.38,.55),skin=mat(0xd1a27e,.9,0),hair=mat(0x24212a,.95,0);
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.58,4,8),darkCloth);body.position.y=1.06;body.castShadow=true;root.add(body);
@@ -135,11 +214,11 @@ function createCharacter() {
   const bag=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.23),leather);bag.position.set(.38,.95,-.22);bag.rotation.z=-.25;root.add(bag);
   const glow=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),mat(0xffcf77,.3,.2,{emissive:0xffb85e,emissiveIntensity:1.5}));glow.position.set(.38,1.12,-.37);root.add(glow);
   const limbs=[];
-  const makeLimb=(x,y,isArm,side)=>{const pivot=new THREE.Group();pivot.position.set(x,y,0);const length=isArm ? 0.54 : 0.66;const m=new THREE.Mesh(new THREE.CapsuleGeometry(isArm ? 0.085 : 0.105,length,3,7),isArm?leather:darkCloth);m.position.y=-length*.48;m.castShadow=true;pivot.add(m);root.add(pivot);limbs.push({pivot,isArm,side});};
+  const makeLimb=(x,y,isArm,side)=>{const pivot=new THREE.Group();pivot.position.set(x,y,0);const length=isArm?.54:.66;const m=new THREE.Mesh(new THREE.CapsuleGeometry(isArm?.085:.105,length,3,7),isArm?leather:darkCloth);m.position.y=-length*.48;m.castShadow=true;pivot.add(m);root.add(pivot);limbs.push({pivot,isArm,side});};
   makeLimb(-.37,1.38,true,-1);makeLimb(.37,1.38,true,1);makeLimb(-.16,.73,false,-1);makeLimb(.16,.73,false,1);
-  scene.add(root);playerParts={root,body,scarf,scarfTip,limbs,glow};return root;
+  scene.add(root);playerParts={root,body,scarf,scarfTip,limbs,glow,external:false,mixer:null,actions:{},activeAction:null};return root;
 }
-function createWorld() {
+function createWorld(){
   const route=[
     {x:0,y:0,z:0,w:9.5,d:9.5,checkpoint:true},{x:5,y:1.2,z:-2.4,w:3.4,d:3.4},{x:9.4,y:2.3,z:-4.2,w:3.2,d:3.2},
     {x:13.5,y:3.4,z:-1.7,w:3.2,d:3.2},{x:17.6,y:4.4,z:2.5,w:3.4,d:3.4,checkpoint:true},{x:21.6,y:5.5,z:4.2,w:3.2,d:3.2},
@@ -160,62 +239,129 @@ function createWorld() {
   createMonument(18,4.4,2.5,5.2,0);createMonument(34.2,8.6,-4,4.6,1);createMonument(47.6,11.9,2.8,6.5,2);createMonument(84,17.5,-1,8.5,3);
   createClouds();createParticles();
 }
-function updateQuest() {
+async function getAsset(pack,file){
+  const key=pack+'/'+file;
+  if(!assetCache.has(key))assetCache.set(key,loader.loadAsync('./assets/quaternius/'+key));
+  return assetCache.get(key);
+}
+function fitModel(model,height){
+  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+  const factor=height/Math.max(.001,size.y);model.scale.multiplyScalar(factor);
+  model.position.x-=center.x*factor;model.position.z-=center.z*factor;model.position.y-=box.min.y*factor;
+}
+async function loadHeroModel(){
+  try{
+    const gltf=await getAsset('platformer_game_pack','Character.glb');
+    const model=gltf.scene.clone(true);fitModel(model,1.95);
+    player.clear();player.add(model);playerParts.external=true;
+    if(gltf.animations&&gltf.animations.length){
+      playerParts.mixer=new THREE.AnimationMixer(model);
+      const allowed=gltf.animations.filter(clip=>/(idle|stand|walk|run|jog|jump|fall|land|climb|sprint|move|vault|hop)/i.test(clip.name)&&!/(attack|shoot|gun|death|hit|punch|kick|fight|combat)/i.test(clip.name));
+      const find=pattern=>allowed.find(clip=>pattern.test(clip.name));
+      const clips={idle:find(/idle|stand/i),run:find(/run|jog|walk/i),jump:find(/jump|fall|hop/i),land:find(/land/i)};
+      for(const [name,clip] of Object.entries(clips))if(clip)playerParts.actions[name]=playerParts.mixer.clipAction(clip);
+      const initial=playerParts.actions.idle||playerParts.actions.run||playerParts.actions.jump;
+      if(initial){initial.play();playerParts.activeAction=initial;}
+    }
+    toast('Yeni 3D karakter yüklendi.');
+  }catch(error){console.warn('Hero model fallback:',error);}
+}
+async function placeModel(pack,file,x,y,z,height,rotation=0){
+  try{
+    const gltf=await getAsset(pack,file),model=gltf.scene.clone(true);
+    fitModel(model,height);model.position.set(x,y,z);model.rotation.y=rotation;scene.add(model);
+    return model;
+  }catch(error){console.warn('Optional model skipped:',pack+'/'+file,error);return null;}
+}
+async function loadEnvironmentModels(){
+  const jobs=[];
+  const trees=[[-3,0,-3],[3,0,3],[15,4.4,3.5],[19,4.4,-1.2],[34,8.6,-6.3],[38,9.7,1.6],[48,11.9,5],[57,14.3,-6],[84,17.5,2.8],[91,18.7,5.5]];
+  trees.forEach((p,i)=>jobs.push(placeModel('platformer_game_pack','Tree.glb',p[0],p[1],p[2],3.2+(i%3)*.6,i*.7)));
+  const bushes=[[-2.8,0,2.8],[2.8,0,-2.8],[17.6,4.4,4.8],[33,8.6,-2.5],[46,11.9,1.0],[59,14.3,-1.8]];
+  bushes.forEach((p,i)=>jobs.push(placeModel('platformer_game_pack',i%2?'Bush_Fruit.glb':'Bush.glb',p[0],p[1],p[2],.9+i%3*.15,i*.5)));
+  jobs.push(placeModel('platformer_game_pack','Bridge_Small.glb',11.4,2.75,-3.1,1.7,.45));
+  jobs.push(placeModel('platformer_game_pack','Bridge_Modular.glb',31.9,8.1,-3.5,2.0,-.25));
+  jobs.push(placeModel('platformer_game_pack','Tower.glb',57.5,14.3,-6.3,6.2,0));
+  jobs.push(placeModel('platformer_game_pack','Goal_Flag.glb',59.3,14.3,-3.5,2.0,0));
+  jobs.push(placeModel('platformer_game_pack','Cloud_1.glb',10,4.2,-12,2.6,0));
+  jobs.push(placeModel('platformer_game_pack','Cloud_2.glb',39,10.5,-16,3.2,0));
+  jobs.push(placeModel('platformer_game_pack','Plant_Large.glb',22,6.6,-10.5,1.2,1.2));
+  jobs.push(placeModel('platformer_game_pack','RockPlatforms_1.glb',67,13.1,-4,2.8,.3));
+  jobs.push(placeModel('platformer_game_pack','RockPlatforms_2.glb',78,16,-6,2.8,-.4));
+  jobs.push(placeModel('real_time_strategy_pack','Market_FirstAge_Level1.glb',84,17.5,-5.4,3.1,Math.PI/2));
+  jobs.push(placeModel('real_time_strategy_pack','Windmill_FirstAge.glb',94,18.7,6,4.8,.5));
+  jobs.push(placeModel('medieval_village_pack','House_1.glb',43.1,10.8,6.4,3.1,Math.PI));
+  jobs.push(placeModel('modular_medieval_buildings_pack','Tower.glb',25.7,6.5,4.2,4.0,0));
+  const animals=[
+    ['Deer.glb',31.5,7.6,0.5,1.4],['Fox.glb',75,16,0.4,1.0]
+  ];
+  for(const [file,x,y,z,h] of animals){
+    try{
+      const gltf=await getAsset('animals_pack',file),model=gltf.scene.clone(true);fitModel(model,h);model.position.set(x,y,z);scene.add(model);
+      let mixer=null,action=null;
+      const safe=gltf.animations?.filter(a=>/(idle|walk|run|graze|look|stand)/i.test(a.name)&&!/(attack|death|hit)/i.test(a.name))||[];
+      if(safe.length){mixer=new THREE.AnimationMixer(model);action=mixer.clipAction(safe.find(a=>/idle|graze|stand/i.test(a.name))||safe[0]);action.play();}
+      ambientActors.push({model,mixer,base:new THREE.Vector3(x,y,z),phase:Math.random()*Math.PI*2});
+    }catch(error){console.warn('Animal model skipped',error);}
+  }
+  await Promise.allSettled(jobs);
+}
+function updateAmbient(dt){
+  for(const actor of ambientActors){
+    if(actor.mixer)actor.mixer.update(dt);
+    actor.model.position.x=actor.base.x+Math.sin(state.time*.35+actor.phase)*.35;
+    actor.model.position.z=actor.base.z+Math.cos(state.time*.28+actor.phase)*.3;
+    actor.model.rotation.y=Math.sin(state.time*.35+actor.phase)*.2;
+  }
+}
+function updateQuest(){
   const count=Math.min(state.restored,state.questGoal);
   $('#quest-count').textContent=state.questComplete?'İlk bölge tamamlandı · yeni yollar açıldı':'Renkleri uyandır: '+count+' / '+state.questGoal;
   $('#quest-progress').style.width=(count/state.questGoal*100)+'%';
   $('#quest-title').textContent=state.questComplete?'İlk ışığı buldun!':'İlk köprüyü canlandır';
 }
-function saveProgress() {
+function saveProgress(){
   try{localStorage.setItem('sketchfall-save-v1',JSON.stringify({restored:state.restored,questComplete:state.questComplete,checkpoint:state.lastCheckpoint.toArray()}));}catch(_){}
 }
-function loadProgress() {
+function loadProgress(){
   try{const s=JSON.parse(localStorage.getItem('sketchfall-save-v1')||'null');if(!s)return;state.restored=Math.max(0,Math.min(platforms.length,Number(s.restored)||0));state.questComplete=!!s.questComplete;if(Array.isArray(s.checkpoint)&&s.checkpoint.length===3)state.lastCheckpoint.fromArray(s.checkpoint);updateQuest();}catch(_){}
 }
-function revealWorld(dt) {
-  for(const p of platforms) {
-    const d=Math.hypot(player.position.x-p.x,player.position.z-p.z),target=d<8.5?1:0;
-    p.reveal+=(target-p.reveal)*Math.min(1,dt*1.6);
+function revealWorld(dt){
+  for(const p of platforms){
+    const d=Math.hypot(player.position.x-p.x,player.position.z-p.z),target=d<8.5?1:0;p.reveal+=(target-p.reveal)*Math.min(1,dt*1.6);
     p.topMaterial.color.copy(p.sketchColor).lerp(p.color,p.reveal);
     p.sideMaterial.color.setHex(0x7d858c).lerp(p.color,p.reveal*.82);
     p.edgeMaterial.color.setHex(0x333b47).lerp(new THREE.Color(p.color).multiplyScalar(.72),p.reveal);
     p.top.material.color.setHex(0xd2d0c9).lerp(p.color,p.reveal);
-    p.sketch.material.opacity=.35*(1-p.reveal);
-    p.under.material.color.setHex(0x7f858a).lerp(p.color,p.reveal*.48);
+    p.sketch.material.opacity=.35*(1-p.reveal);p.under.material.color.setHex(0x7f858a).lerp(p.color,p.reveal*.48);
     p.crystal.material.emissiveIntensity=.18+p.reveal*.65;
-    if(!p.restored&&d<4.2) {
-      p.restored=true;state.restored++;
-      if(p.checkpoint){state.lastCheckpoint.set(p.x,p.y,p.z);saveProgress();}
-      sound(540+(state.restored%5)*75,.24,'sine');toast('Çizim canlandı · yeni renk bulundu!');updateQuest();saveProgress();
-    }
+    if(!p.restored&&d<4.2){p.restored=true;state.restored++;if(p.checkpoint){state.lastCheckpoint.set(p.x,p.y,p.z);saveProgress();}
+      sound(540+(state.restored%5)*75,.24,'sine');toast('Çizim canlandı · yeni renk bulundu!');updateQuest();saveProgress();}
   }
-  for(const o of worldObjects){const d=Math.hypot(player.position.x-o.group.position.x,player.position.z-o.group.position.z);const r=d<13?1:0;o.rune.material.emissiveIntensity=.2+r; o.rune.scale.setScalar(1+Math.sin(state.time*2.2)*.06);}
+  for(const o of worldObjects){const d=Math.hypot(player.position.x-o.group.position.x,player.position.z-o.group.position.z),r=d<13?1:0;o.rune.material.emissiveIntensity=.2+r;o.rune.scale.setScalar(1+Math.sin(state.time*2.2)*.06);}
 }
-function nearestAnchor() {let target=null,best=19;for(const a of anchors){const d=player.position.distanceTo(a.group.position);if(d<best){best=d;target=a;}}return target;}
-function fireTether() {
-  if(!state.started||state.paused)return;
-  const target=nearestAnchor();if(!target){toast('Yankı noktası biraz daha uzakta.');return;}
+function nearestAnchor(){let target=null,best=19;for(const a of anchors){const d=player.position.distanceTo(a.group.position);if(d<best){best=d;target=a;}}return target;}
+function fireTether(){
+  if(!state.started||state.paused)return;const target=nearestAnchor();if(!target){toast('Yankı noktası biraz daha uzakta.');return;}
   state.hookTarget=target;state.hookTime=1.55;sound(720,.18,'triangle');toast('Yankı bağlantısı kuruldu!');
 }
-function makeRope() {
+function makeRope(){
   const geo=new THREE.BufferGeometry();geo.setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
   const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xf5d28e,transparent:true,opacity:0}));scene.add(line);return line;
 }
-function updateRope(dt) {
-  if(state.hookTarget&&state.hookTime>0) {
-    const anchor=state.hookTarget.group.position,origin=player.position.clone().add(new THREE.Vector3(0,1.25,0));
-    const delta=anchor.clone().sub(origin),distance=delta.length();
+function updateRope(dt){
+  if(state.hookTarget&&state.hookTime>0){
+    const anchor=state.hookTarget.group.position,origin=player.position.clone().add(new THREE.Vector3(0,1.25,0)),delta=anchor.clone().sub(origin),distance=delta.length();
     if(distance>.01){const pull=delta.normalize();velocity.addScaledVector(pull,dt*10.5);velocity.y+=dt*2;}
-    state.hookTime-=dt;
-    const pts=new Float32Array([origin.x,origin.y,origin.z,anchor.x,anchor.y,anchor.z]);
+    state.hookTime-=dt;const pts=new Float32Array([origin.x,origin.y,origin.z,anchor.x,anchor.y,anchor.z]);
     ropeLine.geometry.setAttribute('position',new THREE.BufferAttribute(pts,3));ropeLine.geometry.attributes.position.needsUpdate=true;ropeLine.material.opacity=.9;
     if(distance<2.5||state.hookTime<=0){state.hookTarget=null;state.hookTime=0;}
-  } else ropeLine.material.opacity=Math.max(0,ropeLine.material.opacity-dt*5);
+  }else ropeLine.material.opacity=Math.max(0,ropeLine.material.opacity-dt*5);
   anchors.forEach((a,i)=>{a.group.rotation.y+=dt*(.45+i*.03);a.ring.rotation.z+=dt*.7;a.ring2.rotation.x-=dt*.35;a.core.scale.setScalar(1+Math.sin(state.time*3+i)*.08);});
 }
-function collide(previousY) {
+function collide(previousY){
   let landing=null;
-  for(const p of platforms) {
+  for(const p of platforms){
     const insideX=Math.abs(player.position.x-p.x)<=p.w*.5-.22,insideZ=Math.abs(player.position.z-p.z)<=p.d*.5-.22;
     if(!insideX||!insideZ)continue;
     if(velocity.y<=0&&previousY>=p.y-.03&&player.position.y<=p.y+.18){if(!landing||p.y>landing.y)landing=p;}
@@ -223,64 +369,103 @@ function collide(previousY) {
   }
   if(landing){player.position.y=landing.y;velocity.y=0;state.grounded=true;if(landing.checkpoint)state.lastCheckpoint.set(landing.x,landing.y,landing.z);
     if(landing.beacon&&state.restored>=state.questGoal&&!state.questComplete){state.questComplete=true;toast('Bölge uyandı! Uzak adalar görünür oldu.');sound(880,.48,'sine');updateQuest();saveProgress();}
-  } else state.grounded=false;
+  }else state.grounded=false;
 }
-function updateCharacter(dt) {
+function updateCharacter(dt){
   const amount=Math.hypot(state.moveX,state.moveY);
-  const forward=new THREE.Vector3(Math.sin(state.cameraYaw),0,-Math.cos(state.cameraYaw));
-  const right=new THREE.Vector3(Math.cos(state.cameraYaw),0,Math.sin(state.cameraYaw));
+  const forward=new THREE.Vector3(Math.sin(state.cameraYaw),0,-Math.cos(state.cameraYaw)),right=new THREE.Vector3(Math.cos(state.cameraYaw),0,Math.sin(state.cameraYaw));
   const move=new THREE.Vector3().addScaledVector(right,state.moveX).addScaledVector(forward,-state.moveY);if(move.lengthSq()>1)move.normalize();
-  const speed=6.4,accel=amount>.05?9:7;
-  velocity.x+=(move.x*speed-velocity.x)*Math.min(1,dt*accel);velocity.z+=(move.z*speed-velocity.z)*Math.min(1,dt*accel);
+  const speed=6.4,accel=amount>.05?9:7;velocity.x+=(move.x*speed-velocity.x)*Math.min(1,dt*accel);velocity.z+=(move.z*speed-velocity.z)*Math.min(1,dt*accel);
   if(amount<.04){velocity.x*=Math.pow(.04,dt);velocity.z*=Math.pow(.04,dt);}
   const before=player.position.y;velocity.y-=21.5*dt;player.position.addScaledVector(velocity,dt);collide(before);
   if(amount>.05)player.rotation.y=Math.atan2(move.x,move.z);
   if(player.position.y<-18){player.position.copy(state.lastCheckpoint);player.position.y+=.02;velocity.set(0,0,0);state.grounded=true;toast('Yankı noktasına döndün.');}
-  const stride=Math.sin(state.time*(amount>.1?11:2.2));
-  playerParts.body.rotation.z=amount>.08?-.05:0;
-  playerParts.scarf.rotation.x=-.22+Math.sin(state.time*7)*.18+Math.max(0,velocity.y)*.025;
-  playerParts.scarfTip.rotation.y=Math.sin(state.time*8)*.3;
-  playerParts.glow.material.emissiveIntensity=1.25+Math.sin(state.time*4)*.35;
-  for(const limb of playerParts.limbs){limb.pivot.rotation.x=state.grounded?stride*(limb.isArm ? 0.55 : 0.72)*Math.min(1,amount):(limb.isArm?-.65:.45);limb.pivot.rotation.z=limb.side*(limb.isArm ? 0.06 : 0.025);}
+  if(playerParts.mixer){
+    const desired=!state.grounded?(playerParts.actions.jump||playerParts.actions.land):(amount>.12?(playerParts.actions.run||playerParts.actions.idle):playerParts.actions.idle);
+    if(desired&&desired!==playerParts.activeAction){if(playerParts.activeAction)playerParts.activeAction.fadeOut(.16);desired.reset().fadeIn(.16).play();playerParts.activeAction=desired;}
+    playerParts.mixer.update(dt);
+  }else{
+    const stride=Math.sin(state.time*(amount>.1?11:2.2));
+    playerParts.body.rotation.z=amount>.08?-.05:0;playerParts.scarf.rotation.x=-.22+Math.sin(state.time*7)*.18+Math.max(0,velocity.y)*.025;
+    playerParts.scarfTip.rotation.y=Math.sin(state.time*8)*.3;playerParts.glow.material.emissiveIntensity=1.25+Math.sin(state.time*4)*.35;
+    for(const limb of playerParts.limbs){limb.pivot.rotation.x=state.grounded?stride*(limb.isArm?.55:.72)*Math.min(1,amount):(limb.isArm?-.65:.45);limb.pivot.rotation.z=limb.side*(limb.isArm?.06:.025);}
+  }
 }
-function updateCamera(dt) {
+function updateCamera(dt){
   const focus=player.position.clone().add(new THREE.Vector3(0,1.2,0)),distance=8.5;
   const offset=new THREE.Vector3(-Math.sin(state.cameraYaw)*distance,3.6+state.cameraPitch*3.2,Math.cos(state.cameraYaw)*distance);
-  camera.position.lerp(focus.add(offset),Math.min(1,dt*4.8));camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
+  camera.position.lerp(focus.add(offset),Math.min(1,dt*5.8));camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
 }
-function update(dt) {
-  if(state.paused||!state.started)return;
-  state.time+=dt;if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show');}
-  updateCharacter(dt);revealWorld(dt);updateRope(dt);updateCamera(dt);
+function update(dt){
+  if(state.paused||!state.started)return;state.time+=dt;
+  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show');}
+  updateCharacter(dt);revealWorld(dt);updateRope(dt);updateCamera(dt);updateAmbient(dt);
 }
-function beginGame(){state.started=true;state.paused=false;$('#start-screen').classList.add('hidden');$('#pause-screen').classList.add('hidden');sound(520,.24,'sine');toast('Hareket için sol kontrolü kullan.');}
+function beginGame(){
+  state.started=true;state.paused=false;$('#start-screen').classList.add('hidden');$('#pause-screen').classList.add('hidden');
+  ensureAudio();startMusic();sound(520,.24,'sine');toast('Sol yarıda sürükle: hareket · sağ yarıda sürükle: kamera.');
+}
 function pauseGame(){if(!state.started)return;state.paused=true;$('#pause-screen').classList.remove('hidden');}
-function resumeGame(){state.paused=false;$('#pause-screen').classList.add('hidden');}
+function resumeGame(){state.paused=false;$('#pause-screen').classList.add('hidden');ensureAudio();}
 function restartGame(){player.position.copy(state.lastCheckpoint);velocity.set(0,0,0);state.grounded=true;state.paused=false;state.started=true;$('#pause-screen').classList.add('hidden');toast('Yolculuk yeniden başladı.');}
-function bindControls() {
-  const joy=$('#joystick'),knob=$('#joy-knob');let pointer=null;const radius=38;
-  const setJoy=(e)=>{const r=joy.getBoundingClientRect();let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y)||1;if(l>radius){x=x/l*radius;y=y/l*radius;}state.moveX=x/radius;state.moveY=y/radius;knob.style.transform='translate('+x+'px,'+y+'px)';};
-  joy.addEventListener('pointerdown',(e)=>{e.preventDefault();pointer=e.pointerId;joy.setPointerCapture(pointer);setJoy(e);});
-  joy.addEventListener('pointermove',(e)=>{if(e.pointerId===pointer)setJoy(e);});
-  const endJoy=(e)=>{if(pointer!==null&&e&&e.pointerId!==pointer)return;pointer=null;state.moveX=0;state.moveY=0;knob.style.transform='translate(0,0)';};
-  joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);joy.addEventListener('lostpointercapture',endJoy);
-  $('#jump-button').addEventListener('pointerdown',(e)=>{e.preventDefault();if(state.started&&!state.paused&&state.grounded){velocity.y=8.7;state.grounded=false;sound(390,.12,'triangle');}});
-  $('#tether-button').addEventListener('pointerdown',(e)=>{e.preventDefault();fireTether();});
+function bindControls(){
+  const pointers=new Map(),canvas=renderer.domElement;
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  canvas.addEventListener('pointerdown',event=>{
+    if(state.paused||!state.started)return;
+    const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left;
+    const mode=x<rect.width*.54?'move':'camera';
+    pointers.set(event.pointerId,{mode,startX:event.clientX,lastX:event.clientX,lastY:event.clientY,startY:event.clientY});
+    try{canvas.setPointerCapture(event.pointerId);}catch(_){}
+  });
+  canvas.addEventListener('pointermove',event=>{
+    const p=pointers.get(event.pointerId);if(!p||state.paused)return;
+    if(p.mode==='move'){
+      const range=78/settings.moveSensitivity;
+      state.moveX=clamp((event.clientX-p.startX)/range,-1,1);
+      state.moveY=clamp((event.clientY-p.startY)/range,-1,1);
+    }else{
+      const dx=event.clientX-p.lastX,dy=event.clientY-p.lastY;
+      state.cameraYaw-=dx*.0042*settings.cameraSensitivity;
+      state.cameraPitch=THREE.MathUtils.clamp(state.cameraPitch-dy*.0026*settings.cameraSensitivity,.03,.88);
+      p.lastX=event.clientX;p.lastY=event.clientY;
+    }
+  });
+  const endPointer=event=>{
+    const p=pointers.get(event.pointerId);if(!p)return;
+    pointers.delete(event.pointerId);
+    if(p.mode==='move'&&![...pointers.values()].some(v=>v.mode==='move')){state.moveX=0;state.moveY=0;}
+  };
+  canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);
+  $('#jump-button').addEventListener('pointerdown',event=>{event.preventDefault();if(state.started&&!state.paused&&state.grounded){velocity.y=8.7;state.grounded=false;sound(390,.12,'triangle');}});
+  $('#tether-button').addEventListener('pointerdown',event=>{event.preventDefault();fireTether();});
   $('#play-button').addEventListener('click',beginGame);$('#pause-button').addEventListener('click',pauseGame);
-  $('#resume-button').addEventListener('click',resumeGame);$('#restart-button').addEventListener('click',restartGame);$('#reload-button').addEventListener('click',()=>window.location.reload());
-  let camPointer=null,lastX=0,lastY=0;
-  renderer.domElement.addEventListener('pointerdown',(e)=>{if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;camPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
-  renderer.domElement.addEventListener('pointermove',(e)=>{if(e.pointerId!==camPointer||state.paused)return;state.cameraYaw-=(e.clientX-lastX)*.0045;state.cameraPitch=THREE.MathUtils.clamp(state.cameraPitch-(e.clientY-lastY)*.0025,.05,.75);lastX=e.clientX;lastY=e.clientY;});
-  const endCam=(e)=>{if(e.pointerId===camPointer)camPointer=null;};renderer.domElement.addEventListener('pointerup',endCam);renderer.domElement.addEventListener('pointercancel',endCam);
-  window.addEventListener('keydown',(e)=>{if(e.code==='Space'&&state.started&&!state.paused&&state.grounded){velocity.y=8.7;state.grounded=false;}if(e.code==='KeyE')fireTether();if(e.code==='Escape')state.paused?resumeGame():pauseGame();if(['KeyW','ArrowUp'].includes(e.code))state.moveY=-1;if(['KeyS','ArrowDown'].includes(e.code))state.moveY=1;if(['KeyA','ArrowLeft'].includes(e.code))state.moveX=-1;if(['KeyD','ArrowRight'].includes(e.code))state.moveX=1;});
-  window.addEventListener('keyup',(e)=>{if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code))state.moveY=0;if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code))state.moveX=0;});
+  $('#resume-button').addEventListener('click',resumeGame);$('#restart-button').addEventListener('click',restartGame);
+  $('#reload-button').addEventListener('click',()=>window.location.reload());
+  bindSettings();
+  window.addEventListener('keydown',event=>{
+    if(event.code==='Space'&&state.started&&!state.paused&&state.grounded){velocity.y=8.7;state.grounded=false;}
+    if(event.code==='KeyE')fireTether();if(event.code==='Escape')state.paused?resumeGame():pauseGame();
+    if(['KeyW','ArrowUp'].includes(event.code))state.moveY=-1;if(['KeyS','ArrowDown'].includes(event.code))state.moveY=1;
+    if(['KeyA','ArrowLeft'].includes(event.code))state.moveX=-1;if(['KeyD','ArrowRight'].includes(event.code))state.moveX=1;
+  });
+  window.addEventListener('keyup',event=>{
+    if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(event.code))state.moveY=0;
+    if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(event.code))state.moveX=0;
+  });
 }
-function resize(){if(!renderer||!camera)return;camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(window.innerWidth,window.innerHeight);}
-function boot() {
+function resize(){
+  if(!renderer||!camera)return;camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(window.innerWidth,window.innerHeight);
+}
+function boot(){
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(54,window.innerWidth/window.innerHeight,.1,600);
   createRenderer();createLighting();createWorld();player=createCharacter();player.position.set(0,.02,0);state.lastCheckpoint.set(0,0,0);
-  ropeLine=makeRope();clock=new THREE.Clock();bindControls();loadProgress();updateQuest();
+  ropeLine=makeRope();clock=new THREE.Clock();loadSettings();bindControls();loadProgress();updateQuest();
   renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.035);if(state.started&&!state.paused)update(dt);renderer.render(scene,camera);});
   updateCamera(1);$('#loading').style.opacity='0';window.setTimeout(()=>{$('#loading').style.display='none';},450);
+  loadHeroModel();loadEnvironmentModels();
+  window.addEventListener('resize',resize);
+  try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
 }
 try{boot();}catch(error){showError(error);}
