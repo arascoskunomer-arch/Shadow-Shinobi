@@ -201,24 +201,30 @@ function clearMotionBlur(){
   if(!composer)return;composer.passes.forEach(pass=>pass.dispose?.());composer.dispose();composer=null;afterimagePass=null;
 }
 function createReflectionFeatures(){
-  const waterGeo=new THREE.PlaneGeometry(7.5,7.5);
+  const waterGeo=new THREE.PlaneGeometry(5.8,4.8);
   reflector=new Reflector(waterGeo,{clipBias:.003,textureWidth:256,textureHeight:256,color:0x718d94,multisample:0});
-  reflector.rotation.x=-Math.PI/2;reflector.position.set(29.5,7.08,9.5);scene.add(reflector);
-  const waterRimGeometry=new THREE.TorusGeometry(5.2,.16,8,48);waterRimGeometry.setAttribute('uv2',waterRimGeometry.attributes.uv);
+  reflector.rotation.x=-Math.PI/2;reflector.position.set(106,7.86,5.7);scene.add(reflector);
+  const waterRimGeometry=new THREE.TorusGeometry(2.85,.13,8,48);waterRimGeometry.setAttribute('uv2',waterRimGeometry.attributes.uv);
   const waterRim=new THREE.Mesh(waterRimGeometry,pbrMaterial(0x8ca9a4,.34,.22,{clearcoat:.75,clearcoatRoughness:.18}));
-  waterRim.rotation.x=Math.PI/2;waterRim.position.set(29.5,7.02,9.5);scene.add(waterRim);
-  const orbGeo=new THREE.IcosahedronGeometry(.7,2);
+  waterRim.rotation.x=Math.PI/2;waterRim.position.set(106,7.83,5.7);scene.add(waterRim);
+  const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.55,.76,.7,12),pbrMaterial(0x747b75,.62,.12,{clearcoat:.4}));
+  pedestal.position.set(107.8,8.2,9.4);pedestal.castShadow=true;scene.add(pedestal);
+  const orbGeo=new THREE.IcosahedronGeometry(.62,2);
   cubeTarget=new THREE.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
   cubeTarget.texture.mapping=THREE.CubeReflectionMapping;
-  cubeCamera=new THREE.CubeCamera(.1,100,cubeTarget);cubeCamera.position.set(47.6,14.4,2.8);scene.add(cubeCamera);
-  const orbMat=new THREE.MeshPhysicalMaterial({color:0x9fd7e5,metalness:.55,roughness:.16,clearcoat:1,clearcoatRoughness:.08,envMap:cubeTarget.texture,envMapIntensity:1.15});
-  reflectionOrb=new THREE.Mesh(orbGeo,orbMat);reflectionOrb.position.set(47.6,14.1,2.8);reflectionOrb.castShadow=true;scene.add(reflectionOrb);
+  cubeCamera=new THREE.CubeCamera(.1,100,cubeTarget);cubeCamera.position.set(107.8,9.05,9.4);scene.add(cubeCamera);
+  const orbMat=new THREE.MeshPhysicalMaterial({color:0x9fd7e5,metalness:.48,roughness:.18,clearcoat:1,clearcoatRoughness:.08,envMap:cubeTarget.texture,envMapIntensity:1.1});
+  reflectionOrb=new THREE.Mesh(orbGeo,orbMat);reflectionOrb.position.set(107.8,9.05,9.4);reflectionOrb.castShadow=true;scene.add(reflectionOrb);
 }
 function updateDynamicReflections(){
-  if(!cubeCamera||!reflectionOrb)return;
-  reflectionFrame=(reflectionFrame+1)%24;if(reflectionFrame!==0)return;
-  const distance=camera.position.distanceTo(reflectionOrb.position);if(distance>45)return;
-  reflectionOrb.visible=false;if(reflector)reflector.visible=false;cubeCamera.position.copy(reflectionOrb.position);cubeCamera.update(renderer,scene);if(reflector)reflector.visible=true;reflectionOrb.visible=true;
+  if(!cubeCamera||!reflectionOrb||settings.graphicsQuality==='low')return;
+  const interval=settings.graphicsQuality==='high'?12:24;
+  reflectionFrame=(reflectionFrame+1)%interval;if(reflectionFrame!==0)return;
+  const distance=camera.position.distanceTo(reflectionOrb.position);if(distance>55)return;
+  const showReflector=settings.graphicsQuality!=='low';
+  reflectionOrb.visible=false;if(reflector)reflector.visible=false;
+  cubeCamera.position.copy(reflectionOrb.position);cubeCamera.update(renderer,scene);
+  if(reflector)reflector.visible=showReflector;reflectionOrb.visible=true;
 }
 function applyGraphicsSettings(){
   if(!renderer)return;
