@@ -327,23 +327,21 @@ function createCharacter(){
 }
 function createWorld(){
   const route=[
-    {x:0,y:0,z:0,w:9.5,d:9.5,checkpoint:true},{x:5,y:1.2,z:-2.4,w:3.4,d:3.4},{x:9.4,y:2.3,z:-4.2,w:3.2,d:3.2},
-    {x:13.5,y:3.4,z:-1.7,w:3.2,d:3.2},{x:17.6,y:4.4,z:2.5,w:3.4,d:3.4,checkpoint:true},{x:21.6,y:5.5,z:4.2,w:3.2,d:3.2},
-    {x:25.7,y:6.5,z:1.4,w:3.2,d:3.2},{x:29.8,y:7.6,z:-2.6,w:3.5,d:3.5},{x:34.2,y:8.6,z:-4,w:3.2,d:3.2},
-    {x:38.8,y:9.7,z:-1,w:3.2,d:3.2,checkpoint:true},{x:43.1,y:10.8,z:3.3,w:3.4,d:3.4},{x:47.6,y:11.9,z:2.8,w:3.2,d:3.2},
-    {x:52.1,y:13,z:-1,w:3.6,d:3.6},{x:57.5,y:14.3,z:-4.2,w:6.8,d:6.8,checkpoint:true,beacon:true}
+    {x:0,y:0,z:0,w:11,d:11,checkpoint:true},
+    {x:10,y:.8,z:-3,w:9,d:9},{x:20,y:1.6,z:-6,w:9,d:9},
+    {x:30,y:2.4,z:-3,w:10,d:10},{x:40,y:3.2,z:3,w:10,d:10,checkpoint:true},
+    {x:50,y:4,z:4,w:10,d:10},{x:60,y:4.8,z:0,w:10,d:10},
+    {x:70,y:5.6,z:-6,w:10,d:10},{x:80,y:6.4,z:-6,w:12,d:12,checkpoint:true},
+    {x:91,y:7.1,z:0,w:14,d:14},{x:103,y:7.8,z:6,w:17,d:17,checkpoint:true,beacon:true}
   ];
   route.forEach((s,i)=>createPlatform({...s,color:palette[i%palette.length]},i));
   const side=[
-    {x:16,y:5.1,z:-9.4,w:3.5,d:3.5},{x:20.4,y:6.6,z:-12.3,w:3.1,d:3.1},{x:25.1,y:8,z:-11.3,w:3.1,d:3.1},
-    {x:29.7,y:9.5,z:-8.1,w:3.8,d:3.8},{x:35,y:10.5,z:-10.4,w:3.2,d:3.2},{x:40,y:11.6,z:-12.3,w:3.8,d:3.8,checkpoint:true},
-    {x:46,y:13.1,z:-10.2,w:3.4,d:3.4},{x:51,y:14.5,z:-7.3,w:4.2,d:4.2}
+    {x:22,y:1.9,z:-18,w:7,d:7},{x:31,y:2.6,z:-20,w:7,d:7},
+    {x:43,y:3.7,z:-14,w:8,d:8},{x:57,y:4.5,z:15,w:8,d:8},
+    {x:69,y:5.3,z:13,w:8,d:8},{x:81,y:6.2,z:13,w:9,d:9}
   ];
   side.forEach((s,i)=>createPlatform({...s,color:palette[(i+2)%palette.length]},i+route.length));
-  const far=[{x:66,y:13.2,z:-4,w:5,d:5},{x:72,y:14.4,z:-9,w:3.3,d:3.3},{x:78,y:16,z:-6,w:3.4,d:3.4},{x:84,y:17.5,z:-1,w:6,d:6,checkpoint:true},{x:92,y:18.7,z:4,w:3.5,d:3.5},{x:98,y:20,z:0,w:4,d:4}];
-  far.forEach((s,i)=>createPlatform({...s,color:palette[(i+3)%palette.length]},i+route.length+side.length));
-  [[10,8.5,-4.5],[24,11.8,2.2],[37,14.8,-3.2],[51,18.5,-2],[72,20.5,-8.5],[88,23,0]].forEach((p,i)=>createAnchor(p[0],p[1],p[2],i));
-  createMonument(18,4.4,2.5,5.2,0);createMonument(34.2,8.6,-4,4.6,1);createMonument(47.6,11.9,2.8,6.5,2);createMonument(84,17.5,-1,8.5,3);
+  [[8,6,-3],[21,7,-8],[38,8,4],[56,9,0],[74,11,-8],[94,13,1]].forEach((p,i)=>createAnchor(p[0],p[1],p[2],i));
   createClouds();createParticles();
 }
 async function getAsset(pack,file){
@@ -398,32 +396,70 @@ async function placeModel(pack,file,x,y,z,height,rotation=0){
 }
 async function loadEnvironmentModels(){
   const jobs=[];
-  const trees=[[-3,0,-3],[3,0,3],[15,4.4,3.5],[19,4.4,-1.2],[34,8.6,-6.3],[38,9.7,1.6],[48,11.9,5],[57,14.3,-6],[84,17.5,2.8],[91,18.7,5.5]];
-  trees.forEach((p,i)=>jobs.push(placeModel('platformer_game_pack','Tree.glb',p[0],p[1],p[2],3.2+(i%3)*.6,i*.7)));
-  const bushes=[[-2.8,0,2.8],[2.8,0,-2.8],[17.6,4.4,4.8],[33,8.6,-2.5],[46,11.9,1.0],[59,14.3,-1.8]];
-  bushes.forEach((p,i)=>jobs.push(placeModel('platformer_game_pack',i%2?'Bush_Fruit.glb':'Bush.glb',p[0],p[1],p[2],.9+i%3*.15,i*.5)));
-  jobs.push(placeModel('platformer_game_pack','Bridge_Small.glb',11.4,2.75,-3.1,1.7,.45));
-  jobs.push(placeModel('platformer_game_pack','Bridge_Modular.glb',31.9,8.1,-3.5,2.0,-.25));
-  jobs.push(placeModel('platformer_game_pack','Tower.glb',57.5,14.3,-6.3,6.2,0));
-  jobs.push(placeModel('platformer_game_pack','Goal_Flag.glb',59.3,14.3,-3.5,2.0,0));
-  jobs.push(placeModel('platformer_game_pack','Cloud_1.glb',10,4.2,-12,2.6,0));
-  jobs.push(placeModel('platformer_game_pack','Cloud_2.glb',39,10.5,-16,3.2,0));
-  jobs.push(placeModel('platformer_game_pack','Plant_Large.glb',22,6.6,-10.5,1.2,1.2));
-  jobs.push(placeModel('platformer_game_pack','RockPlatforms_1.glb',67,13.1,-4,2.8,.3));
-  jobs.push(placeModel('platformer_game_pack','RockPlatforms_2.glb',78,16,-6,2.8,-.4));
-  jobs.push(placeModel('real_time_strategy_pack','Market_FirstAge_Level1.glb',84,17.5,-5.4,3.1,Math.PI/2));
-  jobs.push(placeModel('real_time_strategy_pack','Windmill_FirstAge.glb',94,18.7,6,4.8,.5));
-  jobs.push(placeModel('medieval_village_pack','House_1.glb',43.1,10.8,6.4,3.1,Math.PI));
-  jobs.push(placeModel('modular_medieval_buildings_pack','Tower.glb',25.7,6.5,4.2,4.0,0));
+  const treeSpawns=[
+    ['CommonTree_1.glb',-5,0,-5,6.5],['BirchTree_1.glb',-5,0,4.5,6],
+    ['CommonTree_2.glb',7,.8,-6.4,6.6],['CommonTree_Autumn_1.glb',13,.8,0,6],
+    ['CommonTree_4.glb',17,1.6,-9.5,5.5],['BirchTree_3.glb',23,1.6,-2,5.7],
+    ['CommonTree_2.glb',28,2.4,-7.3,6.2],['CommonTree_Autumn_4.glb',34,2.4,1.5,5.8],
+    ['CommonTree_1.glb',38,3.2,6.5,6.8],['CommonTree_4.glb',45,3.2,-.8,6],
+    ['BirchTree_1.glb',56,4,7.5,6.1],['CommonTree_Autumn_1.glb',64,4.8,-3.8,6.7],
+    ['CommonTree_2.glb',68,5.6,-10,6.2],['BirchTree_3.glb',76,6.4,-10,6],
+    ['CommonTree_1.glb',82,6.4,-1,6.3],['CommonTree_Autumn_4.glb',89,7.1,5.5,6.4]
+  ];
+  treeSpawns.forEach(([file,x,y,z,h],i)=>jobs.push(placeModel('nature_pack',file,x,y,z,h,i*.55)));
+  const undergrowth=[
+    ['Bush_1.glb',-2,0,2,1.5],['Bush_2.glb',4,0,-4,1.2],
+    ['Grass.glb',10,.8,-6,1.6],['Flowers.glb',15,.8,-.5,1.3],
+    ['Bush_1.glb',23,1.6,-10,1.6],['Bush_2.glb',29,2.4,0,1.5],
+    ['Grass_1.glb',38,3.2,6,1.3],['Flower_2.glb',42,3.2,-1,1.2],
+    ['Flower_3.glb',53,4,5,1.25],['Mushroom_1.glb',58,4,-3,1.1],
+    ['BushBerries_1.glb',64,4.8,2,1.5],['Grass_3.glb',70,5.6,-7,1.25],
+    ['Flower_4.glb',75,5.6,-1,1.15],['Bush_2.glb',82,6.4,-8,1.6],
+    ['Apple_1.glb',86,7.1,2,1.25],['Grass_4.glb',92,7.1,7,1.4]
+  ];
+  undergrowth.forEach(([file,x,y,z,h],i)=>{
+    const pack=file.endsWith('.glb')&&['Grass.glb','Flowers.glb','Bush_1.glb','Bush_2.glb'].includes(file)?'nature_pack':'crops_pack';
+    jobs.push(placeModel(pack,file,x,y,z,h,i*.7));
+  });
+  jobs.push(placeModel('medieval_village_pack','House_1.glb',94,7.8,1,8.2,Math.PI));
+  jobs.push(placeModel('medieval_village_pack','House_2.glb',103,7.8,-1,8.5,.6));
+  jobs.push(placeModel('medieval_village_pack','House_3.glb',110,7.8,7,7.6,Math.PI));
+  jobs.push(placeModel('medieval_village_pack','Inn.glb',96,7.8,10,9.4,-.3));
+  jobs.push(placeModel('medieval_village_pack','Blacksmith.glb',108,7.8,0,7.4,Math.PI/2));
+  jobs.push(placeModel('medieval_village_pack','Stable.glb',91,7.8,-7,7.8,0));
+  jobs.push(placeModel('medieval_village_pack','Bell_Tower.glb',104,7.8,6,13,0));
+  jobs.push(placeModel('medieval_village_pack','MarketStand_1.glb',101,7.8,11,3.3,Math.PI));
+  jobs.push(placeModel('medieval_village_pack','MarketStand_2.glb',105,7.8,12,3.3,0));
+  jobs.push(placeModel('medieval_village_pack','Mill.glb',88,7.8,5,8.2,.4));
+  jobs.push(placeModel('medieval_village_pack','Well.glb',98,7.8,5,2.3,0));
+  jobs.push(placeModel('medieval_village_pack','Gazebo.glb',112,7.8,10,4.2,0));
+  jobs.push(placeModel('medieval_village_pack','Cart.glb',92,7.8,11,2.3,.8));
+  jobs.push(placeModel('medieval_village_pack','Barrel.glb',106,7.8,2,1.2,.4));
+  jobs.push(placeModel('medieval_village_pack','Bonfire_Lit.glb',112,7.8,3,1.5,0));
+  jobs.push(placeModel('modular_medieval_buildings_pack','PointyTower.glb',79,6.4,-10,9,0));
+  jobs.push(placeModel('modular_medieval_buildings_pack','WatchTowerWRoof.glb',83,6.4,8,7.5,.7));
+  jobs.push(placeModel('modular_medieval_buildings_pack','Bridge.glb',15,.8,-5,2.5,.35));
+  jobs.push(placeModel('modular_medieval_buildings_pack','Banner.glb',100,7.8,-5,3,0));
+  jobs.push(placeModel('modular_dungeon_pack','Entrance2.glb',48,4,-15,8,0));
+  jobs.push(placeModel('modular_dungeon_pack','WallRocks.glb',47,4,-18,9,0));
+  jobs.push(placeModel('modular_dungeon_pack','Torch.glb',46,4,-14,2.2,0));
+  jobs.push(placeModel('modular_dungeon_pack','Chest.glb',52,4,-14,1.2,.3));
+  jobs.push(placeModel('modular_dungeon_pack','Potion.glb',54,4,-13,0.6,0));
+  jobs.push(placeModel('real_time_strategy_pack','Mountain_Group_1.glb',28,-3,-28,19,.3));
+  jobs.push(placeModel('real_time_strategy_pack','Mountain_Group_2.glb',65,-2,-30,16,-.2));
+  jobs.push(placeModel('real_time_strategy_pack','Windmill_FirstAge.glb',117,7.8,-5,10,.3));
+  jobs.push(placeModel('real_time_strategy_pack','Farm_FirstAge_Level3_Wheat.glb',71,5.6,10,4,0));
   const animals=[
-    ['Deer.glb',31.5,7.6,0.5,1.4],['Fox.glb',75,16,0.4,1.0]
+    ['Deer.glb',39,3.2,-.6,1.8],['Fox.glb',61,4.8,-2,1.1],
+    ['Horse.glb',93,7.8,8,1.9],['Alpaca.glb',87,6.4,-2,1.7]
   ];
   for(const [file,x,y,z,h] of animals){
     try{
-      const gltf=await getAsset('animals_pack',file),model=gltf.scene.clone(true);fitModel(model,h);model.position.add(new THREE.Vector3(x,y,z));scene.add(model);
+      const gltf=await getAsset('animals_pack',file),model=gltf.scene.clone(true);
+      fitModel(model,h);model.position.add(new THREE.Vector3(x,y,z));scene.add(model);
       let mixer=null,action=null;
-      const safe=gltf.animations?.filter(a=>/(idle|walk|run|graze|look|stand)/i.test(a.name)&&!/(attack|death|hit)/i.test(a.name))||[];
-      if(safe.length){mixer=new THREE.AnimationMixer(model);action=mixer.clipAction(safe.find(a=>/idle|graze|stand/i.test(a.name))||safe[0]);action.play();}
+      const safe=gltf.animations?.filter(a=>/(idle|walk|run|graze|eat|look|stand|gallop)/i.test(a.name)&&!/(attack|death|hit)/i.test(a.name))||[];
+      if(safe.length){mixer=new THREE.AnimationMixer(model);action=mixer.clipAction(safe.find(a=>/idle|eating|eat|stand/i.test(a.name))||safe[0]);action.play();}
       ambientActors.push({model,mixer,base:new THREE.Vector3(x,y,z),phase:Math.random()*Math.PI*2});
     }catch(error){console.warn('Animal model skipped',error);}
   }
