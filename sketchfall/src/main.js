@@ -280,7 +280,7 @@ function createPlatform(spec,index){
   const top=new THREE.Mesh(topGeometry,pbrMaterial(0x718b5b,.93,.01,{depthWrite:false}));
   top.rotation.x=-Math.PI/2;top.position.y=.008;top.receiveShadow=true;group.add(top);
   const sketch=pencilStrokes(group,spec.w,spec.d,Math.floor(spec.w*spec.d*.07),index+91);sketch.material.opacity=.08;
-  const underGeo=new THREE.IcosahedronGeometry(1,2),pos=underGeo.attributes.position;
+  const underGeo=new THREE.IcosahedronGeometry(1,2),pos=underGeo.attributes.position;underGeo.setAttribute('uv2',underGeo.attributes.uv);
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),wave=1+.055*Math.sin(x*4.1+index)*Math.cos(z*3.7-index);pos.setXYZ(i,x*wave,y*(1+.07*Math.sin(y*5+index)),z*wave);}
   underGeo.computeVertexNormals();
   const under=new THREE.Mesh(underGeo,pbrMaterial(0x555c56,.94,.015));
@@ -461,6 +461,16 @@ async function loadEnvironmentModels(){
   jobs.push(placeModel('real_time_strategy_pack','Mountain_Group_2.glb',65,-2,-30,16,-.2));
   jobs.push(placeModel('real_time_strategy_pack','Windmill_FirstAge.glb',117,7.8,-5,10,.3));
   jobs.push(placeModel('real_time_strategy_pack','Farm_FirstAge_Level3_Wheat.glb',71,5.6,10,4,0));
+  jobs.push(placeModel('real_time_strategy_pack','Market_FirstAge_Level1.glb',110,7.8,0,6.2,Math.PI/2));
+  jobs.push(placeModel('medieval_village_pack','House_4.glb',87,7.1,-4,7.5,-.45));
+  jobs.push(placeModel('medieval_village_pack','Fence.glb',96,7.8,13,2.8,Math.PI/2));
+  jobs.push(placeModel('medieval_village_pack','Bench_1.glb',103,7.8,3.5,1.1,.3));
+  jobs.push(placeModel('modular_medieval_buildings_pack','Tower.glb',22,1.9,-18,7.2,0));
+  jobs.push(placeModel('modular_medieval_buildings_pack','LargeSquareTowerBricks.glb',81,6.2,13,8.4,Math.PI/2));
+  jobs.push(placeModel('modular_medieval_buildings_pack','WallEntranceBricks.glb',48,4,-18,6.8,0));
+  jobs.push(placeModel('crops_pack','Grass_2.glb',61,4.8,2,1.3,.4));
+  jobs.push(placeModel('crops_pack','Flower_1.glb',83,6.4,-9,1.1,.9));
+  jobs.push(placeModel('crops_pack','PalmTree_1.glb',31,2.6,-20,5.4,.6));
   const animals=[
     ['Deer.glb',39,3.2,-.6,1.8],['Fox.glb',61,4.8,-2,1.1],
     ['Horse.glb',93,7.8,8,1.9],['Alpaca.glb',87,6.4,-2,1.7]
@@ -472,7 +482,7 @@ async function loadEnvironmentModels(){
       let mixer=null,action=null;
       const safe=gltf.animations?.filter(a=>/(idle|walk|run|graze|eat|look|stand|gallop)/i.test(a.name)&&!/(attack|death|hit)/i.test(a.name))||[];
       if(safe.length){mixer=new THREE.AnimationMixer(model);action=mixer.clipAction(safe.find(a=>/idle|eating|eat|stand/i.test(a.name))||safe[0]);action.play();}
-      ambientActors.push({model,mixer,base:new THREE.Vector3(x,y,z),phase:Math.random()*Math.PI*2});
+      ambientActors.push({model,mixer,base:model.position.clone(),phase:Math.random()*Math.PI*2});
     }catch(error){console.warn('Animal model skipped',error);}
   }
   await Promise.allSettled(jobs);
@@ -674,7 +684,7 @@ function update(dt){
 }
 function beginGame(){
   state.started=true;state.paused=false;$('#start-screen').classList.add('hidden');$('#pause-screen').classList.add('hidden');
-  ensureAudio();startMusic();sound(520,.24,'sine');toast('Sol yarıda sürükle: hareket · sağ yarıda sürükle: kamera.');
+  ensureAudio();startMusic();sound(520,.24,'sine');toast('Sol joystick: hareket · sağa/sola/yukarı/aşağı sürükle: kamera · AĞ AT: salın.');
 }
 function pauseGame(){if(!state.started)return;state.paused=true;$('#pause-screen').classList.remove('hidden');}
 function resumeGame(){state.paused=false;$('#pause-screen').classList.add('hidden');ensureAudio();}
