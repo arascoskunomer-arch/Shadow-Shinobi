@@ -17,7 +17,7 @@ const loader=new GLTFLoader();
 const assetCache=new Map();
 const platforms=[],solidBlocks=[],worldModels=[],cameraOccluders=[],restoreMarks=[],checkpoints=[];
 let renderer,scene,camera,player,playerModel,playerRig={},scarf,scarfGeometry,scarfBase,clock,toastTimer=0;
-let audioCtx=null,ambienceBus=null,ambienceOscillators=[],ambienceNoise=null;
+let audioCtx=null,ambienceBus=null,ambienceOscillators=[],ambienceNoise=null,sharedStoneTexture=null,sharedPaperTexture=null;
 const cameraRaycaster=new THREE.Raycaster();
 const tempV=new THREE.Vector3();
 const STONE_PALETTE=[0x88877f,0x74736d,0x9c9a91,0x62625d,0xb5b2a8,0x7d7c75];
@@ -84,8 +84,8 @@ function makeRoughnessTexture(){
   const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(2,2);return texture;
 }
 function stoneMaterial(color=0x89877f){
-  const texture=makeStoneTexture();
-  return new THREE.MeshStandardMaterial({color, map:texture, roughness:.96, metalness:0, bumpMap:texture, bumpScale:.028});
+  if(!sharedStoneTexture)sharedStoneTexture=makeStoneTexture();
+  return new THREE.MeshStandardMaterial({color,map:sharedStoneTexture,roughness:.96,metalness:0,bumpMap:sharedStoneTexture,bumpScale:.022});
 }
 function lineMaterial(opacity=.52){return new THREE.LineBasicMaterial({color:0x343430,transparent:true,opacity,depthWrite:false});}
 function createRenderer(){
@@ -187,7 +187,7 @@ function applyStoneOverride(model,shade=0x85837b,outline=true){
     model.traverse(node=>{
       if(!node.isMesh||!node.geometry)return;
       const lines=new THREE.LineSegments(new THREE.EdgesGeometry(node.geometry,38),lineMaterial(.25));
-      lines.position.copy(node.position);lines.quaternion.copy(node.quaternion);lines.scale.copy(node.scale);
+      lines.position.set(0,0,0);lines.quaternion.identity();lines.scale.set(1,1,1);
       node.add(lines);
     });
   }
@@ -203,9 +203,9 @@ async function placeModel(pack,file,x,y,z,height,rotation=0,shade=0x85837b,outli
 }
 function createPortal(x,y,z,radius=6){
   const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.55,14,64),stoneMaterial(0x62615b));
-  ring.position.set(x,y+radius,z);ring.castShadow=true;ring.receiveShadow=true;scene.add(ring);
+  ring.rotation.y=Math.PI/2;ring.position.set(x,y+radius,z);ring.castShadow=true;ring.receiveShadow=true;scene.add(ring);
   const inner=new THREE.Mesh(new THREE.TorusGeometry(radius-.7,.12,8,64),new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:1}));
-  inner.position.copy(ring.position);scene.add(inner);
+  inner.rotation.y=Math.PI/2;inner.position.copy(ring.position);scene.add(inner);
   const base=addBlock(x,y,z,radius*2,.8,2,{color:0x55544f});
   for(let i=0;i<4;i++){
     const angle=i*Math.PI/2;
@@ -223,7 +223,8 @@ function addRestoreMark(x,y,z,index){
   restoreMarks.push({group,stone,ring,index,done:false,x,y,z});
 }
 function createZoneFloor(x,z,w,d,shade=0xe0ddd4){
-  const plane=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:shade,map:makePaperTexture(),roughness:1}));
+  if(!sharedPaperTexture)sharedPaperTexture=makePaperTexture();
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:shade,map:sharedPaperTexture,roughness:1}));
   plane.rotation.x=-Math.PI/2;plane.position.set(x,-.82,z);plane.receiveShadow=true;scene.add(plane);
   const border=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,.08,d)),lineMaterial(.23));
   border.position.set(x,-.8,z);scene.add(border);
@@ -315,7 +316,7 @@ async function buildWorld(){
 
   // Optional side route: a lower, safer loop that reconnects to the upper path.
   const side=[
-    [100,5.7,8,8,8],[108,5.9,14,8,8],[116,6.3,17,8,8],
+    [108,5.9,14,8,8],[116,6.3,17,8,8],
     [124,6.9,12,8,8],[132,7.7,6,8,8],[141,8.6,0,8,8],[149,9.5,0,8,8]
   ];
   side.forEach(([x,y,z,w,d],i)=>addPlatform(x,y,z,w,d,{variant:(i+3)%5}));
