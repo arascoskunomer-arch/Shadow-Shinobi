@@ -675,43 +675,70 @@ function restartGame(){player.position.copy(state.lastCheckpoint);velocity.set(0
 function bindControls(){
   const pointers=new Map(),canvas=renderer.domElement;
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const stick=$('#move-stick'),knob=$('#joy-knob');
+  let stickPointer=null;
+  const resetStick=()=>{
+    stickPointer=null;state.moveX=0;state.moveY=0;
+    if(knob)knob.style.transform='translate(0px,0px)';
+  };
+  const moveStick=event=>{
+    if(!stick||!knob)return;
+    const rect=stick.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+    const dx=event.clientX-cx,dy=event.clientY-cy;
+    const radius=rect.width*.29,maximum=radius/settings.moveSensitivity;
+    const distance=Math.min(maximum,Math.hypot(dx,dy)),angle=Math.atan2(dy,dx);
+    const nx=Math.cos(angle)*(distance/maximum),ny=Math.sin(angle)*(distance/maximum);
+    state.moveX=clamp(nx,-1,1);state.moveY=clamp(ny,-1,1);
+    knob.style.transform='translate('+Math.cos(angle)*distance+'px,'+Math.sin(angle)*distance+'px)';
+  };
+  if(stick){
+    stick.addEventListener('pointerdown',event=>{
+      if(state.paused||!state.started)return;
+      event.preventDefault();stickPointer=event.pointerId;
+      try{stick.setPointerCapture(event.pointerId);}catch(_){}
+      moveStick(event);
+    });
+    stick.addEventListener('pointermove',event=>{if(event.pointerId===stickPointer){event.preventDefault();moveStick(event);}});
+    stick.addEventListener('pointerup',event=>{if(event.pointerId===stickPointer)resetStick();});
+    stick.addEventListener('pointercancel',event=>{if(event.pointerId===stickPointer)resetStick();});
+    stick.addEventListener('lostpointercapture',event=>{if(event.pointerId===stickPointer)resetStick();});
+  }
   canvas.addEventListener('pointerdown',event=>{
     if(state.paused||!state.started)return;
     const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left;
-    const mode=x<rect.width*.54?'move':'camera';
-    pointers.set(event.pointerId,{mode,startX:event.clientX,lastX:event.clientX,lastY:event.clientY,startY:event.clientY});
+    if(x<rect.width*.48)return;
+    event.preventDefault();
+    pointers.set(event.pointerId,{lastX:event.clientX,lastY:event.clientY});
     try{canvas.setPointerCapture(event.pointerId);}catch(_){}
   });
   canvas.addEventListener('pointermove',event=>{
-    const p=pointers.get(event.pointerId);if(!p||state.paused)return;
-    if(p.mode==='move'){
-      const range=78/settings.moveSensitivity;
-      state.moveX=clamp((event.clientX-p.startX)/range,-1,1);
-      state.moveY=clamp((event.clientY-p.startY)/range,-1,1);
-    }else{
-      const dx=event.clientX-p.lastX,dy=event.clientY-p.lastY;
-      state.cameraYaw-=dx*.0042*settings.cameraSensitivity;
-      state.cameraPitch=THREE.MathUtils.clamp(state.cameraPitch-dy*.0026*settings.cameraSensitivity,.03,.88);
-      p.lastX=event.clientX;p.lastY=event.clientY;
+    const pointer=pointers.get(event.pointerId);if(!pointer||state.paused)return;
+    const dx=event.clientX-pointer.lastX,dy=event.clientY-pointer.lastY;
+    state.cameraYaw-=dx*.0052*settings.cameraSensitivity;
+    state.cameraPitch=THREE.MathUtils.clamp(state.cameraPitch-dy*.0038*settings.cameraSensitivity,.03,.92);
+    pointer.lastX=event.clientX;pointer.lastY=event.clientY;
+  });
+  const endCameraPointer=event=>{pointers.delete(event.pointerId);};
+  canvas.addEventListener('pointerup',endCameraPointer);
+  canvas.addEventListener('pointercancel',endCameraPointer);
+  canvas.addEventListener('lostpointercapture',endCameraPointer);
+  $('#jump-button').addEventListener('pointerdown',event=>{
+    event.preventDefault();if(state.started&&!state.paused&&state.grounded){
+      velocity.y=8.2;state.grounded=false;sound(390,.12,'triangle');
     }
   });
-  const endPointer=event=>{
-    const p=pointers.get(event.pointerId);if(!p)return;
-    pointers.delete(event.pointerId);
-    if(p.mode==='move'&&![...pointers.values()].some(v=>v.mode==='move')){state.moveX=0;state.moveY=0;}
-  };
-  canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);canvas.addEventListener('lostpointercapture',endPointer);
-  $('#jump-button').addEventListener('pointerdown',event=>{event.preventDefault();if(state.started&&!state.paused&&state.grounded){velocity.y=8.7;state.grounded=false;sound(390,.12,'triangle');}});
   $('#tether-button').addEventListener('pointerdown',event=>{event.preventDefault();fireTether();});
   $('#play-button').addEventListener('click',beginGame);$('#pause-button').addEventListener('click',pauseGame);
   $('#resume-button').addEventListener('click',resumeGame);$('#restart-button').addEventListener('click',restartGame);
   $('#reload-button').addEventListener('click',()=>window.location.reload());
   bindSettings();
   window.addEventListener('keydown',event=>{
-    if(event.code==='Space'&&state.started&&!state.paused&&state.grounded){velocity.y=8.7;state.grounded=false;}
+    if(event.code==='Space'&&state.started&&!state.paused&&state.grounded){velocity.y=8.2;state.grounded=false;}
     if(event.code==='KeyE')fireTether();if(event.code==='Escape')state.paused?resumeGame():pauseGame();
-    if(['KeyW','ArrowUp'].includes(event.code))state.moveY=-1;if(['KeyS','ArrowDown'].includes(event.code))state.moveY=1;
-    if(['KeyA','ArrowLeft'].includes(event.code))state.moveX=-1;if(['KeyD','ArrowRight'].includes(event.code))state.moveX=1;
+    if(['KeyW','ArrowUp'].includes(event.code))state.moveY=-1;
+    if(['KeyS','ArrowDown'].includes(event.code))state.moveY=1;
+    if(['KeyA','ArrowLeft'].includes(event.code))state.moveX=-1;
+    if(['KeyD','ArrowRight'].includes(event.code))state.moveX=1;
   });
   window.addEventListener('keyup',event=>{
     if(['KeyW','KeyS','ArrowUp','ArrowDown'].includes(event.code))state.moveY=0;
