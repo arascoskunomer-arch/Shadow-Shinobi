@@ -40,6 +40,24 @@ jobs:
         working-directory: sketchworld
         run: npm run assets:sync
 
+      - name: Add CC0 environment expansion (vegetation, skyboxes and PBR surfaces only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/sketchworld-environment"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/petroulacl/fps-buildings-env-kit.git "$SRC"
+          git -C "$SRC" sparse-checkout set environment
+          mkdir -p sketchworld/public/assets/environment
+          cp -a "$SRC/environment/." sketchworld/public/assets/environment/
+          cp "$SRC/README.md" sketchworld/public/assets/environment/SOURCE-LICENSES-README.md
+          du -sh sketchworld/public/assets/environment
+          BYTES=$(du -sb sketchworld/public/assets/environment | cut -f1)
+          echo "Environment asset payload: $BYTES bytes"
+          test "$BYTES" -ge 100000000
+          find sketchworld/public/assets/environment -type f | sort > "$RUNNER_TEMP/environment-files.txt"
+          echo "Environment files: $(wc -l < "$RUNNER_TEMP/environment-files.txt")"
+          head -30 "$RUNNER_TEMP/environment-files.txt"
+
       - name: Validate source and build web app
         working-directory: sketchworld
         run: |
