@@ -264,23 +264,21 @@ function pencilStrokes(parent,width,depth,count,seed){
 }
 function createPlatform(spec,index){
   const group=new THREE.Group();group.position.set(spec.x,spec.y,spec.z);scene.add(group);
-  const color=new THREE.Color(spec.color||palette[index%palette.length]),sketchColor=new THREE.Color(0xc7c7c0);
-  const topMaterial=pbrMaterial(sketchColor,.92,.02),sideMaterial=pbrMaterial(0x7d858c,.88,.025);
-  const boxGeometry=new THREE.BoxGeometry(spec.w,.62,spec.d);boxGeometry.setAttribute('uv2',boxGeometry.attributes.uv);
+  const color=new THREE.Color(spec.color||0x76966c),sketchColor=new THREE.Color(0x8b8f88);
+  const topMaterial=pbrMaterial(sketchColor,.94,.01),sideMaterial=pbrMaterial(0x5f625b,.91,.02);
+  const boxGeometry=new THREE.BoxGeometry(spec.w,.9,spec.d);boxGeometry.setAttribute('uv2',boxGeometry.attributes.uv);
   const box=new THREE.Mesh(boxGeometry,[sideMaterial,sideMaterial,topMaterial,sideMaterial,sideMaterial,sideMaterial]);
-  box.position.y=-.31;box.castShadow=true;box.receiveShadow=true;group.add(box);
-  const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(spec.w,.62,spec.d)),new THREE.LineBasicMaterial({color:0x333b47,transparent:true,opacity:.82}));
-  edges.position.y=-.31;group.add(edges);
-  const topGeometry=new THREE.PlaneGeometry(spec.w*.94,spec.d*.94);topGeometry.setAttribute('uv2',topGeometry.attributes.uv);
-  const top=new THREE.Mesh(topGeometry,pbrMaterial(0xd2d0c9,.99,0,{transparent:true,opacity:.45,depthWrite:false}));
-  top.rotation.x=-Math.PI/2;top.position.y=.006;group.add(top);
-  const sketch=pencilStrokes(group,spec.w,spec.d,Math.floor(spec.w*spec.d*.45),index+91);
-  const underGeo=new THREE.ConeGeometry(Math.max(spec.w,spec.d)*.43,2.8+(index%3)*.55,6);underGeo.setAttribute('uv2',underGeo.attributes.uv);
-  const under=new THREE.Mesh(underGeo,pbrMaterial(0x7f858a,.9,.015));
-  under.position.y=-1.75;under.rotation.y=index*.7;under.castShadow=true;group.add(under);
-  const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(.27+(index%3)*.07),new THREE.MeshPhysicalMaterial({color,roughness:.23,metalness:.32,clearcoat:1,clearcoatRoughness:.12,emissive:color,emissiveIntensity:.18}));
-  crystal.position.set(0,-2.9,0);group.add(crystal);
-  const p={group,x:spec.x,y:spec.y,z:spec.z,w:spec.w,d:spec.d,color,sketchColor,topMaterial,sideMaterial,edgeMaterial:edges.material,top,sketch,under,crystal,reveal:0,restored:false,checkpoint:!!spec.checkpoint,beacon:!!spec.beacon};
+  box.position.y=-.45;box.castShadow=true;box.receiveShadow=true;group.add(box);
+  const topGeometry=new THREE.PlaneGeometry(spec.w*.97,spec.d*.97);topGeometry.setAttribute('uv2',topGeometry.attributes.uv);
+  const top=new THREE.Mesh(topGeometry,pbrMaterial(0x718b5b,.93,.01,{depthWrite:false}));
+  top.rotation.x=-Math.PI/2;top.position.y=.008;top.receiveShadow=true;group.add(top);
+  const sketch=pencilStrokes(group,spec.w,spec.d,Math.floor(spec.w*spec.d*.07),index+91);sketch.material.opacity=.08;
+  const underGeo=new THREE.IcosahedronGeometry(1,2),pos=underGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),wave=1+.055*Math.sin(x*4.1+index)*Math.cos(z*3.7-index);pos.setXYZ(i,x*wave,y*(1+.07*Math.sin(y*5+index)),z*wave);}
+  underGeo.computeVertexNormals();
+  const under=new THREE.Mesh(underGeo,pbrMaterial(0x555c56,.94,.015));
+  under.scale.set(spec.w*.58,1.9+(index%4)*.32,spec.d*.58);under.position.y=-1.45;under.rotation.y=index*.41;under.castShadow=true;under.receiveShadow=true;group.add(under);
+  const p={group,x:spec.x,y:spec.y,z:spec.z,w:spec.w,d:spec.d,color,sketchColor,topMaterial,sideMaterial,edgeMaterial:null,top,sketch,under,crystal:null,reveal:0,restored:false,checkpoint:!!spec.checkpoint,beacon:!!spec.beacon};
   platforms.push(p);return p;
 }
 function createAnchor(x,y,z,index){
@@ -360,20 +358,22 @@ function fitModel(model,height){
 }
 async function loadHeroModel(){
   try{
-    const gltf=await getAsset('platformer_game_pack','Character.glb');
-    const model=gltf.scene.clone(true);fitModel(model,1.95);
-    player.clear();player.add(model);playerParts.external=true;
-    if(gltf.animations&&gltf.animations.length){
-      playerParts.mixer=new THREE.AnimationMixer(model);
-      const allowed=gltf.animations.filter(clip=>/(idle|stand|walk|run|jog|jump|fall|land|climb|sprint|move|vault|hop)/i.test(clip.name)&&!/(attack|shoot|gun|death|hit|punch|kick|fight|combat)/i.test(clip.name));
-      const find=pattern=>allowed.find(clip=>pattern.test(clip.name));
-      const clips={idle:find(/idle|stand/i),run:find(/run|jog|walk/i),jump:find(/jump|fall|hop/i),land:find(/land/i)};
-      for(const [name,clip] of Object.entries(clips))if(clip)playerParts.actions[name]=playerParts.mixer.clipAction(clip);
-      const initial=playerParts.actions.idle||playerParts.actions.run||playerParts.actions.jump;
-      if(initial){initial.play();playerParts.activeAction=initial;}
-    }
-    toast('Yeni 3D karakter yüklendi.');
-  }catch(error){console.warn('Hero model fallback:',error);}
+    const gltf=await getAsset('modular_men','Adventurer.glb');
+    const model=gltf.scene;
+    fitModel(model,1.86);
+    const bones={};
+    model.traverse(node=>{
+      if(node.isBone)bones[node.name]={bone:node,rest:node.quaternion.clone(),position:node.position.clone()};
+      if(node.isMesh){
+        node.castShadow=true;node.receiveShadow=true;
+        const materials=Array.isArray(node.material)?node.material:[node.material];
+        for(const material of materials){if(!material)continue;material.roughness=Math.max(.42,material.roughness??.78);material.metalness=Math.min(.16,material.metalness??0);material.needsUpdate=true;}
+      }
+    });
+    player.clear();player.add(model);
+    playerParts.external=true;playerParts.rig=bones;playerParts.mixer=null;playerParts.activeAction=null;
+    toast('Maceracı karakter yüklendi.');
+  }catch(error){console.warn('Hero model fallback:',error);toast('Yedek karakter kullanılıyor.');}
 }
 function upgradeModelMaterials(model){
   model.traverse(node=>{
@@ -514,10 +514,17 @@ function updateCharacter(dt){
     for(const limb of playerParts.limbs){limb.pivot.rotation.x=state.grounded?stride*(limb.isArm ? 0.55 : 0.72)*Math.min(1,amount):(limb.isArm?-.65:.45);limb.pivot.rotation.z=limb.side*(limb.isArm ? 0.06 : 0.025);}
   }
 }
+const cameraRaycaster=new THREE.Raycaster();
 function updateCamera(dt){
-  const focus=player.position.clone().add(new THREE.Vector3(0,1.2,0)),distance=8.5;
-  const offset=new THREE.Vector3(-Math.sin(state.cameraYaw)*distance,3.6+state.cameraPitch*3.2,Math.cos(state.cameraYaw)*distance);
-  camera.position.lerp(focus.add(offset),Math.min(1,dt*5.8));camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
+  const focus=player.position.clone().add(new THREE.Vector3(0,1.08,0)),distance=6.4;
+  const offset=new THREE.Vector3(-Math.sin(state.cameraYaw)*distance,2.5+state.cameraPitch*2.8,Math.cos(state.cameraYaw)*distance);
+  const desired=focus.clone().add(offset),ray=desired.clone().sub(focus),rayDistance=ray.length();
+  cameraRaycaster.set(focus,ray.normalize());
+  const hits=cameraRaycaster.intersectObjects(platforms.map(p=>p.group),true);
+  const safeDistance=hits.length?Math.max(2.4,Math.min(rayDistance,hits[0].distance-.35)):rayDistance;
+  desired.copy(focus).addScaledVector(ray.normalize(),safeDistance);
+  camera.position.lerp(desired,1-Math.exp(-dt*11));
+  camera.lookAt(focus);
 }
 function update(dt){
   if(state.paused||!state.started)return;state.time+=dt;
