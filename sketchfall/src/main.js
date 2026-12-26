@@ -11,7 +11,7 @@ const $ = (selector) => document.querySelector(selector);
 const worldHost = $('#world');
 const state = {
   started:false, paused:false, grounded:true, moveX:0, moveY:0,
-  cameraYaw:0, cameraPitch:0.24, restored:0, questGoal:7,
+  cameraYaw:Math.PI/2, cameraPitch:0.24, restored:0, questGoal:7,
   questComplete:false, hookTarget:null, hookLength:0, hookTime:0,
   lastCheckpoint:new THREE.Vector3(0,0,0), time:0,
   settingsWasPaused:false
@@ -500,7 +500,7 @@ async function loadEnemyModels(){
     const gltf=await getAsset(definition.pack,definition.file);
     const model=cloneSkeleton(gltf.scene);
     fitModel(model,definition.height);
-    model.position.set(definition.x,definition.y,definition.z);
+    model.position.add(new THREE.Vector3(definition.x,definition.y,definition.z));
     model.traverse(node=>{
       if(!node.isMesh)return;
       node.castShadow=true;node.receiveShadow=true;
@@ -522,7 +522,7 @@ async function loadEnemyModels(){
     const initial=actions.idle||actions.move;
     if(initial)initial.play();
     enemies.push({
-      model,mixer,actions,active:initial,base:new THREE.Vector3(definition.x,definition.y,definition.z),
+      model,mixer,actions,active:initial,base:model.position.clone(),
       range:definition.range,speed:definition.speed,flying:!!definition.flying,
       phase:enemies.length*1.7,cooldown:0,attackUntil:0
     });
