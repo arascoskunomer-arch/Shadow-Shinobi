@@ -1,9 +1,9 @@
 {
   "name": "sketchfall-mobile",
-  "version": "0.2.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
-  "description": "Sketchfall - 3D mobile parkour adventure",
+  "description": "Sketchfall - landscape 3D exploration, rope swing and animated guardians",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "check": "node --check src/main.js && node --check vite.config.js && node --check scripts/fetch-assets.mjs",
