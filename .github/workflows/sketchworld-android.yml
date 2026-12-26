@@ -1,0 +1,120 @@
+name: Build Sketch World Android
+
+on:
+  push:
+    branches: [monochrome-parkour-mobile]
+    paths:
+      - "sketchworld/**"
+      - ".github/workflows/sketchworld-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install packages
+        working-directory: sketchworld
+        run: npm install
+
+      - name: Fetch only the selected monochrome models
+        working-directory: sketchworld
+        run: npm run assets:sync
+
+      - name: Validate source and build web app
+        working-directory: sketchworld
+        run: |
+          npm run check
+          npm run build
+          test -s dist/index.html
+          node --input-type=module -e "import fs from 'node:fs'; const m=JSON.parse(fs.readFileSync('public/assets/quaternius/asset-manifest.json','utf8')); if(m.modelCount!==19 || !m.models.some(x=>x.path==='modular_men/Casual.glb') || !m.models.some(x=>x.path==='modular_dungeon_1/Statue_Horse.glb')) throw new Error('Selected model inventory mismatch'); console.log('Verified models:',m.modelCount,'payload MiB:',m.totalMiB)"
+          if grep -R -nE "https?://(cdn|unpkg|jsdelivr)" dist; then
+            echo "Runtime CDN reference detected"
+            exit 1
+          fi
+
+      - name: Add Android platform
+        working-directory: sketchworld
+        run: npx cap add android
+
+      - name: Force landscape orientation
+        working-directory: sketchworld
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const path='android/app/src/main/AndroidManifest.xml';
+          let xml=await readFile(path,'utf8');
+          const start=xml.indexOf('<activity');
+          const end=xml.indexOf('>',start);
+          if(start<0||end<0)throw new Error('Main Android activity was not found');
+          const tag=xml.slice(start,end+1);
+          if(!tag.includes('android:screenOrientation=')){
+            xml=xml.slice(0,end)+' android:screenOrientation="landscape"'+xml.slice(end);
+          }else{
+            xml=xml.slice(0,start)+tag.replace(/android:screenOrientation="[^"]+"/,'android:screenOrientation="landscape"')+xml.slice(end+1);
+          }
+          await writeFile(path,xml);
+          NODE
+
+      - name: Keep GLB models uncompressed
+        working-directory: sketchworld
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const path='android/app/build.gradle';
+          let gradle=await readFile(path,'utf8');
+          if(!gradle.includes('androidResources')){
+            const marker='android {',index=gradle.indexOf(marker);
+            if(index<0)throw new Error('Android Gradle block was not found');
+            gradle=gradle.slice(0,index)+marker+"\n    androidResources {\n        noCompress += ['glb']\n    }"+gradle.slice(index+marker.length);
+          }else if(!gradle.includes("noCompress += ['glb']")){
+            gradle=gradle.replace(/androidResources\s*\{/,match=>match+"\n        noCompress += ['glb']");
+          }
+          await writeFile(path,gradle);
+          NODE
+
+      - name: Sync and package APK
+        working-directory: sketchworld
+        run: |
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Verify real world content inside APK
+        working-directory: sketchworld/android
+        shell: bash
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          ls -lh "$APK"
+          unzip -l "$APK" | grep -E 'assets/public/assets/quaternius/(modular_men/Casual.glb|modular_dungeon_1/Statue_Horse.glb|modular_dungeon_1/Arch.glb|asset-manifest.json)'
+          test "$(stat -c%s "$APK")" -ge 6000000
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sketchworld-android-debug
+          path: sketchworld/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
