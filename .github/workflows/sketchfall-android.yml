@@ -36,12 +36,18 @@ jobs:
         working-directory: sketchfall
         run: npm install
 
-      - name: Check JavaScript and build web assets
+      - name: Download licensed 3D models
+        working-directory: sketchfall
+        run: npm run assets:sync
+
+      - name: Check code and build web assets
         working-directory: sketchfall
         run: |
           npm run check
           npm run build
           test -s dist/index.html
+          test -s dist/assets/quaternius/asset-manifest.json
+          du -sh public/assets/quaternius dist/assets/quaternius
           if grep -R -nE "https?://(cdn|unpkg|jsdelivr)" dist; then
             echo "Runtime CDN reference detected in production bundle"
             exit 1
@@ -51,6 +57,27 @@ jobs:
         working-directory: sketchfall
         run: npx cap add android
 
+      - name: Lock Android orientation to landscape
+        working-directory: sketchfall
+        shell: bash
+        run: |
+          node --input-type=module -e "
+            import { readFile, writeFile } from 'node:fs/promises';
+            const path = 'android/app/src/main/AndroidManifest.xml';
+            let xml = await readFile(path, 'utf8');
+            const start = xml.indexOf('<activity');
+            const end = xml.indexOf('>', start);
+            if (start < 0 || end < 0) throw new Error('Main activity not found in AndroidManifest.xml');
+            const tag = xml.slice(start, end + 1);
+            if (!tag.includes('android:screenOrientation=')) {
+              xml = xml.slice(0, end) + ' android:screenOrientation=\"landscape\"' + xml.slice(end);
+            } else {
+              xml = xml.slice(0, start) + tag.replace(/android:screenOrientation=\"[^\"]+\"/, 'android:screenOrientation=\"landscape\"') + xml.slice(end + 1);
+            }
+            await writeFile(path, xml);
+            console.log('Android activity locked to landscape');
+          "
+
       - name: Sync Capacitor
         working-directory: sketchfall
         run: npx cap sync android
@@ -58,6 +85,10 @@ jobs:
       - name: Build debug APK
         working-directory: sketchfall/android
         run: ./gradlew assembleDebug --no-daemon
+
+      - name: Report APK size
+        working-directory: sketchfall/android
+        run: ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload Sketchfall APK
         uses: actions/upload-artifact@v4
