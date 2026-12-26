@@ -154,12 +154,12 @@ function addStepRun(startX,startY,z,count,stepWidth=2.1,stepHeight=.28,depth=5){
 }
 function addBeam(x1,y1,z1,x2,y2,z2,width=.7,depth=.7){
   const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
-  const delta=b.clone().sub(a);
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,delta.length(),depth),stoneMaterial(0x77766f));
+  const delta=b.clone().sub(a),beamLength=delta.length();
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,beamLength,depth),stoneMaterial(0x77766f));
   mesh.position.copy(a).add(b).multiplyScalar(.5);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
   mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
-  cameraOccluders.push(mesh);solidBlocks.push({x:(x1+x2)/2,y:(y1+y2)/2,z:(z1+z2)/2,w:width,h:delta.length(),d:depth});
+  cameraOccluders.push(mesh);solidBlocks.push({x:(x1+x2)/2,y:(y1+y2)/2,z:(z1+z2)/2,w:width,h:beamLength,d:depth});
   if(settings.sketchLines){const outline=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),lineMaterial(.42));outline.position.copy(mesh.position);outline.quaternion.copy(mesh.quaternion);scene.add(outline);}
   return mesh;
 }
@@ -214,7 +214,7 @@ function createPortal(x,y,z,radius=6){
   }
   return ring;
 }
-function createRestoreMark(x,y,z,index){
+function addRestoreMark(x,y,z,index){
   const group=new THREE.Group();group.position.set(x,y+.05,z);scene.add(group);
   const stone=new THREE.Mesh(new THREE.CircleGeometry(.95,32),new THREE.MeshBasicMaterial({color:0x807e76,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));
   stone.rotation.x=-Math.PI/2;group.add(stone);
@@ -490,8 +490,9 @@ function updatePlayer(dt){
     const eased=t*t*(3-2*t);
     player.position.lerpVectors(state.climb.start,state.climb.target,eased);
     if(t>=1){
+      const climbedPlatform=state.climb.platform;
       player.position.copy(state.climb.target);state.climb=null;state.grounded=true;
-      state.lastGround=platforms.includes(state.climb?.platform)?state.climb.platform:null;
+      state.lastGround=climbedPlatform||null;
     }
     animatePlayer(amount);return;
   }
@@ -584,7 +585,7 @@ function loadSettings(){
     const saved=JSON.parse(localStorage.getItem('sketchworld-settings-v1')||'null');
     if(saved){
       for(const key of ['moveSensitivity','cameraSensitivity','musicVolume','sfxVolume']){
-        if(Number.isFinite(Number(saved[key])))settings[key]=THREE.MathUtils.clamp(Number(saved[key]),0,2);
+        if(Number.isFinite(Number(saved[key])))settings[key]=THREE.MathUtils.clamp(Number(saved[key]),0,1);
       }
       if(['low','medium','high'].includes(saved.quality))settings.quality=saved.quality;
       settings.sketchLines=saved.sketchLines!==false;
