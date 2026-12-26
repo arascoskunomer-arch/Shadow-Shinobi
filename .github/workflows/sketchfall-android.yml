@@ -1,0 +1,68 @@
+name: Build Sketchfall Android APK
+
+on:
+  push:
+    branches: [sketchfall-mobile]
+    paths:
+      - "sketchfall/**"
+      - ".github/workflows/sketchfall-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Sketchfall
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Sketchfall dependencies
+        working-directory: sketchfall
+        run: npm install
+
+      - name: Check JavaScript and build web assets
+        working-directory: sketchfall
+        run: |
+          npm run check
+          npm run build
+          test -s dist/index.html
+          if grep -R -nE "https?://(cdn|unpkg|jsdelivr)" dist; then
+            echo "Runtime CDN reference detected in production bundle"
+            exit 1
+          fi
+
+      - name: Add Android project
+        working-directory: sketchfall
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        working-directory: sketchfall
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: sketchfall/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Sketchfall APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sketchfall-android-debug
+          path: sketchfall/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

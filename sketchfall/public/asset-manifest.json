@@ -1,0 +1,28 @@
+{
+  "project": "Sketchfall",
+  "version": "0.1.0",
+  "licencePolicy": "Only assets with a checked licence and source record may be bundled.",
+  "currentBundledExternalAssets": [],
+  "plannedSources": [
+    {
+      "name": "Quaternius Ultimate Platformer Pack",
+      "url": "https://quaternius.itch.io/ultimate-platformer-pack",
+      "licence": "CC0",
+      "plannedUse": "Animated character, platforms, props and traversal effects"
+    },
+    {
+      "name": "Quaternius Ultimate Stylized Nature Pack",
+      "url": "https://quaternius.com/packs/ultimatestylizednature.html",
+      "licence": "CC0",
+      "plannedUse": "Trees, rocks, plants and environment materials"
+    },
+    {
+      "name": "Quaternius Universal Base Characters",
+      "url": "https://quaternius.com/packs/universalbasecharacters",
+      "licence": "CC0",
+      "plannedUse": "Rigged characters for the hero and NPCs"
+    }
+  ],
+  "storageTargetBytes": 209715200,
+  "storageTargetReached": false
+}

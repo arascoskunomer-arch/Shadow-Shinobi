@@ -1,0 +1,6 @@
+{
+  "appId": "com.sketchfall.adventure",
+  "appName": "Sketchfall",
+  "webDir": "dist",
+  "server": { "androidScheme": "https" }
+}
