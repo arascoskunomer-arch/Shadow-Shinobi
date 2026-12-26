@@ -1,14 +1,22 @@
 {
   "project": "Sketchfall",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "sourceRepository": "https://github.com/trebeljahr/quaternius-showcase",
   "sourceLicenseInventory": "https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md",
   "license": "see source pack inventory",
-  "curatedModelCount": 63,
-  "estimatedCuratedModelPayloadMiB": 10.91,
+  "curatedModelCount": 67,
+  "estimatedCuratedModelPayloadMiB": 12.8,
   "previousUncuratedMirrorRemoved": true,
   "packageSizeGoalMiB": 100,
   "packageSizeGoalReached": false,
   "backgroundMusic": "Original procedural Web Audio loop",
-  "ropeTraversal": "Visible tether line with pendulum-style swing"
+  "ropeTraversal": "Visible tether line with pendulum-style swing",
+  "animatedEnemies": [
+    "Spider",
+    "Rat",
+    "Wasp",
+    "Velociraptor"
+  ],
+  "cameraGestures": "Right swipe orbits camera right; left swipe orbits left; upward swipe raises camera; downward swipe lowers camera",
+  "criticalBootFix": "Declare shared THREE.Raycaster before updateCamera is called"
 }
