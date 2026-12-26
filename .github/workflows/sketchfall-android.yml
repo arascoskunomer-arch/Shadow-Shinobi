@@ -82,22 +82,22 @@ jobs:
         working-directory: sketchfall
         shell: bash
         run: |
-          node --input-type=module -e "
-            import { readFile, writeFile } from 'node:fs/promises';
-            const path = 'android/app/build.gradle';
-            let gradle = await readFile(path, 'utf8');
-            if (!gradle.includes('androidResources')) {
-              const marker = 'android {';
-              const index = gradle.indexOf(marker);
-              if (index < 0) throw new Error('Android Gradle block not found');
-              const insert = marker + '\\n    androidResources {\\n        noCompress += [\\'glb\\']\\n    }';
-              gradle = gradle.slice(0, index) + insert + gradle.slice(index + marker.length);
-            } else if (!gradle.includes("noCompress += ['glb']")) {
-              gradle = gradle.replace(/androidResources\\s*\\{/, match => match + "\\n        noCompress += ['glb']");
-            }
-            await writeFile(path, gradle);
-            console.log('GLB model assets will be stored uncompressed in the APK');
-          "
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const path = 'android/app/build.gradle';
+          let gradle = await readFile(path, 'utf8');
+          if (!gradle.includes('androidResources')) {
+            const marker = 'android {';
+            const index = gradle.indexOf(marker);
+            if (index < 0) throw new Error('Android Gradle block not found');
+            const insert = marker + "\n    androidResources {\n        noCompress += ['glb']\n    }";
+            gradle = gradle.slice(0, index) + insert + gradle.slice(index + marker.length);
+          } else if (!gradle.includes("noCompress += ['glb']")) {
+            gradle = gradle.replace(/androidResources\s*\{/, match => match + "\n        noCompress += ['glb']");
+          }
+          await writeFile(path, gradle);
+          console.log('GLB model assets will be stored uncompressed in the APK');
+          NODE
 
       - name: Sync Capacitor
         working-directory: sketchfall
