@@ -195,6 +195,42 @@ async function getAsset(pack,file){
   if(!assetCache.has(key))assetCache.set(key,loader.loadAsync('./assets/quaternius/'+key));
   return assetCache.get(key);
 }
+async function getEnvironmentAsset(file){
+  const key='environment/'+file;
+  if(!assetCache.has(key))assetCache.set(key,loader.loadAsync('./assets/'+key));
+  return assetCache.get(key);
+}
+async function placeEnvironmentModel(file,x,y,z,height,rotation=0,shade=0x85837b){
+  const gltf=await getEnvironmentAsset('environment/vegetation/polypizza-stylized-nature-gltf/'+file);
+  const model=gltf.scene.clone(true);
+  normalizeModel(model,height);
+  applyStoneOverride(model,shade,true);
+  model.position.add(new THREE.Vector3(x,y,z));model.rotation.y=rotation;
+  scene.add(model);worldModels.push(model);
+  return model;
+}
+async function loadPbrStoneMaps(){
+  const tex=new THREE.TextureLoader();
+  const base='./assets/environment/ground-textures/ambientcg/Bricks066_2K-JPG/Bricks066_2K-JPG_';
+  try{
+    const [color,normal,roughness,ao]=await Promise.all([
+      tex.loadAsync(base+'Color.jpg'),
+      tex.loadAsync(base+'NormalGL.jpg'),
+      tex.loadAsync(base+'Roughness.jpg'),
+      tex.loadAsync(base+'AmbientOcclusion.jpg')
+    ]);
+    color.colorSpace=THREE.SRGBColorSpace;
+    for(const map of [normal,roughness,ao])map.colorSpace=THREE.NoColorSpace;
+    for(const map of [color,normal,roughness,ao]){
+      map.wrapS=map.wrapT=THREE.RepeatWrapping;
+      map.repeat.set(2.2,2.2);map.anisotropy=4;
+    }
+    sharedStoneTexture=color;sharedNormalTexture=normal;
+    sharedRoughnessTexture=roughness;sharedAOTexture=ao;
+  }catch(error){
+    console.warn('PBR texture fallback:',error);
+  }
+}
 function normalizeModel(model,targetHeight){
   model.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -278,6 +314,14 @@ async function buildWorld(){
   addPlatform(0,0,0,76,56,{checkpoint:true,variant:3});
   createOpeningCourtyardLandmarks();
   createZoneFloor(0,0,76,56);
+  await Promise.all([
+    placeEnvironmentModel('Dead Tree.glb',-24,0,-19,8,.18,0x77756e),
+    placeEnvironmentModel('Tree.glb',25,0,20,11,-.22,0x85837b),
+    placeEnvironmentModel('Bush.glb',-31,0,13,2.7,.1,0x74726b),
+    placeEnvironmentModel('Rock Medium.glb',31,0,10,3.2,.42,0x77756e),
+    placeEnvironmentModel('Twisted Tree.glb',19,0,-21,10,.1,0x6f6e67),
+    placeEnvironmentModel('Fern.glb',-13,0,20,2.4,0,0x88867e)
+  ]);
   for(const x of [-29,-17,17,29]){
     await placeModel('modular_dungeon_1','Column.glb',x,0,-17,8.2,0,0x83817a);
     await placeModel('modular_dungeon_1','Column2.glb',x,0,17,6.2,.15,0x77766f);
@@ -765,7 +809,7 @@ function boot(){
   window.visualViewport?.addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderer){resize();renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.032);if(state.started&&!state.paused)updateWorld(dt);else if(player)updateCamera(dt);renderer.render(scene,camera);});}});
   try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
-  Promise.all([buildWorld(),loadPlayer()]).then(()=>{
+  Promise.all([(async()=>{await loadPbrStoneMaps();await buildWorld();})(),loadPlayer()]).then(()=>{
     state.worldReady=true;
     const startButton=$('#start-button');startButton.disabled=false;startButton.innerHTML='DÜNYAYA GİR <span>→</span>';
     updateCamera(1);updateObjective();
