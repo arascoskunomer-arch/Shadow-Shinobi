@@ -82,3 +82,5 @@ button{border:0;cursor:pointer;color:inherit;touch-action:none}
   .screen-footer{bottom:calc(5px + env(safe-area-inset-bottom))}
   .start-copy{padding:14px}.start-copy h1{font-size:clamp(38px,8vw,58px);margin:8px 0}.start-copy p{font-size:11px;margin:10px auto 12px}.start-copy>small{margin-top:10px}
 }
+
+.primary:disabled{opacity:.55;cursor:wait;filter:grayscale(1)}
