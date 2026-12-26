@@ -49,7 +49,13 @@ jobs:
           git -C "$SRC" sparse-checkout set environment
           mkdir -p sketchworld/public/assets/environment
           cp -a "$SRC/environment/." sketchworld/public/assets/environment/
-          cp "$SRC/README.md" sketchworld/public/assets/environment/SOURCE-LICENSES-README.md
+          cat > sketchworld/public/assets/environment/ASSET-LICENSES.txt <<'EOF'
+          Environment assets included in Sketch World:
+          - Quaternius stylized nature models: CC0 1.0
+          - ambientCG physically based environment textures: CC0 1.0
+          - Poly Haven environment HDR images: CC0
+          Only the environment asset subset is packaged with this game.
+          EOF
           # Keep only engine/runtime assets. Drop editor projects, duplicate DirectX normals and previews.
           find sketchworld/public/assets/environment -type f \\( -name '*.blend' -o -name '*.usdc' -o -name '*.mtlx' -o -name '*.tres' -o -name '*.png' -o -name '*NormalDX.jpg' \\) -delete
           du -sh sketchworld/public/assets/environment
