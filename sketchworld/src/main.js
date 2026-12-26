@@ -83,9 +83,35 @@ function makeRoughnessTexture(){
   }
   const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(2,2);return texture;
 }
+function makeNormalTexture(){
+  const size=256,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d'),rnd=seededRandom(6219),height=new Float32Array(size*size);
+  for(let i=0;i<height.length;i++)height[i]=rnd();
+  const image=ctx.createImageData(size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const at=y*size+x,left=height[y*size+(x+size-1)%size],right=height[y*size+(x+1)%size];
+    const up=height[((y+size-1)%size)*size+x],down=height[((y+1)%size)*size+x];
+    const nx=(left-right)*1.8,ny=(up-down)*1.8,nz=1,len=Math.hypot(nx,ny,nz),i=at*4;
+    image.data[i]=Math.round((nx/len*.5+.5)*255);image.data[i+1]=Math.round((ny/len*.5+.5)*255);
+    image.data[i+2]=Math.round((nz/len*.5+.5)*255);image.data[i+3]=255;
+  }
+  ctx.putImageData(image,0,0);const t=new THREE.CanvasTexture(canvas);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1.6,1.6);t.anisotropy=4;return t;
+}
+function makeAOTexture(){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(64,64,18,64,64,88);
+  g.addColorStop(0,'#f5f5f5');g.addColorStop(.72,'#d8d8d8');g.addColorStop(1,'#777777');
+  ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+  const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t;
+}
+let sharedNormalTexture=null,sharedAOTexture=null,sharedRoughnessTexture=null;
 function stoneMaterial(color=0x89877f){
   if(!sharedStoneTexture)sharedStoneTexture=makeStoneTexture();
-  return new THREE.MeshStandardMaterial({color,map:sharedStoneTexture,roughness:.96,metalness:0,bumpMap:sharedStoneTexture,bumpScale:.022});
+  if(!sharedNormalTexture)sharedNormalTexture=makeNormalTexture();
+  if(!sharedAOTexture)sharedAOTexture=makeAOTexture();
+  if(!sharedRoughnessTexture)sharedRoughnessTexture=makeRoughnessTexture();
+  return new THREE.MeshPhysicalMaterial({color,map:sharedStoneTexture,normalMap:sharedNormalTexture,normalScale:new THREE.Vector2(.34,.34),roughnessMap:sharedRoughnessTexture,aoMap:sharedAOTexture,aoMapIntensity:.48,roughness:.92,metalness:0,clearcoat:.08,clearcoatRoughness:.82});
 }
 function lineMaterial(opacity=.52){return new THREE.LineBasicMaterial({color:0x343430,transparent:true,opacity,depthWrite:false});}
 function createRenderer(){
@@ -94,7 +120,7 @@ function createRenderer(){
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));
   renderer.setSize(window.innerWidth,window.innerHeight);
   worldHost.appendChild(renderer.domElement);
 }
@@ -104,12 +130,12 @@ function createLighting(){
   scene.fog=new THREE.FogExp2(0xe5e1d8,.0022);
   scene.add(new THREE.HemisphereLight(0xf5f2e9,0x77766e,1.18));
   const sun=new THREE.DirectionalLight(0xfff5e5,2.55);
-  sun.position.set(-55,30,34);sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024);
+  sun.position.set(-55,17,34);sun.castShadow=true;
+  sun.shadow.mapSize.set(1536,1536);
   sun.shadow.camera.left=-115;sun.shadow.camera.right=115;
   sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
   sun.shadow.camera.near=.5;sun.shadow.camera.far=260;
-  sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;sun.shadow.radius=4;
+  sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;sun.shadow.radius=5;sun.shadow.blurSamples=8;
   scene.add(sun);
   const fill=new THREE.DirectionalLight(0xb9b7b0,.32);fill.position.set(40,18,-32);scene.add(fill);
 }
@@ -155,7 +181,7 @@ function addStepRun(startX,startY,z,count,stepWidth=2.1,stepHeight=.28,depth=5){
 function addBeam(x1,y1,z1,x2,y2,z2,width=.7,depth=.7){
   const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
   const delta=b.clone().sub(a),beamLength=delta.length();
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,beamLength,depth),stoneMaterial(0x77766f));
+  const beamGeometry=new THREE.BoxGeometry(width,beamLength,depth);beamGeometry.setAttribute('uv2',beamGeometry.attributes.uv);\n  const mesh=new THREE.Mesh(beamGeometry,stoneMaterial(0x77766f));
   mesh.position.copy(a).add(b).multiplyScalar(.5);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
   mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
@@ -202,7 +228,7 @@ async function placeModel(pack,file,x,y,z,height,rotation=0,shade=0x85837b,outli
   return model;
 }
 function createPortal(x,y,z,radius=6){
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.55,14,64),stoneMaterial(0x62615b));
+  const ringGeometry=new THREE.TorusGeometry(radius,.55,14,64);ringGeometry.setAttribute('uv2',ringGeometry.attributes.uv);\n  const ring=new THREE.Mesh(ringGeometry,stoneMaterial(0x62615b));
   ring.rotation.y=Math.PI/2;ring.position.set(x,y+radius,z);ring.castShadow=true;ring.receiveShadow=true;scene.add(ring);
   const inner=new THREE.Mesh(new THREE.TorusGeometry(radius-.7,.12,8,64),new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:1}));
   inner.rotation.y=Math.PI/2;inner.position.copy(ring.position);scene.add(inner);
@@ -609,7 +635,7 @@ function refreshSettings(){
 function applyQuality(){
   if(!renderer)return;
   const quality=settings.quality;
-  const ratio=quality==='high'?1.6:quality==='low'?1:1.28;
+  const ratio=quality==='high'?1.35:quality==='low'?.85:1.05;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,ratio));
   renderer.setSize(window.innerWidth,window.innerHeight);
   renderer.shadowMap.enabled=quality!=='low';
@@ -716,7 +742,7 @@ function boot(){
     else if(player)updateCamera(dt);
     renderer.render(scene,camera);
   });
-  window.addEventListener('resize',resize);
+  window.addEventListener('resize',resize);\n  window.visualViewport?.addEventListener('resize',resize);\n  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderer){resize();renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.032);if(state.started&&!state.paused)updateWorld(dt);else if(player)updateCamera(dt);renderer.render(scene,camera);});}});
   try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
   Promise.all([buildWorld(),loadPlayer()]).then(()=>{
     updateCamera(1);updateObjective();
