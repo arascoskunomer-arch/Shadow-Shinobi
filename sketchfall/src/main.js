@@ -10,13 +10,13 @@ const $ = (selector) => document.querySelector(selector);
 const worldHost = $('#world');
 const state = {
   started:false, paused:false, grounded:true, moveX:0, moveY:0,
-  cameraYaw:0, cameraPitch:0.30, restored:0, questGoal:7,
-  questComplete:false, hookTarget:null, hookTime:0,
+  cameraYaw:Math.PI/2, cameraPitch:0.24, restored:0, questGoal:7,
+  questComplete:false, hookTarget:null, hookLength:0, hookTime:0,
   lastCheckpoint:new THREE.Vector3(0,0,0), time:0,
   settingsWasPaused:false
 };
-const settings = { moveSensitivity:1, cameraSensitivity:1, musicVolume:0.35, sfxVolume:0.7, motionBlur:false };
-let renderer,scene,camera,player,playerParts,ropeLine,clock,composer,afterimagePass,proceduralMaps,cubeCamera,cubeTarget,reflectionOrb,reflectionFrame=0,reflector;
+const settings = { moveSensitivity:1, cameraSensitivity:1, musicVolume:0.35, sfxVolume:0.7, motionBlur:false, graphicsQuality:'medium' };
+let renderer,scene,camera,player,playerParts,ropeLine,clock,composer,afterimagePass,proceduralMaps,cubeCamera,cubeTarget,reflectionOrb,reflectionFrame=0,reflector,sunLight;
 let platforms=[],anchors=[],worldObjects=[],ambientActors=[];
 let toastTimer=0,audioContext=null,musicBus=null,musicTimer=null,musicStep=0;
 const loader = new GLTFLoader();
@@ -92,12 +92,13 @@ function saveSettings(){
 function loadSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem('sketchfall-settings-v2')||'null');
-    if(saved){for(const key of ['moveSensitivity','cameraSensitivity','musicVolume','sfxVolume'])if(Number.isFinite(Number(saved[key])))settings[key]=THREE.MathUtils.clamp(Number(saved[key]),key.includes('Sensitivity') ? 0.4 : 0,key.includes('Sensitivity') ? 2 : 1);settings.motionBlur=!!saved.motionBlur;}
+    if(saved){for(const key of ['moveSensitivity','cameraSensitivity','musicVolume','sfxVolume'])if(Number.isFinite(Number(saved[key])))settings[key]=THREE.MathUtils.clamp(Number(saved[key]),key.includes('Sensitivity') ? 0.4 : 0,key.includes('Sensitivity') ? 2 : 1);settings.motionBlur=!!saved.motionBlur;if(['low','medium','high'].includes(saved.graphicsQuality))settings.graphicsQuality=saved.graphicsQuality;}
   }catch(_){}
   refreshSettingsUI();
 }
 function refreshSettingsUI(){
   const blurToggle=$('#motion-blur');if(blurToggle)blurToggle.checked=!!settings.motionBlur;
+  const quality=$('#graphics-quality');if(quality)quality.value=settings.graphicsQuality;
   const pairs=[
     ['move-sensitivity','move-sensitivity-value','moveSensitivity',v=>v.toFixed(1)+'×'],
     ['camera-sensitivity','camera-sensitivity-value','cameraSensitivity',v=>v.toFixed(1)+'×'],
@@ -122,7 +123,8 @@ function bindSettings(){
       if(key==='sfxVolume'&&settings.sfxVolume>0)sound(640,.08,'sine');
     });
   }
-  const blur=$('#motion-blur');if(blur)blur.addEventListener('change',()=>{settings.motionBlur=blur.checked;saveSettings();if(settings.motionBlur)setupMotionBlur();else clearMotionBlur();toast(settings.motionBlur?'Hareket izi açıldı.':'Hareket izi kapatıldı.');});
+  const quality=$('#graphics-quality');if(quality)quality.addEventListener('change',()=>{settings.graphicsQuality=quality.value;saveSettings();applyGraphicsSettings();toast('Grafik seviyesi: '+({low:'Düşük',medium:'Orta',high:'Yüksek'}[settings.graphicsQuality]));});
+  const blur=$('#motion-blur');if(blur)blur.addEventListener('change',()=>{settings.motionBlur=blur.checked;saveSettings();if(settings.motionBlur&&settings.graphicsQuality!=='low')setupMotionBlur();else clearMotionBlur();toast(settings.motionBlur&&settings.graphicsQuality!=='low'?'Hareket izi açıldı.':'Hareket izi kapatıldı.');});
   const open=()=>{state.settingsWasPaused=state.paused;state.paused=true;$('#pause-screen').classList.add('hidden');$('#settings-screen').classList.remove('hidden');refreshSettingsUI();};
   const close=()=>{$('#settings-screen').classList.add('hidden');state.paused=state.settingsWasPaused;if(state.paused&&state.started)$('#pause-screen').classList.remove('hidden');};
   $('#settings-button').addEventListener('click',open);
@@ -130,8 +132,8 @@ function bindSettings(){
   $('#pause-settings-button').addEventListener('click',open);
   $('#close-settings-button').addEventListener('click',close);
   $('#reset-settings-button').addEventListener('click',()=>{
-    Object.assign(settings,{moveSensitivity:1,cameraSensitivity:1,musicVolume:.35,sfxVolume:.7});
-    refreshSettingsUI();saveSettings();applyAudioSettings();toast('Ayarlar sıfırlandı.');
+    Object.assign(settings,{moveSensitivity:1,cameraSensitivity:1,musicVolume:.35,sfxVolume:.7,motionBlur:false,graphicsQuality:'medium'});
+    refreshSettingsUI();saveSettings();applyAudioSettings();applyGraphicsSettings();clearMotionBlur();toast('Ayarlar sıfırlandı.');
   });
 }
 function makeDataTexture(data,size){
@@ -217,9 +219,21 @@ function updateDynamicReflections(){
   const distance=camera.position.distanceTo(reflectionOrb.position);if(distance>45)return;
   reflectionOrb.visible=false;if(reflector)reflector.visible=false;cubeCamera.position.copy(reflectionOrb.position);cubeCamera.update(renderer,scene);if(reflector)reflector.visible=true;reflectionOrb.visible=true;
 }
+function applyGraphicsSettings(){
+  if(!renderer)return;
+  const quality=settings.graphicsQuality||'medium';
+  const cap=quality==='high'?1.5:quality==='low'?1:1.2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,cap));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.shadowMap.enabled=quality!=='low';
+  if(sunLight){const resolution=quality==='high'?1536:quality==='low'?512:1024;sunLight.shadow.mapSize.set(resolution,resolution);sunLight.shadow.needsUpdate=true;}
+  if(reflector)reflector.visible=quality!=='low';
+  if(settings.motionBlur&&quality==='low')clearMotionBlur();
+  if(settings.motionBlur&&quality!=='low'&&!composer)setupMotionBlur();
+}
 function createRenderer(){
   renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance',depth:true,stencil:false});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.2));
   renderer.setSize(window.innerWidth,window.innerHeight);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -233,7 +247,7 @@ function createRenderer(){
 function createLighting(){
   scene.background=new THREE.Color(0xaebfc8);scene.fog=new THREE.FogExp2(0xb9cbd0,.0105);
   scene.add(new THREE.HemisphereLight(0xeaf4f4,0x53616b,1.25));
-  const sun=new THREE.DirectionalLight(0xffc98f,3.35);sun.position.set(-34,10,28);sun.castShadow=true;
+  const sun=new THREE.DirectionalLight(0xffc98f,3.35);sunLight=sun;sun.position.set(-34,10,28);sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-48;sun.shadow.camera.right=48;sun.shadow.camera.top=48;sun.shadow.camera.bottom=-48;
   sun.shadow.camera.near=.5;sun.shadow.camera.far=130;sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;sun.shadow.radius=4;scene.add(sun);
   const fill=new THREE.DirectionalLight(0x8bc7da,.38);fill.position.set(25,12,-18);scene.add(fill);
@@ -378,7 +392,7 @@ function upgradeModelMaterials(model){
 async function placeModel(pack,file,x,y,z,height,rotation=0){
   try{
     const gltf=await getAsset(pack,file),model=gltf.scene.clone(true);
-    upgradeModelMaterials(model);fitModel(model,height);model.position.set(x,y,z);model.rotation.y=rotation;scene.add(model);
+    upgradeModelMaterials(model);fitModel(model,height);model.position.add(new THREE.Vector3(x,y,z));model.rotation.y=rotation;scene.add(model);
     return model;
   }catch(error){console.warn('Optional model skipped:',pack+'/'+file,error);return null;}
 }
@@ -440,10 +454,10 @@ function revealWorld(dt){
     const d=Math.hypot(player.position.x-p.x,player.position.z-p.z),target=d<8.5?1:0;p.reveal+=(target-p.reveal)*Math.min(1,dt*1.6);
     p.topMaterial.color.copy(p.sketchColor).lerp(p.color,p.reveal);
     p.sideMaterial.color.setHex(0x7d858c).lerp(p.color,p.reveal*.82);
-    p.edgeMaterial.color.setHex(0x333b47).lerp(new THREE.Color(p.color).multiplyScalar(.72),p.reveal);
-    p.top.material.color.setHex(0xd2d0c9).lerp(p.color,p.reveal);
-    p.sketch.material.opacity=.35*(1-p.reveal);p.under.material.color.setHex(0x7f858a).lerp(p.color,p.reveal*.48);
-    p.crystal.material.emissiveIntensity=.18+p.reveal*.65;
+    if(p.edgeMaterial)p.edgeMaterial.color.setHex(0x333b47).lerp(new THREE.Color(p.color).multiplyScalar(.72),p.reveal);
+    p.top.material.color.setHex(0x718b5b).lerp(p.color,p.reveal*.22);
+    p.sketch.material.opacity=.08*(1-p.reveal);p.under.material.color.setHex(0x555c56).lerp(p.color,p.reveal*.22);
+    if(p.crystal)p.crystal.material.emissiveIntensity=.18+p.reveal*.65;
     if(!p.restored&&d<4.2){p.restored=true;state.restored++;if(p.checkpoint){state.lastCheckpoint.set(p.x,p.y,p.z);saveProgress();}
       sound(540+(state.restored%5)*75,.24,'sine');toast('Çizim canlandı · yeni renk bulundu!');updateQuest();saveProgress();}
   }
@@ -568,14 +582,14 @@ function resize(){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(window.innerWidth,window.innerHeight);if(composer)composer.setSize(window.innerWidth,window.innerHeight);
 }
 function boot(){
-  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(54,window.innerWidth/window.innerHeight,.1,600);
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(48,window.innerWidth/window.innerHeight,.1,600);
   createRenderer();createProceduralMaps();createLighting();createWorld();addSoftVolumetricFog();createReflectionFeatures();player=createCharacter();player.position.set(0,.02,0);state.lastCheckpoint.set(0,0,0);
-  ropeLine=makeRope();clock=new THREE.Clock();loadSettings();bindControls();loadProgress();updateQuest();
+  ropeLine=makeRope();clock=new THREE.Clock();loadSettings();applyGraphicsSettings();bindControls();loadProgress();updateQuest();
   renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.035);if(state.started&&!state.paused)update(dt);if(composer)composer.render(dt);else renderer.render(scene,camera);});
   updateCamera(1);$('#loading').style.opacity='0';window.setTimeout(()=>{$('#loading').style.display='none';},450);
   loadHeroModel();loadEnvironmentModels();
   window.addEventListener('resize',resize);
-  if(settings.motionBlur)setupMotionBlur();
+  if(settings.motionBlur&&settings.graphicsQuality!=='low')setupMotionBlur();
   try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
 }
 try{boot();}catch(error){showError(error);}
