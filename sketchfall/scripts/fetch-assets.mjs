@@ -74,7 +74,7 @@ if (!Array.isArray(tree.tree) || tree.truncated) throw new Error('The public CC0
 
 const entries = new Map(tree.tree
   .filter(entry => entry.type === 'blob' && entry.path.startsWith('public/glb/') && entry.path.toLowerCase().endsWith('.glb'))
-  .map(entry => [entry.path.replace(/^public\\/glb\\//, ''), entry]));
+  .map(entry => [entry.path.slice('public/glb/'.length), entry]));
 const candidates = SELECTED.map(path => {
   const entry = entries.get(path);
   if (!entry) throw new Error('Curated model is missing from the source pack: ' + path);
@@ -137,6 +137,6 @@ const report = {
   packageSizeGoalReached: false,
   models: manifest
 };
-await writeFile(join(PUBLIC_ROOT, 'asset-manifest.json'), JSON.stringify(report, null, 2) + '\\n');
+await writeFile(join(PUBLIC_ROOT, 'asset-manifest.json'), JSON.stringify(report, null, 2) + String.fromCharCode(10));
 console.log('Curated content installed: ' + manifest.length + ' models, ' + report.totalMiB + ' MiB.');
 if (totalBytes < 10 * 1048576) throw new Error('Curated model content unexpectedly small: ' + report.totalMiB + ' MiB.');
