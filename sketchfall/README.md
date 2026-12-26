@@ -14,6 +14,7 @@ Sketchfall is a landscape-first mobile 3D exploration and traversal game. The pl
 - Optional motion-trail effect.
 - Rigged, human-proportioned Adventurer GLB as the player character. The GLB provides a skeleton; idle, walk, jump and rope-grab poses are driven by the game's bone animation code.
 - Four ambient animal models use their supplied non-combat idle / walk clips.
+- Four animated roaming enemies: spider, rat, wasp and velociraptor. Idle / walk / run / flight / attack clips are selected from each rig; enemies patrol, notice the player and chase within a limited radius.
 - A visible line tether attaches to illuminated rings. While attached, gravity and player input create pendulum-style swinging. Tap again to release.
 - Forest dressing, medieval village buildings, a market area, a blacksmith building, a small ruin entrance, mountains, bridges and natural ground props.
 - Procedural noise, normal, roughness and AO texture maps on terrain materials; low-angle sunlight; soft directional shadows; clear-coat highlights; planar water reflection; a reflective crystal; layered fog.
