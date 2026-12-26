@@ -1,12 +1,13 @@
 {
   "name": "sketchfall-mobile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Sketchfall - a touch-to-restore 3D parkour adventure for Android",
+  "description": "Sketchfall - 3D mobile parkour adventure",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "check": "node --check src/main.js && node --check vite.config.js",
+    "check": "node --check src/main.js && node --check vite.config.js && node --check scripts/fetch-assets.mjs",
+    "assets:sync": "node scripts/fetch-assets.mjs",
     "build": "vite build"
   },
   "dependencies": {
