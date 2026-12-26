@@ -13,7 +13,7 @@
 <main id="app">
   <div id="world"></div>
   <header class="hud-top">
-    <div class="brand"><span class="brand-mark">S</span><span><b>SKETCHFALL</b><small>THE LIVING CANVAS · BUILD 0.2</small></span></div>
+    <div class="brand"><span class="brand-mark">S</span><span><b>SKETCHFALL</b><small>THE LIVING CANVAS · BUILD 0.4</small></span></div>
     <div class="quest-card">
       <div class="quest-kicker">İLK IŞIK</div><strong id="quest-title">İlk köprüyü canlandır</strong>
       <div class="quest-line"><span id="quest-progress"></span></div>
@@ -22,13 +22,17 @@
     <button id="settings-button" class="icon-button" aria-label="Ayarlar">⚙</button>
     <button id="pause-button" class="icon-button" aria-label="Duraklat">Ⅱ</button>
   </header>
-  <div id="hint" class="hint">SOL EKRAN: SÜRÜKLE VE HAREKET ET · SAĞ EKRAN: KAMERAYI ÇEVİR</div>
+  <div id="hint" class="hint">SOL JOYSTICK: HAREKET · SAĞ ALAN: KAMERA</div>
   <div id="toast" role="status" aria-live="polite"></div>
-  <div class="gesture-guide"><span>← SOL ALAN: HAREKET</span><span>SAĞ ALAN: KAMERA →</span></div>
+  <div class="gesture-guide"><span>SOL: JOYSTICK</span><span>SAĞ: KAMERA</span></div>
   <div id="touch-ui" class="touch-ui">
+    <div id="move-stick" class="joystick" aria-label="Hareket joysticki">
+      <div class="joy-ring"></div>
+      <div id="joy-knob" class="joy-knob"></div>
+    </div>
     <div class="action-stack">
       <button id="jump-button" class="action-button jump-button"><span class="action-symbol">↑</span><small>ZIPLA</small></button>
-      <button id="tether-button" class="action-button tether-button"><span class="action-symbol">↗</span><small>YANKI</small></button>
+      <button id="tether-button" class="action-button tether-button"><span class="action-symbol">↗</span><small>AĞ AT</small></button>
     </div>
   </div>
   <section id="start-screen" class="screen">
@@ -41,7 +45,7 @@
       <button id="menu-settings-button" class="secondary-button">AYARLAR</button>
       <div class="start-foot">3D PARKUR · KEŞİF · CANLANAN DÜNYA</div>
     </div>
-    <div class="build-tag">ANDROID · BUILD 0.2 · LANDSCAPE</div>
+    <div class="build-tag">ANDROID · BUILD 0.4 · LANDSCAPE</div>
   </section>
   <section id="pause-screen" class="screen hidden">
     <div class="pause-panel"><div class="eyebrow">YOLCULUK</div><h2>Bir nefes al.</h2><p>Uyandırdığın renkler seni bekliyor.</p>
@@ -55,6 +59,7 @@
       <div class="settings-head"><div><div class="eyebrow">KONTROLLER VE SES</div><h2>Ayarlar</h2></div><button id="close-settings-button" class="icon-button" aria-label="Kapat">×</button></div>
       <div class="settings-row"><label for="move-sensitivity">Hareket hassasiyeti <output id="move-sensitivity-value">1.0×</output></label><input id="move-sensitivity" type="range" min="0.5" max="2.0" step="0.1" value="1.0"></div>
       <div class="settings-row"><label for="camera-sensitivity">Kamera hassasiyeti <output id="camera-sensitivity-value">1.0×</output></label><input id="camera-sensitivity" type="range" min="0.4" max="2.0" step="0.1" value="1.0"></div>
+      <div class="settings-row"><label for="graphics-quality">Grafik kalitesi <output>Telefon performansı</output></label><select id="graphics-quality" class="quality-select"><option value="low">Düşük · daha akıcı</option><option value="medium" selected>Orta · dengeli</option><option value="high">Yüksek · daha detaylı</option></select></div>
       <div class="settings-row"><label for="music-volume">Arka plan müziği <output id="music-volume-value">35%</output></label><input id="music-volume" type="range" min="0" max="1" step="0.05" value="0.35"></div>
       <div class="settings-row"><label for="sfx-volume">Ses efektleri <output id="sfx-volume-value">70%</output></label><input id="sfx-volume" type="range" min="0" max="1" step="0.05" value="0.7"></div>
       <div class="settings-row graphics-toggle"><label for="motion-blur">Sinematik hareket izi <output>GPU kullanımı artar</output></label><input id="motion-blur" type="checkbox"></div>
