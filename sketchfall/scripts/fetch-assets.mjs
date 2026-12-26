@@ -40,6 +40,8 @@ const SELECTED = [
   'modular_dungeon_pack/Potion.glb',
   'animals_pack/Deer.glb','animals_pack/Fox.glb','animals_pack/Horse.glb',
   'animals_pack/Alpaca.glb',
+  'easy_enemies_pack/Spider.glb','easy_enemies_pack/Wasp.glb',
+  'easy_enemies_pack/Rat.glb','dinosaurs_pack/Velociraptor.glb',
   'real_time_strategy_pack/Mountain_Group_1.glb',
   'real_time_strategy_pack/Mountain_Group_2.glb',
   'real_time_strategy_pack/Windmill_FirstAge.glb',
@@ -47,7 +49,7 @@ const SELECTED = [
   'real_time_strategy_pack/Farm_FirstAge_Level3_Wheat.glb'
 ];
 const HEADERS = {
-  'User-Agent': 'Sketchfall-Mobile-Asset-Sync/0.4',
+  'User-Agent': 'Sketchfall-Mobile-Asset-Sync/0.5',
   'Accept': 'application/vnd.github+json'
 };
 
