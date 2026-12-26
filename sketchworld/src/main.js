@@ -315,8 +315,8 @@ async function buildWorld(){
 
   // Optional side route: a lower, safer loop that reconnects to the upper path.
   const side=[
-    [80,2.4,20,8,8],[91,3.1,23,8,8],[102,3.8,20,8,8],
-    [113,4.5,15,8,8],[124,5.2,15,8,8],[135,5.9,19,8,8]
+    [100,5.7,8,8,8],[108,5.9,14,8,8],[116,6.3,17,8,8],
+    [124,6.9,12,8,8],[132,7.7,6,8,8],[141,8.6,0,8,8],[149,9.5,0,8,8]
   ];
   side.forEach(([x,y,z,w,d],i)=>addPlatform(x,y,z,w,d,{variant:(i+3)%5}));
   await placeModel('modular_dungeon_pack','Stairs.glb',104,3.8,23,5,Math.PI/2,0x8b8981);
@@ -712,7 +712,7 @@ function boot(){
   renderer.setAnimationLoop(()=>{
     const dt=Math.min(clock.getDelta(),.032);
     if(state.started&&!state.paused)updateWorld(dt);
-    else updateCamera(dt);
+    else if(player)updateCamera(dt);
     renderer.render(scene,camera);
   });
   window.addEventListener('resize',resize);
