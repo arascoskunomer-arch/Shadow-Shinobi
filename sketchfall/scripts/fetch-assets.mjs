@@ -53,11 +53,11 @@ const HEADERS = {
   'Accept': 'application/vnd.github+json'
 };
 
-async function fetchBuffer(url, attempts = 5) {
+async function fetchBuffer(url, attempts = 10) {
   let last;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(60000) });
+      const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(90000) });
       if (response.ok) return Buffer.from(await response.arrayBuffer());
       last = new Error('HTTP ' + response.status + ' for ' + url);
       if (![408, 425, 429, 500, 502, 503, 504].includes(response.status)) throw last;
@@ -65,7 +65,7 @@ async function fetchBuffer(url, attempts = 5) {
       last = error;
       if (attempt === attempts) throw error;
     }
-    if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, Math.min(15000, 750 * 2 ** (attempt - 1))));
+    if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, Math.min(30000, 1250 * 2 ** (attempt - 1))));
   }
   throw last || new Error('Download failed: ' + url);
 }
@@ -91,7 +91,7 @@ await mkdir(PUBLIC_ROOT, { recursive: true });
 const manifest = [];
 let totalBytes = 0;
 let cursor = 0;
-const concurrency = 8;
+const concurrency = 4;
 const workers = Array.from({ length: concurrency }, async () => {
   while (true) {
     const index = cursor++;
