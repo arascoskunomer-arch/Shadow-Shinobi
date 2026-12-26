@@ -57,7 +57,7 @@ jobs:
           Only the environment asset subset is packaged with this game.
           EOF
           # Keep only engine/runtime assets. Drop editor projects, duplicate DirectX normals and previews.
-          find sketchworld/public/assets/environment -type f \\( -name '*.blend' -o -name '*.usdc' -o -name '*.mtlx' -o -name '*.tres' -o -name '*.png' -o -name '*NormalDX.jpg' \\) -delete
+          find sketchworld/public/assets/environment -type f \( -name '*.blend' -o -name '*.usdc' -o -name '*.mtlx' -o -name '*.tres' -o -name '*.png' -o -name '*NormalDX.jpg' \) -delete
           du -sh sketchworld/public/assets/environment
           BYTES=$(du -sb sketchworld/public/assets/environment | cut -f1)
           echo "Environment asset payload: $BYTES bytes"
