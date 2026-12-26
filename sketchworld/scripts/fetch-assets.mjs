@@ -46,14 +46,12 @@ async function fetchBuffer(url,attempts=10){
   throw lastError||new Error('Asset download failed');
 }
 
-const tree=JSON.parse((await fetchBuffer('https://api.github.com/repos/'+OWNER_REPO+'/git/trees/'+REF+'?recursive=1')).toString('utf8'));
-if(!Array.isArray(tree.tree)||tree.truncated)throw new Error('The selected asset index is incomplete.');
-const available=new Map(tree.tree.filter(e=>e.type==='blob'&&e.path.startsWith('public/glb/')&&e.path.toLowerCase().endsWith('.glb')).map(e=>[e.path.slice('public/glb/'.length),e]));
-const entries=SELECTED.map(path=>{
-  const entry=available.get(path);
-  if(!entry)throw new Error('Selected model missing: '+path);
-  return {...entry,relative:path};
-});
+// Fetch the explicit allowlist directly from raw.githubusercontent.com.
+ // This avoids the GitHub tree API, which may return rate-limit/403 responses in CI.
+const entries=SELECTED.map(relative=>({
+  relative,
+  path:'public/glb/'+relative
+}));
 await rm(ROOT_OUT,{recursive:true,force:true});
 await mkdir(ROOT_OUT,{recursive:true});
 const manifest=new Array(entries.length);
@@ -66,7 +64,7 @@ const workers=Array.from({length:4},async()=>{
     const entry=entries[index];
     const url='https://raw.githubusercontent.com/'+OWNER_REPO+'/'+REF+'/'+entry.path;
     const data=await fetchBuffer(url);
-    if(data.length<1000||(entry.size&&data.length!==entry.size))throw new Error('Invalid asset size for '+entry.path+': '+data.length);
+    if(data.length<1000)throw new Error('Invalid asset size for '+entry.path+': '+data.length);
     const output=join(ROOT_OUT,entry.relative);
     await mkdir(dirname(output),{recursive:true});
     await writeFile(output,data);
