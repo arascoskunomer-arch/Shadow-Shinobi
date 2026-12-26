@@ -4,8 +4,8 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = selector => document.querySelector(selector);
 const state = {
-  started:false,paused:false,grounded:false,
-  moveX:0,moveY:0,cameraYaw:Math.PI/2,cameraPitch:.28,
+  started:false,worldReady:false,paused:false,grounded:false,
+  moveX:0,moveY:0,cameraYaw:.15,cameraPitch:.38,
   jumpBuffer:0,coyote:0,climb:null,
   time:0,restored:0,restoreGoal:8,
   checkpoint:new THREE.Vector3(0,.02,0),
@@ -250,6 +250,22 @@ function addRestoreMark(x,y,z,index){
   ring.rotation.x=Math.PI/2;group.add(ring);
   restoreMarks.push({group,stone,ring,index,done:false,x,y,z});
 }
+function createOpeningCourtyardLandmarks(){
+  const mat=stoneMaterial(0x6d6b64);
+  const addBox=(w,h,d,x,y,z)=>{
+    const geo=new THREE.BoxGeometry(w,h,d);geo.setAttribute('uv2',geo.attributes.uv);
+    const mesh=new THREE.Mesh(geo,mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(geo),lineMaterial(.55));edge.position.copy(mesh.position);scene.add(edge);
+  };
+  // A guaranteed, readable silhouette near spawn while detailed GLB scenery loads.
+  addBox(1.45,7.8,1.5,-6.4,3.9,-8.5);
+  addBox(1.45,7.8,1.5,6.4,3.9,-8.5);
+  addBox(14.2,1.35,1.7,0,7.1,-8.5);
+  addBox(17,.55,7,0,.15,-8.3);
+  for(let i=0;i<4;i++)addBox(8-i*.65,.32,3.6,0,.45+i*.32,-4.8-i*1.55);
+  addBox(2.8,2.2,2.8,9,1.1,-5.5);
+  addBox(3.8,.65,3.8,9,2.5,-5.5);
+}
 function createZoneFloor(x,z,w,d,shade=0xe0ddd4){
   if(!sharedPaperTexture)sharedPaperTexture=makePaperTexture();
   const plane=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:shade,map:sharedPaperTexture,roughness:1}));
@@ -260,6 +276,7 @@ function createZoneFloor(x,z,w,d,shade=0xe0ddd4){
 async function buildWorld(){
   // Zone 1: the silent courtyard.
   addPlatform(0,0,0,76,56,{checkpoint:true,variant:3});
+  createOpeningCourtyardLandmarks();
   createZoneFloor(0,0,76,56);
   for(const x of [-29,-17,17,29]){
     await placeModel('modular_dungeon_1','Column.glb',x,0,-17,8.2,0,0x83817a);
@@ -406,7 +423,7 @@ async function loadPlayer(){
     if(node.isBone)playerRig[node.name]={bone:node,rest:node.quaternion.clone(),restPosition:node.position.clone()};
   });
   createScarf(playerRig.Chest?.bone||playerRig.Torso?.bone);
-  camera.position.set(-7,3.3,0);
+  camera.position.set(0,8,14);
 }
 function rotateBone(name,angle){
   const entry=playerRig[name];if(!entry)return;
@@ -563,15 +580,14 @@ function updatePlayer(dt){
 }
 function updateCamera(dt){
   const focus=player.position.clone().add(new THREE.Vector3(0,1.15,0));
-  const distance=7.4;
+  const distance=10.5;
   const horizontal=Math.cos(state.cameraPitch)*distance;
   const offset=new THREE.Vector3(-Math.sin(state.cameraYaw)*horizontal,1.65+Math.sin(state.cameraPitch)*distance,Math.cos(state.cameraYaw)*horizontal);
   const desired=focus.clone().add(offset);
   const ray=desired.clone().sub(focus),length=ray.length();
-  cameraRaycaster.set(focus,ray.clone().normalize());
-  const hits=cameraRaycaster.intersectObjects(cameraOccluders,true);
-  const safe=hits.length?Math.max(2.5,Math.min(length,hits[0].distance-.28)):length;
-  desired.copy(focus).addScaledVector(ray.normalize(),safe);
+  // Keep the opening camera outside the courtyard meshes; the previous ray clamp
+  // could pull the camera almost inside a wall on narrow mobile scenes.
+  desired.copy(focus).addScaledVector(ray.normalize(),length);
   camera.position.lerp(desired,1-Math.exp(-dt*9.5));
   camera.lookAt(focus);
 }
@@ -701,6 +717,7 @@ function bindControls(){
   $('#jump-button').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
   $('#climb-button').addEventListener('pointerdown',e=>{e.preventDefault();startClimb();});
   $('#start-button').addEventListener('click',()=>{
+    if(!state.worldReady){toast('Dünya henüz hazır değil.');return;}
     state.started=true;$('#start-screen').classList.add('hidden');beginAudio();
     playTone(350,.18,'sine');toast('Sol joystick: hareket · sağ yarı: kamera · ZIPLA ve TUTUN: parkur.');
   });
@@ -749,6 +766,8 @@ function boot(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderer){resize();renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.032);if(state.started&&!state.paused)updateWorld(dt);else if(player)updateCamera(dt);renderer.render(scene,camera);});}});
   try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
   Promise.all([buildWorld(),loadPlayer()]).then(()=>{
+    state.worldReady=true;
+    const startButton=$('#start-button');startButton.disabled=false;startButton.innerHTML='DÜNYAYA GİR <span>→</span>';
     updateCamera(1);updateObjective();
     $('#loading').style.opacity='0';window.setTimeout(()=>$('#loading').style.display='none',400);
   }).catch(showError);
