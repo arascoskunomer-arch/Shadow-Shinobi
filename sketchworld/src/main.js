@@ -121,10 +121,15 @@ function createRenderer(){
   renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.15));
-  renderer.setSize(window.innerWidth,window.innerHeight);
+  const {width,height}=getViewportSize();
+  renderer.setSize(width,height);
   worldHost.appendChild(renderer.domElement);
 }
 const worldHost=$('#world');
+function getViewportSize(){
+  const rect=worldHost.getBoundingClientRect();
+  return {width:Math.max(1,Math.round(rect.width||window.innerWidth||1)),height:Math.max(1,Math.round(rect.height||window.innerHeight||1))};
+}
 function createLighting(){
   scene.background=new THREE.Color(0xe5e1d8);
   scene.fog=new THREE.FogExp2(0xe5e1d8,.0022);
@@ -624,7 +629,7 @@ function updatePlayer(dt){
 }
 function updateCamera(dt){
   const focus=player.position.clone().add(new THREE.Vector3(0,1.15,0));
-  const distance=10.5;
+  const distance=camera.fov>60?8.6:10.5;
   const horizontal=Math.cos(state.cameraPitch)*distance;
   const offset=new THREE.Vector3(-Math.sin(state.cameraYaw)*horizontal,1.65+Math.sin(state.cameraPitch)*distance,Math.cos(state.cameraYaw)*horizontal);
   const desired=focus.clone().add(offset);
@@ -699,7 +704,8 @@ function applyQuality(){
   const quality=settings.quality;
   const ratio=quality==='high'?1.35:quality==='low'?.85:1.05;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,ratio));
-  renderer.setSize(window.innerWidth,window.innerHeight);
+  const {width,height}=getViewportSize();
+  renderer.setSize(width,height);
   renderer.shadowMap.enabled=quality!=='low';
   renderer.shadowMap.autoUpdate=true;
 }
@@ -789,11 +795,15 @@ function bindControls(){
 }
 function resize(){
   if(!renderer||!camera)return;
-  camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+  const {width,height}=getViewportSize();
+  camera.aspect=width/height;
+  camera.fov=height>width?72:54;
+  camera.updateProjectionMatrix();
   applyQuality();
 }
 function boot(){
-  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(54,window.innerWidth/window.innerHeight,.1,900);
+  const {width,height}=getViewportSize();
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(height>width?72:54,width/height,.1,900);
   createRenderer();createLighting();addPaperGround();
   loadSettings();applyQuality();
   const quality=settings.quality;
@@ -808,7 +818,6 @@ function boot(){
   window.addEventListener('resize',resize);
   window.visualViewport?.addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderer){resize();renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.032);if(state.started&&!state.paused)updateWorld(dt);else if(player)updateCamera(dt);renderer.render(scene,camera);});}});
-  try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
   Promise.all([(async()=>{await loadPbrStoneMaps();await buildWorld();})(),loadPlayer()]).then(()=>{
     state.worldReady=true;
     const startButton=$('#start-button');startButton.disabled=false;startButton.innerHTML='DÜNYAYA GİR <span>→</span>';

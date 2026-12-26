@@ -82,7 +82,7 @@ jobs:
         working-directory: sketchworld
         run: npx cap add android
 
-      - name: Force landscape orientation
+      - name: Follow device orientation and keep immersive display
         working-directory: sketchworld
         shell: bash
         run: |
@@ -95,9 +95,9 @@ jobs:
           if(start<0||end<0)throw new Error('Main Android activity was not found');
           const tag=xml.slice(start,end+1);
           if(!tag.includes('android:screenOrientation=')){
-            xml=xml.slice(0,end)+' android:screenOrientation="landscape"'+xml.slice(end);
+            xml=xml.slice(0,end)+' android:screenOrientation="fullSensor"'+xml.slice(end);
           }else{
-            xml=xml.slice(0,start)+tag.replace(/android:screenOrientation="[^"]+"/,'android:screenOrientation="landscape"')+xml.slice(end+1);
+            xml=xml.slice(0,start)+tag.replace(/android:screenOrientation="[^"]+"/,'android:screenOrientation="fullSensor"')+xml.slice(end+1);
           }
           await writeFile(path,xml);
           const javaPath='android/app/src/main/java/com/synexium/sketchworld/MainActivity.java';
