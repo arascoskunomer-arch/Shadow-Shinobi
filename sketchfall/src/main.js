@@ -282,11 +282,16 @@ function createPlatform(spec,index){
   platforms.push(p);return p;
 }
 function createAnchor(x,y,z,index){
-  const group=new THREE.Group();group.position.set(x,y,z);scene.add(group);const color=new THREE.Color(0xf3d28d);
-  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),mat(0xffefc0,.2,.2,{emissive:color,emissiveIntensity:1.5}));group.add(core);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.027,8,32),new THREE.MeshBasicMaterial({color:0xf3d28d}));ring.rotation.x=Math.PI/2;group.add(ring);
-  const ring2=new THREE.Mesh(new THREE.TorusGeometry(.65,.012,6,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55}));ring2.rotation.y=index*.7;group.add(ring2);
-  anchors.push({group,core,ring,ring2,used:false});
+  const group=new THREE.Group();group.position.set(x,y,z);scene.add(group);const color=new THREE.Color(0x8fe7ea);
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.25,1),new THREE.MeshPhysicalMaterial({color:0xd7ffff,roughness:.2,metalness:.28,clearcoat:1,emissive:color,emissiveIntensity:1.1}));
+  core.castShadow=true;group.add(core);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.78,.055,10,40),new THREE.MeshBasicMaterial({color:0x8fe7ea}));
+  ring.rotation.x=Math.PI/2;group.add(ring);
+  const ring2=new THREE.Mesh(new THREE.TorusGeometry(.98,.022,8,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.68}));
+  ring2.rotation.y=index*.7;group.add(ring2);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.3,8),new THREE.MeshBasicMaterial({color:0x9be8e6,transparent:true,opacity:.36}));
+  beam.position.y=-1.35;group.add(beam);
+  anchors.push({group,core,ring,ring2,beam,used:false});
 }
 function createMonument(x,y,z,height,index){
   const group=new THREE.Group();group.position.set(x,y,z);scene.add(group);
@@ -480,10 +485,10 @@ function updateQuest(){
   $('#quest-title').textContent=state.questComplete?'İlk ışığı buldun!':'İlk köprüyü canlandır';
 }
 function saveProgress(){
-  try{localStorage.setItem('sketchfall-save-v1',JSON.stringify({restored:state.restored,questComplete:state.questComplete,checkpoint:state.lastCheckpoint.toArray()}));}catch(_){}
+  try{localStorage.setItem('sketchfall-save-v2',JSON.stringify({restored:state.restored,questComplete:state.questComplete,checkpoint:state.lastCheckpoint.toArray()}));}catch(_){}
 }
 function loadProgress(){
-  try{const s=JSON.parse(localStorage.getItem('sketchfall-save-v1')||'null');if(!s)return;state.restored=Math.max(0,Math.min(platforms.length,Number(s.restored)||0));state.questComplete=!!s.questComplete;if(Array.isArray(s.checkpoint)&&s.checkpoint.length===3)state.lastCheckpoint.fromArray(s.checkpoint);updateQuest();}catch(_){}
+  try{const s=JSON.parse(localStorage.getItem('sketchfall-save-v2')||'null');if(!s)return;state.restored=Math.max(0,Math.min(platforms.length,Number(s.restored)||0));state.questComplete=!!s.questComplete;if(Array.isArray(s.checkpoint)&&s.checkpoint.length===3)state.lastCheckpoint.fromArray(s.checkpoint);updateQuest();}catch(_){}
 }
 function revealWorld(dt){
   for(const p of platforms){
@@ -499,24 +504,59 @@ function revealWorld(dt){
   }
   for(const o of worldObjects){if(o.rune){const d=Math.hypot(player.position.x-o.group.position.x,player.position.z-o.group.position.z),r=d<13?1:0;o.rune.material.emissiveIntensity=.2+r;o.rune.scale.setScalar(1+Math.sin(state.time*2.2)*.06);}if(o.fogMaterial)o.fogMaterial.uniforms.uTime.value=state.time;}
 }
-function nearestAnchor(){let target=null,best=19;for(const a of anchors){const d=player.position.distanceTo(a.group.position);if(d<best){best=d;target=a;}}return target;}
+function nearestAnchor(){
+  let target=null,best=Infinity;
+  const origin=player.position.clone().add(new THREE.Vector3(0,1.15,0));
+  const forward=new THREE.Vector3(Math.sin(state.cameraYaw),0,-Math.cos(state.cameraYaw));
+  for(const a of anchors){
+    const delta=a.group.position.clone().sub(origin),distance=delta.length();
+    if(distance>27||distance<2)continue;
+    const facing=forward.dot(delta.normalize());
+    if(facing<-.25)continue;
+    const score=distance+(1-facing)*4;
+    if(score<best){best=score;target=a;}
+  }
+  return target;
+}
 function fireTether(){
-  if(!state.started||state.paused)return;const target=nearestAnchor();if(!target){toast('Yankı noktası biraz daha uzakta.');return;}
-  state.hookTarget=target;state.hookTime=1.55;sound(720,.18,'triangle');toast('Yankı bağlantısı kuruldu!');
+  if(!state.started||state.paused)return;
+  if(state.hookTarget){
+    state.hookTarget=null;state.hookLength=0;
+    velocity.y+=1.6;
+    $('#tether-button').querySelector('small').textContent='AĞ AT';
+    sound(580,.16,'triangle');toast('İp bırakıldı.');
+    return;
+  }
+  const target=nearestAnchor();
+  if(!target){toast('Yakındaki ışıklı halkaya bak ve tekrar dene.');return;}
+  const origin=player.position.clone().add(new THREE.Vector3(0,1.15,0));
+  state.hookTarget=target;state.hookLength=origin.distanceTo(target.group.position);
+  $('#tether-button').querySelector('small').textContent='BIRAK';
+  sound(760,.2,'triangle');toast('İp bağlandı · salınmak için hareket et, bırakmak için tekrar dokun.');
 }
 function makeRope(){
-  const geo=new THREE.BufferGeometry();geo.setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
-  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xf5d28e,transparent:true,opacity:0}));scene.add(line);return line;
+  const points=Array.from({length:13},()=>new THREE.Vector3());
+  const geo=new THREE.BufferGeometry().setFromPoints(points);
+  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xc8f6f0,transparent:true,opacity:0}));
+  line.frustumCulled=false;scene.add(line);return line;
 }
 function updateRope(dt){
-  if(state.hookTarget&&state.hookTime>0){
-    const anchor=state.hookTarget.group.position,origin=player.position.clone().add(new THREE.Vector3(0,1.25,0)),delta=anchor.clone().sub(origin),distance=delta.length();
-    if(distance>.01){const pull=delta.normalize();velocity.addScaledVector(pull,dt*10.5);velocity.y+=dt*2;}
-    state.hookTime-=dt;const pts=new Float32Array([origin.x,origin.y,origin.z,anchor.x,anchor.y,anchor.z]);
-    ropeLine.geometry.setAttribute('position',new THREE.BufferAttribute(pts,3));ropeLine.geometry.attributes.position.needsUpdate=true;ropeLine.material.opacity=.9;
-    if(distance<2.5||state.hookTime<=0){state.hookTarget=null;state.hookTime=0;}
+  if(state.hookTarget){
+    const anchor=state.hookTarget.group.position;
+    const origin=player.position.clone().add(new THREE.Vector3(0,1.15,0));
+    const points=[];
+    for(let i=0;i<=12;i++){
+      const t=i/12,p=origin.clone().lerp(anchor,t);
+      p.y-=Math.sin(Math.PI*t)*.20;
+      points.push(p);
+    }
+    ropeLine.geometry.setFromPoints(points);ropeLine.material.opacity=.96;
   }else ropeLine.material.opacity=Math.max(0,ropeLine.material.opacity-dt*5);
-  anchors.forEach((a,i)=>{a.group.rotation.y+=dt*(.45+i*.03);a.ring.rotation.z+=dt*.7;a.ring2.rotation.x-=dt*.35;a.core.scale.setScalar(1+Math.sin(state.time*3+i)*.08);});
+  anchors.forEach((a,i)=>{
+    a.group.rotation.y+=dt*(.45+i*.03);a.ring.rotation.z+=dt*.7;a.ring2.rotation.x-=dt*.35;
+    a.core.scale.setScalar(1+Math.sin(state.time*3+i)*.08);
+    if(a.beam)a.beam.material.opacity=.25+Math.sin(state.time*2+i)*.09;
+  });
 }
 function collide(previousY){
   let landing=null;
