@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#e6e2d8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Sketch World — A World Drawn in Stone</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main id="app">
+  <div id="world" aria-label="3D oyun dünyası"></div>
+  <header class="hud">
+    <div class="logo"><span class="logo-mark">S</span><span><b>SKETCH WORLD</b><small>THE WORLD IS A DRAWING</small></span></div>
+    <div class="objective"><small>KEŞİF</small><b id="objective-title">Sessiz Avlu</b><span id="objective-progress">İlk taş kemere ulaş</span></div>
+    <button id="settings-open" class="hud-button" aria-label="Ayarlar">⚙</button>
+    <button id="pause-open" class="hud-button" aria-label="Duraklat">Ⅱ</button>
+  </header>
+  <div class="control-hint" id="control-hint">SOL JOYSTICK · SAĞDA SÜRÜKLE: KAMERA</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="touch-ui" class="touch-ui">
+    <div id="move-stick" class="joystick" aria-label="Hareket joysticki">
+      <div class="joy-track"></div><div id="joy-knob" class="joy-knob"></div>
+    </div>
+    <div class="action-buttons">
+      <button id="climb-button" class="action climb"><span>↟</span><small>TUTUN</small></button>
+      <button id="jump-button" class="action jump"><span>↑</span><small>ZIPLA</small></button>
+    </div>
+  </div>
+  <section id="start-screen" class="screen">
+    <div class="start-copy">
+      <div class="eyebrow">HER ŞEY BİR ÇİZİMDİ</div>
+      <h1>SKETCH<br><em>WORLD</em></h1>
+      <p>Solmuş taşların arasında kendi yolunu bul.<br>Dokunduğun çizimler yavaşça hatırlamaya başlasın.</p>
+      <button id="start-button" class="primary">DÜNYAYA GİR <span>→</span></button>
+      <button id="start-settings" class="secondary">AYARLAR</button>
+      <small>ÜÇÜNCÜ ŞAHIS · SERBEST PARKUR · KEŞİF</small>
+    </div>
+    <div class="screen-footer">MOBİL SÜRÜM · LANDSCAPE</div>
+  </section>
+  <section id="pause-screen" class="screen hidden">
+    <div class="panel">
+      <div class="eyebrow">YOLCULUK</div><h2>Duraklatıldı</h2>
+      <button id="resume-button" class="primary">DEVAM ET</button>
+      <button id="pause-settings" class="secondary">AYARLAR</button>
+      <button id="restart-button" class="secondary">SON KONTROL NOKTASI</button>
+    </div>
+  </section>
+  <section id="settings-screen" class="screen hidden">
+    <div class="panel settings-panel">
+      <div class="panel-head"><div><div class="eyebrow">KONTROLLER</div><h2>Ayarlar</h2></div><button id="settings-close" class="hud-button">×</button></div>
+      <div class="setting"><label for="move-sensitivity">Hareket hassasiyeti <output id="move-value">1.0×</output></label><input id="move-sensitivity" type="range" min="0.5" max="2" step="0.1" value="1"></div>
+      <div class="setting"><label for="camera-sensitivity">Kamera hassasiyeti <output id="camera-value">1.0×</output></label><input id="camera-sensitivity" type="range" min="0.4" max="2" step="0.1" value="1"></div>
+      <div class="setting"><label for="quality">Grafik kalitesi</label><select id="quality"><option value="low">Düşük</option><option value="medium" selected>Orta</option><option value="high">Yüksek</option></select></div>
+      <div class="setting"><label for="music-volume">Atmosfer müziği <output id="music-value">25%</output></label><input id="music-volume" type="range" min="0" max="1" step="0.05" value=".25"></div>
+      <div class="setting"><label for="sfx-volume">Ses efektleri <output id="sfx-value">60%</output></label><input id="sfx-volume" type="range" min="0" max="1" step="0.05" value=".6"></div>
+      <div class="setting toggle"><label for="sketch-lines">Kalem çizgileri</label><input id="sketch-lines" type="checkbox" checked></div>
+      <div class="settings-note">Sağa/sola sürükle: kamerayı döndür. Yukarı/aşağı sürükle: kamera açısını değiştir.</div>
+      <button id="settings-reset" class="secondary">VARSAYILAN AYARLAR</button>
+    </div>
+  </section>
+  <section id="error-screen" class="screen hidden">
+    <div class="panel error"><div class="eyebrow">GÖRÜNTÜ MOTORU</div><h2>Dünya yüklenemedi</h2><p id="error-detail">Bilinmeyen hata</p><button id="reload-button" class="primary">YENİDEN DENE</button></div>
+  </section>
+  <div id="loading" class="loading"><b>SKETCH WORLD</b><span>TAŞLARIN ÇİZGİLERİ ÇİZİLİYOR…</span><i></i></div>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
