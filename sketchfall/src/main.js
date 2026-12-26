@@ -18,7 +18,7 @@ const state = {
 };
 const settings = { moveSensitivity:1, cameraSensitivity:1, musicVolume:0.35, sfxVolume:0.7, motionBlur:false, graphicsQuality:'medium' };
 let renderer,scene,camera,player,playerParts,ropeLine,clock,composer,afterimagePass,proceduralMaps,cubeCamera,cubeTarget,reflectionOrb,reflectionFrame=0,reflector,sunLight;
-let platforms=[],anchors=[],worldObjects=[],ambientActors=[];
+let platforms=[],anchors=[],worldObjects=[],ambientActors=[],enemies=[];
 let toastTimer=0,audioContext=null,musicBus=null,musicTimer=null,musicStep=0;
 const loader = new GLTFLoader();
 const assetCache = new Map();
@@ -487,6 +487,98 @@ async function loadEnvironmentModels(){
     }catch(error){console.warn('Animal model skipped',error);}
   }
   await Promise.allSettled(jobs);
+  await loadEnemyModels();
+}
+async function loadEnemyModels(){
+  const definitions=[
+    {pack:'easy_enemies_pack',file:'Spider.glb',x:29,y:2.4,z:-3.8,height:1.65,range:2.6,speed:1.35},
+    {pack:'easy_enemies_pack',file:'Rat.glb',x:49,y:4,z:4.8,height:1.05,range:3.2,speed:1.55},
+    {pack:'dinosaurs_pack',file:'Velociraptor.glb',x:83,y:6.4,z:-6.3,height:2.15,range:3.8,speed:1.75},
+    {pack:'easy_enemies_pack',file:'Wasp.glb',x:68,y:6.8,z:-6,height:1.45,range:4.2,speed:1.9,flying:true}
+  ];
+  const loaded=await Promise.allSettled(definitions.map(async definition=>{
+    const gltf=await getAsset(definition.pack,definition.file);
+    const model=cloneSkeleton(gltf.scene);
+    fitModel(model,definition.height);
+    model.position.set(definition.x,definition.y,definition.z);
+    model.traverse(node=>{
+      if(!node.isMesh)return;
+      node.castShadow=true;node.receiveShadow=true;
+      const materials=Array.isArray(node.material)?node.material:[node.material];
+      for(const material of materials)if(material){material.roughness=Math.max(.38,material.roughness??.72);material.metalness=Math.min(.2,material.metalness??0);}
+    });
+    scene.add(model);
+    const mixer=new THREE.AnimationMixer(model);
+    const clips=gltf.animations||[];
+    const find=pattern=>clips.find(clip=>pattern.test(clip.name));
+    const idleClip=find(/idle|flying/i);
+    const moveClip=find(/walk|run|flying/i);
+    const attackClip=find(/attack/i);
+    const actions={
+      idle:idleClip?mixer.clipAction(idleClip):null,
+      move:moveClip?mixer.clipAction(moveClip):null,
+      attack:attackClip?mixer.clipAction(attackClip):null
+    };
+    const initial=actions.idle||actions.move;
+    if(initial)initial.play();
+    enemies.push({
+      model,mixer,actions,active:initial,base:new THREE.Vector3(definition.x,definition.y,definition.z),
+      range:definition.range,speed:definition.speed,flying:!!definition.flying,
+      phase:enemies.length*1.7,cooldown:0,attackUntil:0
+    });
+  }));
+  for(const result of loaded)if(result.status==='rejected')console.warn('Enemy asset skipped:',result.reason);
+  console.info('Animated enemies loaded:',enemies.length);
+}
+function setEnemyAction(enemy,name){
+  const action=enemy.actions[name]||enemy.actions.idle||enemy.actions.move;
+  if(!action||action===enemy.active)return;
+  if(enemy.active)enemy.active.fadeOut(.18);
+  action.enabled=true;action.reset().fadeIn(.18).play();
+  if(name==='attack'){action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;enemy.attackUntil=state.time+Math.max(.3,action.getClip().duration);}
+  else action.setLoop(THREE.LoopRepeat,Infinity);
+  enemy.active=action;
+}
+function updateEnemies(dt){
+  for(const enemy of enemies){
+    enemy.cooldown=Math.max(0,enemy.cooldown-dt);
+    const dx=player.position.x-enemy.model.position.x,dz=player.position.z-enemy.model.position.z;
+    const distance=Math.hypot(dx,dz);
+    let targetX,targetZ,mode='idle',speed=0;
+    if(distance<enemy.range*3.2){
+      targetX=player.position.x;targetZ=player.position.z;mode='move';speed=enemy.speed;
+    }else{
+      const orbit=state.time*.42+enemy.phase;
+      targetX=enemy.base.x+Math.cos(orbit)*enemy.range;
+      targetZ=enemy.base.z+Math.sin(orbit)*enemy.range;
+      mode='move';speed=enemy.speed*.45;
+    }
+    if(distance<2.1&&enemy.cooldown<=0){
+      mode='attack';enemy.cooldown=2.8;
+      const away=new THREE.Vector3(dx,0,dz);
+      if(away.lengthSq()<.001)away.set(0,0,1);away.normalize();
+      velocity.x+=away.x*4.3;velocity.z+=away.z*4.3;
+      if(state.grounded){velocity.y=4.4;state.grounded=false;}
+      if(state.hookTarget){state.hookTarget=null;state.hookLength=0;$('#tether-button').querySelector('small').textContent='AĞ AT';}
+      toast('Muhafız yaklaştı! Mesafeni koru.');
+    }
+    if(mode==='attack'){
+      setEnemyAction(enemy,'attack');
+    }else if(enemy.attackUntil>0&&state.time<enemy.attackUntil){
+      // Let the short contact animation finish before returning to patrol.
+    }else{
+      setEnemyAction(enemy,mode);
+    }
+    const tx=targetX-enemy.model.position.x,tz=targetZ-enemy.model.position.z,moveDistance=Math.hypot(tx,tz);
+    if(mode==='move'&&moveDistance>.08){
+      const step=Math.min(moveDistance,speed*dt);
+      enemy.model.position.x+=tx/moveDistance*step;
+      enemy.model.position.z+=tz/moveDistance*step;
+      enemy.model.rotation.y=Math.atan2(tx,tz);
+    }
+    if(enemy.flying)enemy.model.position.y=enemy.base.y+Math.sin(state.time*2.4+enemy.phase)*.22;
+    enemy.mixer.update(dt);
+  }
 }
 function updateAmbient(dt){
   for(const actor of ambientActors){
@@ -681,7 +773,7 @@ function updateCamera(dt){
 function update(dt){
   if(state.paused||!state.started)return;state.time+=dt;
   if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show');}
-  updateCharacter(dt);revealWorld(dt);updateRope(dt);updateCamera(dt);updateAmbient(dt);updateDynamicReflections();
+  updateCharacter(dt);revealWorld(dt);updateRope(dt);updateCamera(dt);updateAmbient(dt);updateEnemies(dt);updateDynamicReflections();
 }
 function beginGame(){
   state.started=true;state.paused=false;$('#start-screen').classList.add('hidden');$('#pause-screen').classList.add('hidden');
