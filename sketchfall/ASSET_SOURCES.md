@@ -11,6 +11,7 @@ The asset sync script is an allow-list, not a bulk mirror. It downloads only mod
 | Ruins | Dungeon entrance, rock wall, torch, chest and potion prop | Quaternius `modular_dungeon_pack` | Source inventory in `LICENSES.md` |
 | Ambient creatures | Deer, fox, horse and alpaca | Quaternius `animals_pack` | Source inventory in `LICENSES.md` |
 | Backdrop / farmland | Mountain groups, windmill and wheat farm | Quaternius `real_time_strategy_pack` | Source inventory in `LICENSES.md` |
+| Animated enemies | Spider, rat, wasp and velociraptor models with supplied skeletons and animation clips | Quaternius `easy_enemies_pack` and `dinosaurs_pack` | Source inventory in `LICENSES.md` |
 
 Source repository: https://github.com/trebeljahr/quaternius-showcase
 
