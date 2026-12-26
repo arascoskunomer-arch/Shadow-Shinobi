@@ -45,3 +45,20 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;user
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media (orientation:landscape) and (max-height:520px){.hud-top{top:6px;left:12px;right:12px}.brand{padding:5px 8px}.brand-mark{width:24px;height:24px;font-size:15px}.brand b{font-size:10px}.quest-card{padding:6px 9px;width:195px}.quest-card strong{font-size:10px}.quest-line{margin-top:4px}.quest-card small{margin-top:3px;font-size:7px}.hint{top:56px;font-size:8px}.joystick{width:100px;height:100px;left:15px;bottom:12px}.joy-knob{left:30px;top:30px;width:40px;height:40px}.action-stack{right:16px;bottom:12px;gap:9px}.jump-button{width:64px;height:64px}.tether-button{width:57px;height:57px}}
 @media (max-width:390px){.quest-card{width:42vw}.brand{padding:7px}.brand b{font-size:10px}.brand small{font-size:6px}.joystick{width:112px;height:112px}.joy-knob{left:32px;top:32px}}
+
+
+/* Sketchfall 0.2 — landscape and touch gesture layout */
+.gesture-guide{position:absolute;z-index:4;left:calc(16px + env(safe-area-inset-left));right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;pointer-events:none;color:#ffffff99;font-size:8px;letter-spacing:1.1px;text-shadow:0 1px 5px #0008}
+.action-stack{gap:10px;right:calc(18px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}
+.action-button{touch-action:none}.jump-button{width:74px;height:74px}.tether-button{width:64px;height:64px}
+.settings-panel{width:min(92vw,520px);max-height:88dvh;overflow:auto;text-align:left;padding:22px 24px}
+.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.settings-head h2{margin:5px 0 0}
+.settings-head .icon-button{font-size:25px;line-height:1}
+.settings-row{margin:14px 0;padding:11px 13px;border:1px solid #ffffff22;border-radius:11px;background:#ffffff08}
+.settings-row label{display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:700}
+.settings-row output{color:#f0d08b;font-variant-numeric:tabular-nums}
+.settings-row input{display:block;width:100%;margin-top:12px;accent-color:#e9c77e;touch-action:pan-x}
+.settings-note{font-size:10px;line-height:1.5;color:#c8d2d5;margin:8px 2px 14px}
+#settings-button{font-size:20px}
+@media (orientation:landscape){.start-content{max-width:610px}.start-content h1{font-size:clamp(48px,9vw,84px)}.quest-card{width:min(32vw,250px)}.hud-top{align-items:flex-start}.hint{top:calc(66px + env(safe-area-inset-top));font-size:9px}}
+@media (orientation:portrait){.gesture-guide{bottom:calc(13px + env(safe-area-inset-bottom))}.settings-panel{max-height:84dvh}}
