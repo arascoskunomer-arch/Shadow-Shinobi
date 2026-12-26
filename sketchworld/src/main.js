@@ -229,7 +229,8 @@ async function placeModel(pack,file,x,y,z,height,rotation=0,shade=0x85837b,outli
   return model;
 }
 function createPortal(x,y,z,radius=6){
-  const ringGeometry=new THREE.TorusGeometry(radius,.55,14,64);ringGeometry.setAttribute('uv2',ringGeometry.attributes.uv);\n  const ring=new THREE.Mesh(ringGeometry,stoneMaterial(0x62615b));
+  const ringGeometry=new THREE.TorusGeometry(radius,.55,14,64);ringGeometry.setAttribute('uv2',ringGeometry.attributes.uv);
+  const ring=new THREE.Mesh(ringGeometry,stoneMaterial(0x62615b));
   ring.rotation.y=Math.PI/2;ring.position.set(x,y+radius,z);ring.castShadow=true;ring.receiveShadow=true;scene.add(ring);
   const inner=new THREE.Mesh(new THREE.TorusGeometry(radius-.7,.12,8,64),new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:1}));
   inner.rotation.y=Math.PI/2;inner.position.copy(ring.position);scene.add(inner);
@@ -743,7 +744,9 @@ function boot(){
     else if(player)updateCamera(dt);
     renderer.render(scene,camera);
   });
-  window.addEventListener('resize',resize);\n  window.visualViewport?.addEventListener('resize',resize);\n  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderer){resize();renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.032);if(state.started&&!state.paused)updateWorld(dt);else if(player)updateCamera(dt);renderer.render(scene,camera);});}});
+  window.addEventListener('resize',resize);
+  window.visualViewport?.addEventListener('resize',resize);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&renderer){resize();renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.032);if(state.started&&!state.paused)updateWorld(dt);else if(player)updateCamera(dt);renderer.render(scene,camera);});}});
   try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
   Promise.all([buildWorld(),loadPlayer()]).then(()=>{
     updateCamera(1);updateObjective();
