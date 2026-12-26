@@ -74,6 +74,14 @@ jobs:
             xml=xml.slice(0,start)+tag.replace(/android:screenOrientation="[^"]+"/,'android:screenOrientation="landscape"')+xml.slice(end+1);
           }
           await writeFile(path,xml);
+          const javaPath='android/app/src/main/java/com/synexium/sketchworld/MainActivity.java';
+          let java=await readFile(javaPath,'utf8');
+          if(!java.includes('onWindowFocusChanged')){
+            const at=java.lastIndexOf('}');
+            const methods='\\n    @Override\\n    public void onWindowFocusChanged(boolean hasFocus) {\\n        super.onWindowFocusChanged(hasFocus);\\n        if (hasFocus) {\\n            getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512 | 4096);\\n        }\\n    }\\n';
+            java=java.slice(0,at)+methods+java.slice(at);
+            await writeFile(javaPath,java);
+          }
           NODE
 
       - name: Keep GLB models uncompressed
