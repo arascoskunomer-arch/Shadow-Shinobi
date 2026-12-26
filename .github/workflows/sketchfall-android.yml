@@ -47,6 +47,7 @@ jobs:
           npm run build
           test -s dist/index.html
           test -s dist/assets/quaternius/asset-manifest.json
+          node --input-type=module -e "import fs from 'node:fs'; const m=JSON.parse(fs.readFileSync('public/assets/quaternius/asset-manifest.json','utf8')); if(m.modelCount!==63 || !m.selectedModelsOnly) throw new Error('Curated asset inventory mismatch'); console.log('Curated models:',m.modelCount,'Payload MiB:',m.totalMiB)"
           du -sh public/assets/quaternius dist/assets/quaternius
           if grep -R -nE "https?://(cdn|unpkg|jsdelivr)" dist; then
             echo "Runtime CDN reference detected in production bundle"
@@ -107,7 +108,7 @@ jobs:
         working-directory: sketchfall/android
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Verify real APK content size
+      - name: Verify curated assets are inside the APK
         working-directory: sketchfall/android
         shell: bash
         run: |
@@ -115,7 +116,8 @@ jobs:
           SIZE=$(stat -c%s "$APK")
           echo "APK bytes: $SIZE"
           ls -lh "$APK"
-          test "$SIZE" -ge 104857600
+          unzip -l "$APK" | grep -E 'assets/public/assets/quaternius/(modular_men/Adventurer.glb|medieval_village_pack/Blacksmith.glb|animals_pack/Deer.glb|asset-manifest.json)'
+          test "$SIZE" -ge 12000000
 
       - name: Upload Sketchfall APK
         uses: actions/upload-artifact@v4
