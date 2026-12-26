@@ -69,3 +69,27 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none;user
 .graphics-toggle label{flex:1;display:flex;flex-direction:column;gap:4px}
 .graphics-toggle output{font-size:9px;color:#aebbc0;font-weight:500}
 .graphics-toggle input{width:23px;height:23px;accent-color:#e9c77e;flex:0 0 auto}
+
+
+/* Sketchfall 0.4 touch and graphics settings */
+.quality-select{
+  display:block;width:100%;margin-top:10px;padding:11px 12px;
+  border:1px solid #ffffff30;border-radius:9px;background:#17242f;color:#f5eee2;
+  font:inherit;font-size:11px;touch-action:pan-y;outline:none;
+}
+.quality-select option{background:#17242f;color:#f5eee2}
+.gesture-guide{
+  left:calc(132px + env(safe-area-inset-left));
+  right:calc(132px + env(safe-area-inset-right));
+  bottom:calc(4px + env(safe-area-inset-bottom));
+  justify-content:center;gap:28px;font-size:7px;letter-spacing:.9px;opacity:.72
+}
+#move-stick{z-index:6}
+#move-stick .joy-knob{will-change:transform}
+#tether-button small{font-weight:900}
+@media (orientation:landscape) and (max-height:520px){
+  .gesture-guide{left:125px;right:125px;bottom:2px;font-size:6px}
+  .joystick{width:106px;height:106px;left:calc(14px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom))}
+  .joy-knob{left:31px;top:31px;width:44px;height:44px}
+  .action-stack{right:calc(14px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom))}
+}
