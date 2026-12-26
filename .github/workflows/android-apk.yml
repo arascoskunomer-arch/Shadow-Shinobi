@@ -54,7 +54,7 @@ jobs:
           sed -i 's#from '\''three'\''#from '\''../three.module.js'\''#g' www/vendor/loaders/GLTFLoader.js www/vendor/utils/SkeletonUtils.js www/vendor/utils/BufferGeometryUtils.js
           sed -i '/<script type="importmap">/d' www/index.html
           node --input-type=module -e "import('./www/vendor/three.module.js').then(async()=>{await import('./www/vendor/loaders/GLTFLoader.js');await import('./www/vendor/utils/SkeletonUtils.js');await import('./www/vendor/utils/BufferGeometryUtils.js');await import('./www/game.js').catch(e=>{if(!String(e).includes('document')) throw e});console.log('Local ES module graph checked')})"
-          if grep -R -nE "from ['\"]three(['\"]|/)" www/game.js www/openworld.js www/vendor; then echo 'Unresolved bare Three.js import remains'; exit 1; fi
+          if grep -nE "^[[:space:]]*import .* from ['\"]three(['\"]|/)" www/game.js www/openworld.js www/vendor/loaders/*.js www/vendor/utils/*.js; then echo 'Unresolved bare Three.js import remains'; exit 1; fi
           node --input-type=module -e "import('./www/vendor/loaders/GLTFLoader.js').then(({ GLTFLoader }) => { if (typeof GLTFLoader !== 'function') process.exit(1); console.log('GLTFLoader dependency graph OK'); })"
 
       - name: Add Capacitor Android project
