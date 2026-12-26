@@ -181,7 +181,8 @@ function addStepRun(startX,startY,z,count,stepWidth=2.1,stepHeight=.28,depth=5){
 function addBeam(x1,y1,z1,x2,y2,z2,width=.7,depth=.7){
   const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
   const delta=b.clone().sub(a),beamLength=delta.length();
-  const beamGeometry=new THREE.BoxGeometry(width,beamLength,depth);beamGeometry.setAttribute('uv2',beamGeometry.attributes.uv);\n  const mesh=new THREE.Mesh(beamGeometry,stoneMaterial(0x77766f));
+  const beamGeometry=new THREE.BoxGeometry(width,beamLength,depth);beamGeometry.setAttribute('uv2',beamGeometry.attributes.uv);
+  const mesh=new THREE.Mesh(beamGeometry,stoneMaterial(0x77766f));
   mesh.position.copy(a).add(b).multiplyScalar(.5);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
   mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
