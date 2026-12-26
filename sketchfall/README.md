@@ -2,11 +2,11 @@
 
 Sketchfall is a landscape-first mobile 3D exploration and traversal game. The playable region is being rebuilt around a forest route, a small medieval village, ancient ruins and a visible rope-swing traversal mechanic.
 
-## Build 0.4 work
+## Build 0.5 work
 
 - Native Android landscape lock.
 - Dedicated left virtual joystick for movement.
-- Right-side drag camera: swipe right/left to orbit and up/down to raise/lower the camera.
+- Right-side drag camera: swipe right to orbit right, left to orbit left, up to raise the camera and down to lower it. The camera starts behind the character.
 - Camera follows more closely and shortens its distance when geometry blocks the view.
 - Sensitivity controls for movement and camera.
 - Graphics presets: Low, Medium and High. They adjust pixel ratio and shadow resolution and disable costly reflections on Low.
@@ -14,6 +14,8 @@ Sketchfall is a landscape-first mobile 3D exploration and traversal game. The pl
 - Optional motion-trail effect.
 - Rigged, human-proportioned Adventurer GLB as the player character. The GLB provides a skeleton; idle, walk, jump and rope-grab poses are driven by the game's bone animation code.
 - Four ambient animal models use their supplied non-combat idle / walk clips.
+- Four animated guardians (spider, rat, wasp, velociraptor) use rigged enemy models and built-in idle / patrol / chase / contact clips. Simple patrol/chase AI is limited to the current playable islands.
+- Fixed a startup crash where the camera raycaster was referenced before it was declared.
 - Four animated roaming enemies: spider, rat, wasp and velociraptor. Idle / walk / run / flight / attack clips are selected from each rig; enemies patrol, notice the player and chase within a limited radius.
 - A visible line tether attaches to illuminated rings. While attached, gravity and player input create pendulum-style swinging. Tap again to release.
 - Forest dressing, medieval village buildings, a market area, a blacksmith building, a small ruin entrance, mountains, bridges and natural ground props.
