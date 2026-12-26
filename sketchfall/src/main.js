@@ -11,7 +11,7 @@ const $ = (selector) => document.querySelector(selector);
 const worldHost = $('#world');
 const state = {
   started:false, paused:false, grounded:true, moveX:0, moveY:0,
-  cameraYaw:Math.PI/2, cameraPitch:0.24, restored:0, questGoal:7,
+  cameraYaw:0, cameraPitch:0.24, restored:0, questGoal:7,
   questComplete:false, hookTarget:null, hookLength:0, hookTime:0,
   lastCheckpoint:new THREE.Vector3(0,0,0), time:0,
   settingsWasPaused:false
@@ -23,6 +23,7 @@ let toastTimer=0,audioContext=null,musicBus=null,musicTimer=null,musicStep=0;
 const loader = new GLTFLoader();
 const assetCache = new Map();
 const velocity = new THREE.Vector3();
+const cameraRaycaster = new THREE.Raycaster();
 const palette=[0x7fc7b0,0xe6b66c,0x9c9de0,0xd78379,0x75b7d6,0xd8a6c8];
 
 function showError(error){
