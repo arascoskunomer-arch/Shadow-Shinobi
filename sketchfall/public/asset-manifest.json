@@ -1,28 +1,13 @@
 {
   "project": "Sketchfall",
-  "version": "0.1.0",
-  "licencePolicy": "Only assets with a checked licence and source record may be bundled.",
-  "currentBundledExternalAssets": [],
-  "plannedSources": [
-    {
-      "name": "Quaternius Ultimate Platformer Pack",
-      "url": "https://quaternius.itch.io/ultimate-platformer-pack",
-      "licence": "CC0",
-      "plannedUse": "Animated character, platforms, props and traversal effects"
-    },
-    {
-      "name": "Quaternius Ultimate Stylized Nature Pack",
-      "url": "https://quaternius.com/packs/ultimatestylizednature.html",
-      "licence": "CC0",
-      "plannedUse": "Trees, rocks, plants and environment materials"
-    },
-    {
-      "name": "Quaternius Universal Base Characters",
-      "url": "https://quaternius.com/packs/universalbasecharacters",
-      "licence": "CC0",
-      "plannedUse": "Rigged characters for the hero and NPCs"
-    }
-  ],
-  "storageTargetBytes": 209715200,
-  "storageTargetReached": false
+  "version": "0.3.0",
+  "license": "CC0-1.0",
+  "sourceRepository": "https://github.com/trebeljahr/quaternius-showcase",
+  "sourceLicenseInventory": "https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md",
+  "downloadedModelCount": 936,
+  "downloadedModelPayloadMiB": 100.93,
+  "storageTargetBytes": 104857600,
+  "storageTargetReached": true,
+  "bundledModelPaths": "Generated at build time with per-file source URLs, sizes and SHA-256 hashes.",
+  "originalMusic": "Procedurally synthesized in Web Audio; no third-party game soundtrack used."
 }

@@ -5,7 +5,7 @@ const $ = (selector) => document.querySelector(selector);
 const worldHost = $('#world');
 const state = {
   started:false, paused:false, grounded:true, moveX:0, moveY:0,
-  cameraYaw:Math.PI*0.5, cameraPitch:0.30, restored:0, questGoal:7,
+  cameraYaw:0, cameraPitch:0.30, restored:0, questGoal:7,
   questComplete:false, hookTarget:null, hookTime:0,
   lastCheckpoint:new THREE.Vector3(0,0,0), time:0,
   settingsWasPaused:false
