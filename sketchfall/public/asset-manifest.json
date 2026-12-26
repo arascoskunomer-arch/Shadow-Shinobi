@@ -1,13 +1,14 @@
 {
   "project": "Sketchfall",
-  "version": "0.3.0",
-  "license": "CC0-1.0",
+  "version": "0.4.0",
   "sourceRepository": "https://github.com/trebeljahr/quaternius-showcase",
   "sourceLicenseInventory": "https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md",
-  "downloadedModelCount": 936,
-  "downloadedModelPayloadMiB": 100.93,
-  "storageTargetBytes": 104857600,
-  "storageTargetReached": true,
-  "bundledModelPaths": "Generated at build time with per-file source URLs, sizes and SHA-256 hashes.",
-  "originalMusic": "Procedurally synthesized in Web Audio; no third-party game soundtrack used."
+  "license": "see source pack inventory",
+  "curatedModelCount": 63,
+  "estimatedCuratedModelPayloadMiB": 10.91,
+  "previousUncuratedMirrorRemoved": true,
+  "packageSizeGoalMiB": 100,
+  "packageSizeGoalReached": false,
+  "backgroundMusic": "Original procedural Web Audio loop",
+  "ropeTraversal": "Visible tether line with pendulum-style swing"
 }
