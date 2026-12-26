@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -460,7 +461,7 @@ async function loadEnvironmentModels(){
   ];
   for(const [file,x,y,z,h] of animals){
     try{
-      const gltf=await getAsset('animals_pack',file),model=gltf.scene.clone(true);
+      const gltf=await getAsset('animals_pack',file),model=cloneSkeleton(gltf.scene);
       fitModel(model,h);model.position.add(new THREE.Vector3(x,y,z));scene.add(model);
       let mixer=null,action=null;
       const safe=gltf.animations?.filter(a=>/(idle|walk|run|graze|eat|look|stand|gallop)/i.test(a.name)&&!/(attack|death|hit)/i.test(a.name))||[];
@@ -746,18 +747,27 @@ function bindControls(){
   });
 }
 function resize(){
-  if(!renderer||!camera)return;camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(window.innerWidth,window.innerHeight);if(composer)composer.setSize(window.innerWidth,window.innerHeight);
+  if(!renderer||!camera)return;
+  camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+  applyGraphicsSettings();if(composer)composer.setSize(window.innerWidth,window.innerHeight);
 }
-function boot(){
+async function boot(){
   scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(48,window.innerWidth/window.innerHeight,.1,600);
-  createRenderer();createProceduralMaps();createLighting();createWorld();addSoftVolumetricFog();createReflectionFeatures();player=createCharacter();player.position.set(0,.02,0);state.lastCheckpoint.set(0,0,0);
+  createRenderer();createProceduralMaps();createLighting();createWorld();addSoftVolumetricFog();createReflectionFeatures();
+  player=createCharacter();player.position.set(0,.02,0);state.lastCheckpoint.set(0,0,0);
   ropeLine=makeRope();clock=new THREE.Clock();loadSettings();applyGraphicsSettings();bindControls();loadProgress();updateQuest();
-  renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.035);if(state.started&&!state.paused)update(dt);if(composer)composer.render(dt);else renderer.render(scene,camera);});
-  updateCamera(1);$('#loading').style.opacity='0';window.setTimeout(()=>{$('#loading').style.display='none';},450);
-  loadHeroModel();loadEnvironmentModels();
+  renderer.setAnimationLoop(()=>{
+    const dt=Math.min(clock.getDelta(),.035);
+    if(state.started&&!state.paused)update(dt);
+    if(composer)composer.render(dt);else renderer.render(scene,camera);
+  });
   window.addEventListener('resize',resize);
-  if(settings.motionBlur&&settings.graphicsQuality!=='low')setupMotionBlur();
   try{if(screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(_){}
+  if(settings.motionBlur&&settings.graphicsQuality!=='low')setupMotionBlur();
+  updateCamera(1);
+  await Promise.allSettled([loadHeroModel(),loadEnvironmentModels()]);
+  updateCamera(1);
+  $('#loading').style.opacity='0';
+  window.setTimeout(()=>{$('#loading').style.display='none';},450);
 }
-try{boot();}catch(error){showError(error);}
+try{boot().catch(showError);}catch(error){showError(error);}
