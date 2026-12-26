@@ -87,7 +87,7 @@ function saveSettings(){
 function loadSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem('sketchfall-settings-v2')||'null');
-    if(saved)for(const key of Object.keys(settings))if(Number.isFinite(Number(saved[key])))settings[key]=THREE.MathUtils.clamp(Number(saved[key]),key.includes('Sensitivity')?.4:0,key.includes('Sensitivity')?2:1);
+    if(saved)for(const key of Object.keys(settings))if(Number.isFinite(Number(saved[key])))settings[key]=THREE.MathUtils.clamp(Number(saved[key]),key.includes('Sensitivity') ? 0.4 : 0,key.includes('Sensitivity') ? 2 : 1);
   }catch(_){}
   refreshSettingsUI();
 }
@@ -117,7 +117,7 @@ function bindSettings(){
     });
   }
   const open=()=>{state.settingsWasPaused=state.paused;state.paused=true;$('#pause-screen').classList.add('hidden');$('#settings-screen').classList.remove('hidden');refreshSettingsUI();};
-  const close=()=>{$('#settings-screen').classList.add('hidden');state.paused=state.settingsWasPaused;};
+  const close=()=>{$('#settings-screen').classList.add('hidden');state.paused=state.settingsWasPaused;if(state.paused&&state.started)$('#pause-screen').classList.remove('hidden');};
   $('#settings-button').addEventListener('click',open);
   $('#menu-settings-button').addEventListener('click',open);
   $('#pause-settings-button').addEventListener('click',open);
@@ -148,7 +148,7 @@ function createLighting(){
   const fill=new THREE.DirectionalLight(0x8bc7da,.65);fill.position.set(25,12,-18);scene.add(fill);
 }
 function mat(color,roughness,metalness,extra){
-  return new THREE.MeshStandardMaterial({color,roughness:roughness===undefined?.78:roughness,metalness:metalness===undefined?.02:metalness,...(extra||{})});
+  return new THREE.MeshStandardMaterial({color,roughness:roughness === undefined ? 0.78 : roughness,metalness:metalness === undefined ? 0.02 : metalness,...(extra||{})});
 }
 function pencilStrokes(parent,width,depth,count,seed){
   const pts=[];let s=seed||17;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967295;};
@@ -214,7 +214,7 @@ function createCharacter(){
   const bag=new THREE.Mesh(new THREE.BoxGeometry(.28,.34,.23),leather);bag.position.set(.38,.95,-.22);bag.rotation.z=-.25;root.add(bag);
   const glow=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),mat(0xffcf77,.3,.2,{emissive:0xffb85e,emissiveIntensity:1.5}));glow.position.set(.38,1.12,-.37);root.add(glow);
   const limbs=[];
-  const makeLimb=(x,y,isArm,side)=>{const pivot=new THREE.Group();pivot.position.set(x,y,0);const length=isArm?.54:.66;const m=new THREE.Mesh(new THREE.CapsuleGeometry(isArm?.085:.105,length,3,7),isArm?leather:darkCloth);m.position.y=-length*.48;m.castShadow=true;pivot.add(m);root.add(pivot);limbs.push({pivot,isArm,side});};
+  const makeLimb=(x,y,isArm,side)=>{const pivot=new THREE.Group();pivot.position.set(x,y,0);const length = isArm ? 0.54 : 0.66;const m=new THREE.Mesh(new THREE.CapsuleGeometry(isArm ? 0.085 : 0.105,length,3,7),isArm?leather:darkCloth);m.position.y=-length*.48;m.castShadow=true;pivot.add(m);root.add(pivot);limbs.push({pivot,isArm,side});};
   makeLimb(-.37,1.38,true,-1);makeLimb(.37,1.38,true,1);makeLimb(-.16,.73,false,-1);makeLimb(.16,.73,false,1);
   scene.add(root);playerParts={root,body,scarf,scarfTip,limbs,glow,external:false,mixer:null,actions:{},activeAction:null};return root;
 }
@@ -297,7 +297,7 @@ async function loadEnvironmentModels(){
   ];
   for(const [file,x,y,z,h] of animals){
     try{
-      const gltf=await getAsset('animals_pack',file),model=gltf.scene.clone(true);fitModel(model,h);model.position.set(x,y,z);scene.add(model);
+      const gltf=await getAsset('animals_pack',file),model=gltf.scene.clone(true);fitModel(model,h);model.position.add(new THREE.Vector3(x,y,z));scene.add(model);
       let mixer=null,action=null;
       const safe=gltf.animations?.filter(a=>/(idle|walk|run|graze|look|stand)/i.test(a.name)&&!/(attack|death|hit)/i.test(a.name))||[];
       if(safe.length){mixer=new THREE.AnimationMixer(model);action=mixer.clipAction(safe.find(a=>/idle|graze|stand/i.test(a.name))||safe[0]);action.play();}
@@ -388,7 +388,7 @@ function updateCharacter(dt){
     const stride=Math.sin(state.time*(amount>.1?11:2.2));
     playerParts.body.rotation.z=amount>.08?-.05:0;playerParts.scarf.rotation.x=-.22+Math.sin(state.time*7)*.18+Math.max(0,velocity.y)*.025;
     playerParts.scarfTip.rotation.y=Math.sin(state.time*8)*.3;playerParts.glow.material.emissiveIntensity=1.25+Math.sin(state.time*4)*.35;
-    for(const limb of playerParts.limbs){limb.pivot.rotation.x=state.grounded?stride*(limb.isArm?.55:.72)*Math.min(1,amount):(limb.isArm?-.65:.45);limb.pivot.rotation.z=limb.side*(limb.isArm?.06:.025);}
+    for(const limb of playerParts.limbs){limb.pivot.rotation.x=state.grounded?stride*(limb.isArm ? 0.55 : 0.72)*Math.min(1,amount):(limb.isArm?-.65:.45);limb.pivot.rotation.z=limb.side*(limb.isArm ? 0.06 : 0.025);}
   }
 }
 function updateCamera(dt){
